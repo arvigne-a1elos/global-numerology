@@ -1435,8 +1435,17 @@ def regenerar_pdf_por_meta(meta):
         if not (pf and os.path.exists(pf)):
             logger.error("fallback generico em %s", prod)
             pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado) 
-    return pf
     
+    # ===== FALLBACK: produto sem gerador dedicado =====
+    if not pf:
+        try:
+            pf = _pdf_generico(meta, nome_exib, prod, lang)
+            logger.info(f"[pdf] fallback generico usado: prod={prod}")
+        except Exception as e:
+            logger.error(f"[pdf] fallback generico falhou ({prod}): {e}")
+            pf = None
+    return pf        
+        
 @app.get("/api/pay/urna-success")
 def pay_urna_success(request: Request):
     sid = request.query_params.get("session_id", "")
