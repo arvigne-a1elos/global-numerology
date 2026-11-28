@@ -1256,6 +1256,7 @@ def pay_success(request: Request):
 
 # ===== GERAÇÃO REUTILIZÁVEL DE PDF A PARTIR DOS METADADOS =====
 def regenerar_pdf_por_meta(meta):
+    pf = None
     """Gera o PDF do produto a partir dos metadados da sessão Stripe.
     Reutilizada pelo pay_success e pela rota permanente /api/relatorio/{session_id}."""
     meta = dict(meta or {})
