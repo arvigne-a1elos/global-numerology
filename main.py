@@ -1261,6 +1261,55 @@ def pay_success(request: Request):
         logger.error(f"pay_success {sid}: {e}")
         return HTMLResponse("ERRO AO PROCESSAR PAGAMENTO", status_code=500)
 
+def _pdf_generico(meta, nome_exib, prod, lang="pt"):
+    """PDF minimo garantido para produto sem gerador dedicado."""
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.pagesizes import A4
+
+    os.makedirs(DIR_RELATORIOS, exist_ok=True)
+    caminho = os.path.join(DIR_RELATORIOS, f"{uuid.uuid4().hex}.pdf")
+
+    titulo_prod = PRODUTOS.get(lang, PRODUTOS.get("pt", {})).get(prod, prod)
+    energia = str(meta.get("energia", "") or "")
+    dado2 = str(meta.get("dado2", "") or "")
+    dado3 = str(meta.get("dado3", "") or "")
+
+    c = canvas.Canvas(caminho, pagesize=A4)
+    larg, alt = A4
+    y = alt - 90
+
+    c.setFont("Helvetica-Bold", 18)
+    c.drawString(50, y, "A1ELOS")
+    y -= 26
+    c.setFont("Helvetica-Bold", 15)
+    c.drawString(50, y, str(titulo_prod))
+    y -= 34
+
+    c.setFont("Helvetica", 11)
+    linhas = [
+        f"Nome: {nome_exib}",
+        f"Idioma: {lang}",
+        f"Produto: {prod}",
+    ]
+    if energia:
+        linhas.append(f"Energia desejada: {energia}")
+    if dado2:
+        linhas.append(f"Opcao 2: {dado2}")
+    if dado3:
+        linhas.append(f"Opcao 3: {dado3}")
+
+    for linha in linhas:
+        c.drawString(50, y, linha)
+        y -= 20
+
+    y -= 16
+    c.setFont("Helvetica-Oblique", 9)
+    c.drawString(50, y, "Documento gerado automaticamente. Conteudo completo em atualizacao.")
+
+    c.showPage()
+    c.save()
+    return caminho
+
 # ===== GERAÇÃO REUTILIZÁVEL DE PDF A PARTIR DOS METADADOS =====
 def regenerar_pdf_por_meta(meta):
     pf = None
