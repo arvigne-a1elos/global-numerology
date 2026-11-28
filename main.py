@@ -1104,7 +1104,8 @@ async def api_precos():
 @app.get("/r/{sid}")
 def r_curto(sid: str, download: int = 0):
     return RedirectResponse(url=f"/api/relatorio/{sid}?download={download}")
-    
+
+
 # ===== LINK PERMANENTE DO RELATORIO (regenera sob demanda) =====
 @app.get("/api/relatorio/{session_id}")
 def api_relatorio(session_id: str, download: int = 0):
@@ -1116,8 +1117,16 @@ def api_relatorio(session_id: str, download: int = 0):
         if getattr(s, "payment_status", "") != "paid":
             return HTMLResponse("Pagamento nao confirmado", status_code=403)
 
-        pf = regenerar_pdf_por_meta(meta)
-        sexo = meta.get("sexo", "")
+        prod = meta.get("tipo", "express")
+        lang = meta.get("lang", "pt")
+
+        pf = None
+        try:
+            pf = regenerar_pdf_por_meta(meta)
+        except Exception as e:
+            logger.error(f"regenerar_pdf_por_meta({prod}): {e}")
+            pf = None
+
         conteudo = None
         if pf and os.path.exists(pf):
             with open(pf, "rb") as f:
@@ -1130,8 +1139,6 @@ def api_relatorio(session_id: str, download: int = 0):
         if not conteudo:
             return HTMLResponse("Documento indisponivel", status_code=404)
 
-        prod = meta.get("tipo", "express")
-        lang = meta.get("lang", "pt")
         disp = "attachment" if download else "inline"
         return Response(content=conteudo, media_type="application/pdf",
                         headers={"Content-Disposition": f'{disp}; filename="A1ELOS_{prod}_{lang}.pdf"',
