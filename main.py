@@ -1437,7 +1437,11 @@ def regenerar_pdf_por_meta(meta):
             pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
 
     else:
-        pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+        try:
+            pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+        except Exception as e:
+            logger.error(f"gerar_pdf({prod}): {e}")
+            pf = None
 
     # ===== FALLBACK: produto sem gerador dedicado =====
     if not pf:
