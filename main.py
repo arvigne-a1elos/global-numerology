@@ -1330,10 +1330,16 @@ def regenerar_pdf_por_meta(meta):
     nome_exib = nome if prod == "calendario" else (dado or nome)
 
     def _analisar_nome_duplo():
-        nomes = [n for n in (dado, dado2, dado3) if n] or ([nome] if nome else [])
-        res = analisar_nome(nomes[0], energia) if nomes else {}
-        res["nomes"] = nomes
-        res["sugestao_ia"] = gerar_sugestao_ia(prod, energia, lang)
+        alvo = int(energia) if str(energia).isdigit() else 0
+        lista = [n for n in (dado, dado2, dado3) if n] or ([nome] if nome else [])
+        detalhe = [analisar_nome(n, alvo or None) for n in lista]
+        res = dict(detalhe[0]) if detalhe else {}
+        res["nomes"] = lista
+        res["nomes_detalhe"] = detalhe
+        if alvo:
+            res["energia_desejada"] = alvo
+            res["match"] = any(d.get("match") for d in detalhe)
+        res["sugestao_ia"] = gerar_sugestao_ia(prod, alvo, lang)
         return res
 
     def _analisar_casal_com_datas():
@@ -1438,7 +1444,9 @@ def regenerar_pdf_por_meta(meta):
 
     else:
         try:
-            pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+            pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado,
+                           dado2=dado2, dado3=dado3, energia=energia,
+                           tipo=meta.get("tipo_pet", ""), sexo=sexo)
         except Exception as e:
             logger.error(f"gerar_pdf({prod}): {e}")
             pf = None
@@ -1576,7 +1584,7 @@ async def criar_checkout_direto(lang: str = "pt", produto: str = "express",
                 "escopo": escopo}
     else:
         meta = {"energia": energia, "dado": dado, "dado2": dado2, "dado3": dado3,
-                "subtipo": tipo, "sexo": sexo,
+                "tipo_pet": tipo, "sexo": sexo,
                 "area": area, "detalhe": detalhe}
     
         if apelido:
