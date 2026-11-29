@@ -1434,8 +1434,11 @@ def regenerar_pdf_por_meta(meta):
             logger.error("pdf_service direto %s: %s", prod, _e)
         if not (pf and os.path.exists(pf)):
             logger.error("fallback generico em %s", prod)
-            pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado) 
-    
+            pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+
+    else:
+        pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+
     # ===== FALLBACK: produto sem gerador dedicado =====
     if not pf:
         try:
