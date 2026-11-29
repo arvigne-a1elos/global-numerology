@@ -105,24 +105,27 @@ def normalizar_nome(nome):
     return "".join(c for c in n if c.isalpha())
 
 
-def normalizar_nome(nome):
-    """Remove acentos preservando a letra-base. É=E, Á=A, Ç=C."""
-    n = unicodedata.normalize("NFD", str(nome).upper())
-    n = "".join(c for c in n if unicodedata.category(c) != "Mn")
-    return "".join(c for c in n if c.isalpha())
-
-
 def energia_nome(nome):
     """Soma as letras do nome. Acento não zera; a letra-base vale."""
     n = normalizar_nome(nome)
     return sum(LETRAS_BASE.get(c, 0) for c in n)
 
 
+MESTRES = (11, 22, 33)
+
 def reduzir(n, preservar_mestres=False):
-    mestres = (11, 22) if preservar_mestres else ()
+    """Reduz a um dígito. Com preservar_mestres=True para em 11, 22 ou 33."""
+    mestres = MESTRES if preservar_mestres else ()
     while n > 9 and n not in mestres:
         n = sum(int(d) for d in str(n))
     return n
+
+def reduzir_dual(n):
+    """Entrega os dois: número vigente (mestre quando houver) e base reduzida."""
+    m = reduzir(n, preservar_mestres=True)
+    if m in MESTRES:
+        return {"numero": m, "base": sum(int(d) for d in str(m)), "mestre": True}
+    return {"numero": m, "base": m, "mestre": False}
 
 
 def energia_data(nasc):
