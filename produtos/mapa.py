@@ -6,7 +6,6 @@ import dateutil.parser as dp
 from referencia.cissay import (
     LETRAS_BASE,
     reduzir,
-    reduzir_dual
     energia_nome,
     energia_data,
     numero_pessoa,
@@ -15,7 +14,7 @@ from referencia.cissay import (
 
 # Reexporta explicitamente para o main.py
 __all__ = [
-    "reduzir", "reduzir_dual", "calc_mapa", "calc_grid",
+    "reduzir", "calc_mapa", "calc_grid",
     "analisar_express", "analisar_completo", "analisar_vida",
 ]
 
@@ -29,8 +28,12 @@ def calc_mapa(nome, data_str):
     bd = dp.parse(data_str).date()
     nu = normalizar_nome(nome)
 
-    lp_dual = reduzir_dual(bd.day + bd.month + bd.year)
+    # --- Caminho de Vida ---
+    lp_bruto = bd.day + bd.month + bd.year
+    lp = reduzir(lp_bruto)
+    lp_mestre = lp_bruto if lp_bruto in (11, 22) else None
 
+    # --- Letras ---
     total = vogais = consoantes = 0
     for ch in nu:
         val = _LETRAS.get(ch, 0)
@@ -42,31 +45,30 @@ def calc_mapa(nome, data_str):
 
     assert vogais + consoantes == total, "partição de letras quebrada"
 
-    expr_dual = reduzir_dual(total)
-    alma_dual = reduzir_dual(vogais)
-    pers_dual = reduzir_dual(consoantes)
+    # --- Energias finais (SEMPRE reduzidas) + mestre como observação ---
+    personalidade = reduzir(total)
+    alma = reduzir(vogais)
+    realizacao = reduzir(consoantes)
 
-    num_dual = reduzir_dual(lp_dual["numero"] + expr_dual["numero"])
+    # --- Número da pessoa: soma os valores BRUTOS, reduz no final ---
+    lp_bruto_val = lp_mestre if lp_mestre is not None else lp
+    pers_bruto_val = total if total in (11, 22) else personalidade
+    numero_bruto = lp_bruto_val + pers_bruto_val
+    numero = reduzir(numero_bruto)
+    numero_mestre = numero_bruto if numero_bruto in (11, 22) else None
 
     return {
-        "life_path": lp_dual["numero"],
-        "life_path_base": lp_dual["base"],
-        "life_path_mestre": lp_dual["numero"] if lp_dual["mestre"] else None,
-        "expression": expr_dual["numero"],
-        "expression_base": expr_dual["base"],
-        "expression_mestre": expr_dual["numero"] if expr_dual["mestre"] else None,
-        "personality": pers_dual["numero"],
-        "personality_base": pers_dual["base"],
-        "personality_mestre": pers_dual["numero"] if pers_dual["mestre"] else None,
-        "soul_urge": alma_dual["numero"],
-        "soul_urge_base": alma_dual["base"],
-        "soul_urge_mestre": alma_dual["numero"] if alma_dual["mestre"] else None,
-        "realizacao": pers_dual["numero"],
-        "realizacao_base": pers_dual["base"],
-        "realizacao_mestre": pers_dual["numero"] if pers_dual["mestre"] else None,
-        "destiny": num_dual["numero"],
-        "destiny_base": num_dual["base"],
-        "destiny_mestre": num_dual["numero"] if num_dual["mestre"] else None,
+        "life_path": lp,
+        "life_path_mestre": lp_mestre,
+        "expression": personalidade,
+        "personality": personalidade,
+        "personality_mestre": total if total in (11, 22) else None,
+        "soul_urge": alma,
+        "soul_urge_mestre": vogais if vogais in (11, 22) else None,
+        "realizacao": realizacao,
+        "realizacao_mestre": consoantes if consoantes in (11, 22) else None,
+        "destiny": numero,
+        "destiny_mestre": numero_mestre,
     }
 
 
