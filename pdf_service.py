@@ -449,6 +449,12 @@ def _ia_fonte(lang):
     except Exception:
         return ("Helvetica", "Helvetica-Bold")
 
+def _energia_lbl(x):
+    e = x.get("energia", "")
+    b = x.get("energia_base")
+    if x.get("mestre") and b and b != e:
+        return "%s (%s)" % (e, b)
+    return str(e)
 
 def _pdf_ia_nomes(produto, dados, lang, ia):
     """3 avaliacoes + 4a opcao (sugestao) + sexo + descricao da energia."""
@@ -504,7 +510,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     linhas = [["#", T["nm"], T["en"], T["sx"], T["tp"]]]
     for i, x in enumerate(ia.get("entradas") or [], 1):
         sx_e = (SEXO_NOME.get(lang) or SEXO_NOME["pt"]).get(x.get("sexo", ""), "")
-        linhas.append([str(i), x.get("nome", ""), str(x.get("energia", "")), sx_e,
+        linhas.append([str(i), x.get("nome", ""), _energia_lbl(x), sx_e,
                        (T["ok"] if x.get("bate") else T["no"])])
     sug = ia.get("sugestao")
     if sug:
