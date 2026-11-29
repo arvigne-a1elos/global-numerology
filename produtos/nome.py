@@ -1,40 +1,23 @@
 # -*- coding: utf-8 -*-
-# produtos/nome.py - Análise de energia de nomes
-import unicodedata
-from .mapa import reduzir, _LETRAS
+# produtos/nome.py - Análise de energia de nomes (12 produtos)
+from referencia.cissay import reduzir_dual, energia_nome
 
-# Letras que o NFD do Unicode não decompõe em letra + acento.
-_LETRAS_ESPECIAIS = {
-    "Æ": "AE", "Œ": "OE", "Ø": "O", "Đ": "D", "Ł": "L",
-    "Þ": "TH", "Ð": "D", "Ħ": "H", "Ŧ": "T", "Ŋ": "N",
-}
-
-def normalizar(texto):
-    """Mesma regra do produtos.js: maiúsculas, sem acento, apenas A-Z."""
-    s = str(texto or "").upper()
-    for k, v in _LETRAS_ESPECIAIS.items():
-        s = s.replace(k, v)
-    s = unicodedata.normalize("NFD", s)
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return "".join(c for c in s if "A" <= c <= "Z")
 
 def analisar_nome(nome, energia=None):
-    limpo = normalizar(nome)
+    soma = energia_nome(nome)
+    dual = reduzir_dual(soma) if soma else {"numero": 0, "base": 0, "mestre": False}
 
-    # Alfabeto não suportado: recusar explicitamente em vez de entregar zero.
-    if not limpo:
-        return {
-            "nome": nome.strip(),
-            "soma": 0,
-            "energia": None,
-            "erro": "alfabeto_nao_suportado",
-        }
-
-    soma = sum(_LETRAS.get(c, 0) for c in limpo)
-    en = reduzir(soma)
-    res = {"nome": nome.strip(), "soma": soma, "energia": en}
+    res = {
+        "nome": nome.strip().title(),
+        "soma": soma,
+        "energia": dual["numero"],
+        "energia_base": dual["base"],
+        "mestre": dual["mestre"],
+    }
 
     if energia:
-        res["energia_desejada"] = int(energia)
-        res["match"] = en == int(energia)
+        alvo = int(energia)
+        res["energia_desejada"] = alvo
+        res["match"] = alvo in (dual["numero"], dual["base"])
+
     return res
