@@ -47,6 +47,10 @@ ALERTA_DUALIDADE = (
     "de posturas individuais de ambas as partes."
 )
 
+# Cards que explicam o numero mestre do nome avaliado
+PRODUTOS_MESTRE = {"nome_dominio", "nome_canal", "nome_equipe",
+                   "nome_projeto", "nome_evento", "nickname", "nome_pet"}
+
 def _estilo(nome, fonte, tam, cor, alinhamento, sa=0, sb=0):
     return ParagraphStyle(nome, fontName=fonte, fontSize=tam, textColor=cor,
                           alignment=alinhamento, spaceAfter=sa, spaceBefore=sb,
@@ -484,7 +488,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     sexo = ia.get("sexo") or dados.get("sexo") or ""
     sexo_lbl = (SEXO_NOME.get(lang) or SEXO_NOME["pt"]).get(sexo, "")
     alvo = ia.get("energia_alvo", "")
-
+    eh_pet = (produto == "nome_pet")
     path = os.path.join(tempfile.gettempdir(), "p_%s_%s.pdf" % (produto, uuid.uuid4().hex[:8]))
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=40, bottomMargin=30)
@@ -496,7 +500,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     linha = "%s: %s" % (T["ea"], alvo)
     if tipo_lbl:
         linha += "  ·  %s: %s" % (T["tp"], tipo_lbl)
-    if sexo_lbl:
+    if eh_pet and sexo_lbl:
         linha += "  ·  %s: %s" % (T["sx"], sexo_lbl)
     e.append(Paragraph(linha, est(9, False, GRAY, TA_CENTER, 8)))
 
@@ -507,18 +511,29 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             "<b>%s %s</b> — %s" % (T["en"], alvo, desc),
             est(10, False, GOLD, TA_CENTER, 12)))
 
-    linhas = [["#", T["nm"], T["en"], T["sx"], T["tp"]]]
+    if eh_pet:
+        linhas = [["#", T["nm"], T["en"], T["sx"], T["tp"]]]
+    else:
+        linhas = [["#", T["nm"], T["en"], T["tp"]]]
+
     for i, x in enumerate(ia.get("entradas") or [], 1):
-        sx_e = (SEXO_NOME.get(lang) or SEXO_NOME["pt"]).get(x.get("sexo", ""), "")
-        linhas.append([str(i), x.get("nome", ""), _energia_lbl(x), sx_e,
-                       (T["ok"] if x.get("bate") else T["no"])])
+        cel = [str(i), x.get("nome", ""), _energia_lbl(x)]
+        if eh_pet:
+            cel.append(sexo_lbl)
+        cel.append(T["ok"] if x.get("bate") else T["no"])
+        linhas.append(cel)
+
     sug = ia.get("sugestao")
     if sug:
-        sx_s = (SEXO_NOME.get(lang) or SEXO_NOME["pt"]).get(ia.get("sugestao_sexo", ""), "")
-        linhas.append(["4", sug, str(alvo), sx_s, T["sg"]])
+        cel4 = ["4", sug, str(alvo)]
+        if eh_pet:
+            cel4.append(sexo_lbl)
+        cel4.append(T["sg"])
+        linhas.append(cel4)
 
     if len(linhas) > 1:
-        tbl = Table(linhas, colWidths=[24, 160, 58, 64, 170])
+        larguras = [24, 160, 58, 64, 170] if eh_pet else [26, 210, 70, 160]
+        tbl = Table(linhas, colWidths=larguras)
         estilo = [
             ("BACKGROUND", (0, 0), (-1, 0), GOLD),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
@@ -531,15 +546,16 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         ]
         if sug:
             u = len(linhas) - 1
+            c = 4 if eh_pet else 3
             estilo.append(("BACKGROUND", (0, u), (-1, u), CREAM))
-            estilo.append(("TEXTCOLOR", (4, u), (4, u), GOLD))
-            estilo.append(("FONTNAME", (4, u), (4, u), bold))
+            estilo.append(("TEXTCOLOR", (c, u), (c, u), GOLD))
+            estilo.append(("FONTNAME", (c, u), (c, u), bold))
         tbl.setStyle(TableStyle(estilo))
         e.append(tbl)
 
     # --- Regra da Dualidade (REGRA-DUALIDADE.md): explicacao do par por nome ---
-    # Sem texto novo: usa MESTRE de energia_desc.py, ja nos 14 idiomas.
-    for x in (ia.get("entradas") or []):
+    # Vale para todos os cards MENOS o Pet, onde a situacao vai na coluna T["no"].
+    for x in (() if eh_pet else (ia.get("entradas") or [])):
         if not x.get("mestre"):
             continue
         if str(x.get("energia", "")) == str(alvo):
