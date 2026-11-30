@@ -111,6 +111,29 @@ def energia_nome(nome):
     return sum(LETRAS_BASE.get(c, 0) for c in n)
 
 
+# ---- Regra WEB: digito e @ contam; pontuacao vale zero ----
+SIMBOLO_WEB = {"@": 1}
+
+def energia_nome_web(texto):
+    """Soma o endereco como ele e usado de verdade.
+    Letra pela tabela pitagorica, digito por si mesmo, @ vale 1,
+    ponto, barra, hifen e espaco valem 0. Nao altera normalizar_nome."""
+    s = str(texto or "").upper()
+    for orig, sub in LETRAS_ESPECIAIS.items():
+        s = s.replace(orig, sub)
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    total = 0
+    for c in s:
+        if "A" <= c <= "Z":
+            total += LETRAS_BASE.get(c, 0)
+        elif c.isdigit():
+            total += int(c)
+        elif c in SIMBOLO_WEB:
+            total += SIMBOLO_WEB[c]
+    return total
+
+
 MESTRES = (11, 22, 33)
 
 def reduzir(n, preservar_mestres=False):

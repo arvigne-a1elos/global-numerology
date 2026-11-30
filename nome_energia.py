@@ -4,7 +4,7 @@ Regra: nomes em escrita latina em TODOS os idiomas (numerologia pitagorica
 so atribui valor a A-Z). O banco e construido e verificado no import.
 """
 import unicodedata
-from referencia.cissay import reduzir_dual
+from referencia.cissay import reduzir_dual, energia_nome_web
 
 LETRA = {c: (i % 9) + 1 for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")}
 ESP = {"\u00c6": "AE", "\u0152": "OE", "\u00d8": "O", "\u0110": "D",
@@ -29,6 +29,25 @@ def precisa_romanizar(t):
         return False
     return len(normalizar(s)) == 0
 
+def energia_nome(nome):
+    """(energia vigente, soma bruta). Preserva 11/22/33 - e o par vem de energia_nome_dual."""
+    r = energia_nome_dual(nome)
+    return (r["energia"], r["soma"])
+
+
+def energia_nome_dual(nome, web=False):
+    """Energia vigente + base + mestre. Fonte unica: referencia.cissay.
+    web=True soma digitos e @ (nickname e dominio)."""
+    if web:
+        soma = energia_nome_web(nome)
+    else:
+        limpo = normalizar(nome)
+        soma = sum(LETRA.get(c, 0) for c in limpo) if limpo else 0
+    if not soma:
+        return {"energia": 0, "energia_base": 0, "mestre": False, "soma": 0}
+    d = reduzir_dual(soma)
+    return {"energia": d["energia"] if False else d["numero"], "energia_base": d["base"],
+            "mestre": d["mestre"], "soma": soma}
 
 def _dig(n):
     n = abs(int(n))
@@ -42,21 +61,6 @@ def reduzir(n):
         n = sum(int(d) for d in str(n))
     return n
 
-
-def energia_nome(nome):
-    """(energia vigente, soma bruta). Preserva 11/22/33 - e o par vem de energia_nome_dual."""
-    r = energia_nome_dual(nome)
-    return (r["energia"], r["soma"])
-
-def energia_nome_dual(nome):
-    """Energia vigente + base + mestre. Fonte unica: referencia.cissay."""
-    limpo = normalizar(nome)
-    soma = sum(LETRA.get(c, 0) for c in limpo) if limpo else 0
-    if not soma:
-        return {"energia": 0, "energia_base": 0, "mestre": False, "soma": 0}
-    d = reduzir_dual(soma)
-    return {"energia": d["numero"], "energia_base": d["base"],
-            "mestre": d["mestre"], "soma": soma}
 
 # Sementes reais, em escrita latina, por idioma e tipo.
 SEEDS = {
@@ -304,7 +308,7 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
             return {"nome": cand, "idioma": lang, "sexo": sexo, "real": False}
     return None
 
-def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo=""):
+def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
     """3 nomes -> 3 avaliacoes; se nenhum bater, 1 sugestao = 4a opcao.
     O sexo e respeitado; se nao vier, e deduzido dos nomes digitados."""
     alvo = int(energia_alvo) if str(energia_alvo).isdigit() else 0
@@ -316,7 +320,7 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo=""):
         n = (n or "").strip()
         if not n:
             continue
-        d = energia_nome_dual(n)
+        d = energia_nome_dual(n, web=web)
         entradas.append({"nome": n, "energia": d["energia"],
                          "energia_base": d["energia_base"], "mestre": d["mestre"],
                          "soma": d["soma"],
