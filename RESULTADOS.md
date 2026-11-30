@@ -28,3 +28,6 @@ E vale a regra que salvou o boot hoje: um teste antes de cada commit. O git show
 
 ### Commits no GitHub
 0b618b4 · a09fbd6 · feef162 · b97172d · 1770412 · 67e70ab · 9a75c89 · f8d420f · 117dd1b5
+
+- [x] REGRA-IDIOMAS como fonte de verdade — todo texto visível nasce nos 14 (da909d2)
+- [x] Conformidade verificada: DESC 14, MESTRE 14, CASAL/FAMILIA/EQUIPE 14, IA_TXT/TIPO_NOME/SEXO_NOME 14
