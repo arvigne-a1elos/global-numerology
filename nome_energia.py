@@ -304,14 +304,18 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
             return {"nome": cand, "idioma": lang, "sexo": sexo, "real": False}
     return None
 
-
 def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo=""):
     """3 nomes -> 3 avaliacoes; se nenhum bater, 1 sugestao = 4a opcao.
     O sexo e respeitado; se nao vier, e deduzido dos nomes digitados."""
     alvo = int(energia_alvo) if str(energia_alvo).isdigit() else 0
     if alvo > 9 and alvo not in (11, 22, 33):
         alvo = _dig(alvo)
-           
+
+    entradas = []
+    for n in (nomes or []):
+        n = (n or "").strip()
+        if not n:
+            continue
         d = energia_nome_dual(n)
         entradas.append({"nome": n, "energia": d["energia"],
                          "energia_base": d["energia_base"], "mestre": d["mestre"],
