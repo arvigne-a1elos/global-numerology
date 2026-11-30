@@ -537,6 +537,22 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         tbl.setStyle(TableStyle(estilo))
         e.append(tbl)
 
+    # --- Regra da Dualidade (REGRA-DUALIDADE.md): explicacao do par por nome ---
+    # Sem texto novo: usa MESTRE de energia_desc.py, ja nos 14 idiomas.
+    for x in (ia.get("entradas") or []):
+        if not x.get("mestre"):
+            continue
+        if str(x.get("energia", "")) == str(alvo):
+            continue
+        d_par = descrever(x.get("energia", ""), lang)
+        if not d_par:
+            continue
+        e.append(Spacer(1, 6))
+        e.append(Paragraph(
+            "<b>%s — %s</b>" % (x.get("nome", ""), _energia_lbl(x)),
+            est(9, True, GOLD, TA_LEFT, 2)))
+        e.append(Paragraph(d_par, est(9, False, DARK, TA_LEFT, 6)))
+
     e.append(Spacer(1, 14))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
     e.append(Spacer(1, 8))
