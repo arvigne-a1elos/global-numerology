@@ -137,6 +137,9 @@ IA_NOMES = {
     "nome_equipe", "nome_projeto", "nome_evento",
 }
 
+# Produtos que somam o endereco como ele e usado (digito e @)
+PRODUTOS_WEB = {"nickname", "nome_dominio"}
+
 # ===== FUNÇÃO ÚNICA DO ORQUESTRADOR =====
 def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
               dado2="", dado3="", energia=0, tipo="", sexo=""):
@@ -174,7 +177,8 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
 
         if avaliar_nomes:
             try:
-                res = avaliar_nomes(nomes, tipo or "outro", energia, lang, sexo)
+                res = avaliar_nomes(nomes, tipo or "outro", energia, lang, sexo,
+                                    web=(produto in PRODUTOS_WEB))
             except TypeError:
                 # funcao antiga ainda ativa: cai para a assinatura de 4 argumentos
                 res = avaliar_nomes(nomes, tipo or "outro", energia, lang)
@@ -198,6 +202,8 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
         return pdf_produto(produto, dados, dados["nome_escolhido"], "", lang,
                            dados["nome_escolhido"])
 
+
+                  
     # ---- 2. Mapa Express (8) / Mapa Completo (17) ----
     if produto in ("express", "completo"):
         data = _enriquecer_semantica(dados, lang)
