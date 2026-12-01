@@ -327,22 +327,6 @@ window.pagarOng = window.pagarOng || function(){
 // ===== LISTAS DE COLETA (globais — fora da função) =====
 window.DADO_APLICA = window.DADO_APLICA || ["nome_pet","nickname","nome_dominio","nome_canal","nome_equipe","nome_projeto","nome_evento"];
 
-window.DADO_LABEL = window.DADO_LABEL || {
-  pt: { nome_pet:"Nome do pet", nickname:"Seu nickname ou usuário", nome_dominio:"Nome do domínio (ex.: meusite.com)", nome_canal:"Nome do canal", nome_equipe:"Nome da equipe", nome_projeto:"Nome do projeto", nome_evento:"Nome do evento" },
-  en: { nome_pet:"Pet's name", nickname:"Your nickname or handle", nome_dominio:"Domain name (e.g.: mysite.com)", nome_canal:"Channel name", nome_equipe:"Team name", nome_projeto:"Project name", nome_evento:"Event name" }
-};
-
-window.CONF_COLETA = window.CONF_COLETA || {
-  nome_pet:     { tipos:["cao","gato","passaro","outro"], sexos:true },
-  nickname:     { tipos:["pessoal","profissional","artistico"], sexos:true },
-  nome_dominio: { tipos:["empresa","pessoal","loja","blog"] },
-  nome_canal:   { tipos:["youtube","podcast","instagram","tiktok"] },
-  nome_equipe:  { tipos:["esportiva","corporativa","criativa"] },
-  nome_projeto: { tipos:["digital","social","comercial"] },
-  nome_evento:  { tipos:["congresso","curso","festa","palestra"] },
-  nome_pet: { tipos:["cao","gato","passaro","outro"], sexos:["femea","macho"] }  
-};
-
 /* ===== IA NOMES — RÓTULOS EM 14 IDIOMAS ===== */
 window.IA_NOMES_UI = window.IA_NOMES_UI || {
   pt: {n1:"Nome 1",n2:"Nome 2",n3:"Nome 3",energia:"Energia desejada",tipo:"Tipo",dica:"Informe até 3 nomes. Se nenhum atingir a energia escolhida, a IA sugere 1 nome com essa energia (4ª opção).",sugerido:"Sugestão da IA",escolhido:"Nome escolhido",energia_alvo:"Energia alvo",nenhum:"Nenhum nome atingiu a energia.", sexo:"Sexo do animal", femea:"Fêmea", macho:"Macho", indef:"Não sei / indefinido",},
@@ -794,6 +778,7 @@ function montarTudo() {
   try {
   if (typeof forcarTraducaoBC === "function") forcarTraducaoBC();
   } catch (e) { console.error("[A1ELOS] ERRO em forcarTraducaoBC:", e); }  
+  try { aplicarCamposIA(); } catch (e) { console.error("[A1ELOS] ERRO em aplicarCamposIA:", e); }
   window._montando = false;            // libera a trava no fim
 }
 
@@ -1171,6 +1156,32 @@ function pagarEquipe(){
     + '&energia=' + encodeURIComponent(_energiaSelecionada('equipeEnergiaSel', 'nome_equipe'))
     + '&lang=' + getLang();
 }
+
+// ===== PAGAMENTO DOS 7 CARDS DE NOME =====
+function _pagarCard(produto, ids, idEnergia, comSexo) {
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || "").trim() : ""; };
+  var partes = [];
+  for (var i = 0; i < ids.length; i++) { var x = v(ids[i]); if (x) partes.push(x); }
+  if (!partes.length) { alert(t_preencha()); return; }
+  var q = "/criar-checkout?produto=" + encodeURIComponent(produto)
+    + "&dado=" + encodeURIComponent(partes[0] || "")
+    + "&dado2=" + encodeURIComponent(partes[1] || "")
+    + "&dado3=" + encodeURIComponent(partes[2] || "")
+    + "&energia=" + encodeURIComponent(_energiaSelecionada(idEnergia, produto))
+    + "&lang=" + getLang();
+  if (comSexo) {
+    var sx = document.querySelector("#nomePetSexoOpcoes button.selecionado");
+    q += "&sexo=" + encodeURIComponent(sx ? sx.getAttribute("data-sexo") : "");
+  }
+  location.href = q;
+}
+window.pagarNomePet  = window.pagarNomePet  || function(){ _pagarCard("nome_pet",     ["nomePetNome"],                          "nomePetEnergiaSel",  true); };
+window.pagarNickname = window.pagarNickname || function(){ _pagarCard("nickname",     ["nicknameNome","nicknameEmail","nicknameInsta"], "nicknameEnergiaSel", false); };
+window.pagarDominio  = window.pagarDominio  || function(){ _pagarCard("nome_dominio", ["dominioNome","dominioNome2","dominioNome3"],    "dominioEnergiaSel",  false); };
+window.pagarCanal    = window.pagarCanal    || function(){ _pagarCard("nome_canal",   ["canalNome"],                            "canalEnergiaSel",    false); };
+window.pagarProjeto  = window.pagarProjeto  || function(){ _pagarCard("nome_projeto", ["projetoNome"],                          "projetoEnergiaSel",  false); };
+window.pagarEvento   = window.pagarEvento   || function(){ _pagarCard("nome_evento",  ["eventoNome"],                           "eventoEnergiaSel",   false); };
+
 // ===== BLOCO 6: pagamento do Compatibilidade de Equipes (RH) =====
 window.pagarCompatibilidade = window.pagarCompatibilidade || function(){
   var n = (document.getElementById('equipeMembros') ? document.getElementById('equipeMembros').value : '').trim();
@@ -1433,3 +1444,39 @@ window.pagarCompatibilidade = window.pagarCompatibilidade || function(){
   window.pagarFamilia         = function () { _pagar("familia"); };
   window.pagarCompatibilidade = function () { _pagar("compatibilidade_equipes"); };
 })();
+
+// ===== CAMPOS DOS 7 CARDS: rotulos nos 14 idiomas + sexo do pet =====
+function aplicarCamposIA() {
+  var lang = (typeof getLang === "function") ? getLang() : "pt";
+  var C = (window.IA_CAMPOS || {})[lang] || (window.IA_CAMPOS || {}).pt || {};
+  var setar = function (id, txt) { var e = document.getElementById(id); if (e && txt) e.textContent = txt; };
+  setar("nickEmailLabel", C.email);
+  setar("nickInstaLabel", C.insta);
+  setar("domDica", C.dica);
+  setar("nomePetSexoLabel", C.femea ? (C.sexoRotulo || "") : "");
+  var box = document.getElementById("nomePetSexoOpcoes");
+  if (box && !box.children.length) {
+    var par = [["f", C.femea], ["m", C.macho]];
+    for (var i = 0; i < par.length; i++) {
+      (function (sx, rot) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-outline";
+        b.setAttribute("data-sexo", sx);
+        b.textContent = rot || sx;
+        b.onclick = function () {
+          var ir = box.querySelectorAll("button");
+          for (var k = 0; k < ir.length; k++) {
+            ir[k].classList.remove("selecionado");
+            ir[k].style.background = "transparent";
+            ir[k].style.color = "#C9A94E";
+          }
+          b.classList.add("selecionado");
+          b.style.background = "#C9A94E";
+          b.style.color = "#0a0a0a";
+        };
+        box.appendChild(b);
+      })(par[i][0], par[i][1]);
+    }
+  }
+}

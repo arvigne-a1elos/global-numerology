@@ -71,12 +71,14 @@
                     <li>✅ Sintonia com a família</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_pet')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_pet')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_pet" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_pet">Nome do Pet</label>
                  <input id="nomePetNome" type="text" data-i18n-ph="ph_nome_pet" placeholder="Nome do pet">
                  <label id="nomePetEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                  <p id="nomePetEnergiaDica" class="urna-dica"></p>
+                 <label id="nomePetSexoLabel" class="urna-label"></label>
+                 <div id="nomePetSexoOpcoes" class="opcoes"></div>   
                  <div id="nomePetEnergiaSel" class="energia-selector"></div>
                  <button class="btn btn-full" onclick="pagarNomePet()" data-i18n-form="pesquisar_btn">Pesquisar</button>
                 </form>
@@ -94,10 +96,14 @@
                     <li>✅ Imagem no mundo online</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nickname')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nickname')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nickname" class="hidden" onsubmit="return false">    
-                 <label data-i18n-form="nickname">Nickname Digital</label>
-                 <input id="nicknameNome" type="text" data-i18n-ph="ph_nickname" placeholder="Seu nickname">
+                 <label id="nickNomeLabel" data-i18n-form="nickname">Nickname Digital</label>
+                 <input id="nicknameNome" type="text" placeholder="@seunick">
+                 <label id="nickEmailLabel"></label>
+                 <input id="nicknameEmail" type="text" placeholder="nome@email.com">
+                 <label id="nickInstaLabel"></label>
+                 <input id="nicknameInsta" type="text" placeholder="@seu.instagram">
                  <label id="nicknameEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                  <p id="nicknameEnergiaDica" class="urna-dica"></p>
                  <div id="nicknameEnergiaSel" class="energia-selector"></div>
@@ -117,10 +123,13 @@
                     <li>✅ Força para a marca</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_dominio')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_dominio')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_dominio" class="hidden" onsubmit="return false">    
-                 <label data-i18n-form="nome_dominio">Nome do Domínio</label>
-                 <input id="dominioNome" type="text" data-i18n-ph="ph_dominio" placeholder="meusite.com.br">
+                 <label id="domLabel" data-i18n-form="nome_dominio">Nome do Domínio</label>
+                 <p id="domDica" style="color:#888;font-size:.8rem;margin:0 0 10px"></p>
+                 <input id="dominioNome"  type="text" placeholder="meusite.com.br">
+                 <input id="dominioNome2" type="text" placeholder="meusite.com">
+                 <input id="dominioNome3" type="text" placeholder="meusite.net">
                  <label id="dominioEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                  <p id="dominioEnergiaDica" class="urna-dica"></p>
                  <div id="dominioEnergiaSel" class="energia-selector"></div>
@@ -140,7 +149,7 @@
                     <li>✅ Conexão com a audiência</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_canal')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_canal')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_canal" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_canal">Nome do Canal</label>
                  <input id="canalNome" type="text" data-i18n-ph="ph_canal" placeholder="Nome do canal">
@@ -163,7 +172,7 @@
                     <li>✅ União entre os membros</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_equipe')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_equipe')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_equipe" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_equipe">Nome da Equipe</label>
                  <input id="equipeNome" type="text" data-i18n-ph="ph_equipe" placeholder="Nome da equipe">
@@ -186,7 +195,7 @@
                     <li>✅ Impulso para o sucesso</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_projeto')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_projeto')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_projeto" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_projeto">Nome do Projeto</label>
                  <input id="projetoNome" type="text" data-i18n-ph="ph_projeto" placeholder="Nome do projeto">
@@ -209,7 +218,7 @@
                     <li>✅ Atmosfera para os participantes</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="comprar('nome_evento')" data-i18n="pesquisar_btn">pesquisar</button>
+                <button class="btn btn-full" onclick="toggleForm('form-nome_evento')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_evento" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_evento">Nome do Evento</label>
                  <input id="eventoNome" type="text" data-i18n-ph="ph_evento" placeholder="Nome do evento">

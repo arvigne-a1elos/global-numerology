@@ -1390,6 +1390,52 @@ window.pagarCompatibilidade = window.pagarCompatibilidade || function(){
   }
 };
 
+/* ===== CAMPOS DA IA DE NOMES — 14 IDIOMAS ===== */
+window.IA_CAMPOS = window.IA_CAMPOS || {
+ pt:{nome:"Nome ou apelido digital",email:"E-mail",insta:"Instagram",end:"Endereço eletrônico",
+     dica:"Digite abaixo o endereço eletrônico que deseja e marque a energia desejada:",
+     femea:"Fêmea",macho:"Macho"},
+ en:{nome:"Name or digital handle",email:"Email",insta:"Instagram",end:"Web address",
+     dica:"Type the web address you want below and select the desired energy:",
+     femea:"Female",macho:"Male"},
+ es:{nome:"Nombre o alias digital",email:"Correo electrónico",insta:"Instagram",end:"Dirección web",
+     dica:"Escriba abajo la dirección electrónica que desea y marque la energía deseada:",
+     femea:"Hembra",macho:"Macho"},
+ it:{nome:"Nome o nickname digitale",email:"Email",insta:"Instagram",end:"Indirizzo web",
+     dica:"Scrivi qui sotto l'indirizzo elettronico che desideri e seleziona l'energia desiderata:",
+     femea:"Femmina",macho:"Maschio"},
+ fr:{nome:"Nom ou pseudo numérique",email:"E-mail",insta:"Instagram",end:"Adresse web",
+     dica:"Saisissez ci-dessous l'adresse électronique souhaitée et sélectionnez l'énergie désirée :",
+     femea:"Femelle",macho:"Mâle"},
+ de:{nome:"Name oder digitaler Nickname",email:"E-Mail",insta:"Instagram",end:"Webadresse",
+     dica:"Geben Sie unten die gewünschte Webadresse ein und wählen Sie die gewünschte Energie:",
+     femea:"Weibchen",macho:"Männchen"},
+ ja:{nome:"名前またはデジタル名",email:"メールアドレス",insta:"Instagram",end:"ウェブアドレス",
+     dica:"希望するウェブアドレスを下に入力し、希望するエネルギーを選択してください：",
+     femea:"メス",macho:"オス"},
+ zh:{nome:"姓名或网络昵称",email:"电子邮箱",insta:"Instagram",end:"网址",
+     dica:"请在下方输入您想要的网址，并选择所需能量：",
+     femea:"母",macho:"公"},
+ ru:{nome:"Имя или цифровой никнейм",email:"Эл. почта",insta:"Instagram",end:"Веб-адрес",
+     dica:"Введите ниже нужный электронный адрес и выберите желаемую энергию:",
+     femea:"Самка",macho:"Самец"},
+ id:{nome:"Nama atau nama digital",email:"Email",insta:"Instagram",end:"Alamat web",
+     dica:"Masukkan alamat elektronik yang Anda inginkan di bawah dan pilih energi yang diinginkan:",
+     femea:"Betina",macho:"Jantan"},
+ tr:{nome:"Ad veya dijital takma ad",email:"E-posta",insta:"Instagram",end:"Web adresi",
+     dica:"İstediğiniz elektronik adresi aşağıya yazın ve istediğiniz enerjiyi seçin:",
+     femea:"Dişi",macho:"Erkek"},
+ vi:{nome:"Tên hoặc biệt danh số",email:"Email",insta:"Instagram",end:"Địa chỉ web",
+     dica:"Nhập địa chỉ điện tử bạn muốn bên dưới và chọn năng lượng mong muốn:",
+     femea:"Cái",macho:"Đực"},
+ he:{nome:"שם או כינוי דיגיטלי",email:"דוא״ל",insta:"Instagram",end:"כתובת אתר",
+     dica:"הזינו למטה את הכתובת האלקטרונית הרצויה ובחרו את האנרגיה הרצויה:",
+     femea:"נקבה",macho:"זכר"},
+ ar:{nome:"الاسم أو اللقب الرقمي",email:"البريد الإلكتروني",insta:"Instagram",end:"عنوان الموقع",
+     dica:"أدخل أدناه العنوان الإلكتروني الذي تريده واختر الطاقة المطلوبة:",
+     femea:"أنثى",macho:"ذكر"}
+};
+
 // ===== NOME DE URNA =====
 window.pagarUrna = window.pagarUrna || function(){
   try {
