@@ -745,6 +745,229 @@ function montarTabelaBC() {
   }
 }
 
+/* ===== PRODUTO_UI — FONTE ÚNICA DE CONFIGURAÇÃO DE FORMULÁRIO ===== */
+/* Uma configuração por produto. As três portas (card, lista IA, lista de
+   energias) leem daqui. Mudar aqui muda nas três. */
+window.PRODUTO_UI = window.PRODUTO_UI || {
+  /* --- 7 produtos de nome (lista IA) --- */
+  nome_pet:     { nomes:3, energia:5, sexo:true,  tipo:["cao","gato","passaro","reptil"] },
+  nickname:     { nomes:3, energia:8, sexo:false, tipo:["gamer","profissional","criador","artista"] },
+  nome_dominio: { nomes:3, energia:8, sexo:false, tipo:["loja","empresa","blog","portfolio"] },
+  nome_canal:   { nomes:3, energia:8, sexo:false, tipo:["youtube","podcast","tiktok","twitch"] },
+  nome_equipe:  { nomes:3, energia:8, sexo:false, tipo:["empresarial","projeto","esportiva","banda"] },
+  nome_projeto: { nomes:3, energia:8, sexo:false, tipo:["pessoal","social","empresarial","cultural"] },
+  nome_evento:  { nomes:3, energia:3, sexo:false, tipo:["show","congresso","festa","curso","palestra"] },
+  /* --- produtos com seletor de energia --- */
+  urna:        { nomes:5, energia:8, sexo:false, tipo:null },
+  eleitoral:   { nomes:1, energia:8, sexo:false, tipo:null },
+  artistico:   { nomes:5, energia:2, sexo:false, tipo:null },
+  bebe:        { nomes:1, energia:8, sexo:false, tipo:null },
+  assinatura:  { nomes:1, energia:8, sexo:false, tipo:null },
+  negocio:     { nomes:1, energia:8, sexo:false, tipo:null },
+  nome_ong:    { nomes:3, energia:6, sexo:false, tipo:["ong","associacao","instituto","fundacao"] },
+  imovel:      { nomes:1, energia:null, sexo:false, tipo:null },
+  compatibilidade_equipes: { nomes:3, energia:8, sexo:false, tipo:null },
+  /* --- produtos sem seletor --- */
+  express:     { nomes:0, energia:null, sexo:false, tipo:null },
+  vida:        { nomes:0, energia:null, sexo:false, tipo:null },
+  completo:    { nomes:0, energia:null, sexo:false, tipo:null },
+  calendario:  { nomes:0, energia:null, sexo:false, tipo:null },
+  casal:       { nomes:2, energia:5, sexo:false, tipo:null },
+  familia:     { nomes:3, energia:5, sexo:false, tipo:null }
+};
+
+/* ===== RENDERIZADOR ÚNICO — as três portas desembocam aqui ===== */
+window.abrirColeta = window.abrirColeta || function (produto, ctx) {
+  ctx = ctx || {};
+  var lang = (typeof getLang === 'function') ? getLang() : 'pt';
+  var ui = window.PRODUTO_UI[produto];
+  if (!ui) { console.warn('[coleta] produto sem PRODUTO_UI:', produto); return; }
+
+  var t = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : {};
+  var titulo = (window.PRODUTOS_TRAD && window.PRODUTOS_TRAD[lang] && window.PRODUTOS_TRAD[lang][produto])
+             || produto;
+
+  /* energia: a que veio do contexto vence a ideal */
+  var energiaSel = ctx.energia ? parseInt(ctx.energia, 10) : (ui.energia || 0);
+
+  var H = [];
+  H.push('<div class="modal-box" style="max-width:560px">');
+  H.push('<h3 style="color:var(--gold);margin:0 0 4px">' + titulo + '</h3>');
+  H.push('<p style="color:#888;font-size:.8rem;margin:0 0 16px">'
+       + (ctx.origem === 'energia' ? 'Energia ' + energiaSel + ' selecionada'
+          : 'Preencha e escolha a energia desejada') + '</p>');
+
+  /* --- campos de nome --- */
+  if (ui.nomes > 0) {
+    var labelNome = (window.DADO_LABEL && window.DADO_LABEL[lang] && window.DADO_LABEL[lang][produto])
+                 || (window.DADO_LABEL && window.DADO_LABEL.pt && window.DADO_LABEL.pt[produto])
+                 || 'Nome';
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + labelNome + ':</p>');
+    for (var i = 1; i <= ui.nomes; i++) {
+      H.push('<input id="coletaNome' + i + '" class="modal-input" type="text" '
+           + 'placeholder="Nome ' + i + (i > 1 ? ' (opcional)' : '') + '" '
+           + 'style="margin-top:6px;width:100%;padding:10px;background:#111;color:#fff;'
+           + 'border:1px solid #333;border-radius:6px">');
+    }
+    if (ui.nomes > 1) {
+      H.push('<p style="color:#777;font-size:.72rem;margin:8px 0 0">'
+           + 'Informe até ' + ui.nomes + ' nomes. A IA sugere 1 bônus com a energia escolhida.</p>');
+    }
+  }
+
+  /* --- seletor de energia --- */
+  if (ui.energia !== null && ui.energia !== undefined) {
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">Energia desejada (1-9):</p>');
+    H.push('<div id="coletaEnergia" class="energia-selector" data-energia="' + energiaSel + '" '
+         + 'style="display:flex;flex-wrap:wrap;gap:8px">');
+    for (var n = 1; n <= 9; n++) {
+      var marcada = (n === energiaSel) ? ' selecionada ideal' : '';
+      var nomeE = (window.ENERGIA_TITULOS && window.ENERGIA_TITULOS[lang]
+                   && window.ENERGIA_TITULOS[lang][String(n)]) || String(n);
+      H.push('<button type="button" class="energia-btn' + marcada + '" data-energia="' + n + '" '
+           + 'title="' + nomeE + '">' + n + '</button>');
+    }
+    H.push('</div>');
+  }
+
+  /* --- tipo --- */
+  if (ui.tipo && ui.tipo.length) {
+    var labelTipo = (window.CONF_COLETA && window.CONF_COLETA[produto]
+                     && window.CONF_COLETA[produto].labelTipo && t[window.CONF_COLETA[produto].labelTipo])
+                 || 'Tipo';
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">' + labelTipo + ':</p>');
+    H.push('<div id="coletaTipo" style="display:flex;flex-wrap:wrap;gap:8px">');
+    for (var k = 0; k < ui.tipo.length; k++) {
+      var ch = ui.tipo[k];
+      var rot = (typeof tradOpcao === 'function') ? tradOpcao(ch) : ch;
+      H.push('<button type="button" class="btn btn-outline coleta-tipo" data-tipo="' + ch + '">'
+           + rot + '</button>');
+    }
+    H.push('</div>');
+  }
+
+  /* --- sexo --- */
+  if (ui.sexo) {
+    var rotSexo = { pt:'Sexo', en:'Sex', es:'Sexo', it:'Sesso', fr:'Sexe', de:'Geschlecht',
+                    ja:'性別', zh:'性别', ru:'Пол', he:'מין', ar:'الجنس', id:'Jenis Kelamin',
+                    tr:'Cinsiyet', vi:'Giới tính' };
+    var rotF = { pt:'Fêmea', en:'Female', es:'Hembra', it:'Femmina', fr:'Femelle', de:'Weibchen',
+                 ja:'メス', zh:'雌', ru:'Самка', he:'נקבה', ar:'أنثى', id:'Betina', tr:'Dişi', vi:'Cái' };
+    var rotM = { pt:'Macho', en:'Male', es:'Macho', it:'Maschio', fr:'Mâle', de:'Männchen',
+                 ja:'オス', zh:'雄', ru:'Самец', he:'זכר', ar:'ذكر', id:'Jantan', tr:'Erkek', vi:'Đực' };
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">'
+         + (rotSexo[lang] || rotSexo.pt) + ':</p>');
+    H.push('<div id="coletaSexo" style="display:flex;gap:8px">');
+    H.push('<button type="button" class="btn btn-outline coleta-sexo selecionada" data-sexo="femea">'
+         + (rotF[lang] || rotF.pt) + '</button>');
+    H.push('<button type="button" class="btn btn-outline coleta-sexo" data-sexo="macho">'
+         + (rotM[lang] || rotM.pt) + '</button>');
+    H.push('</div>');
+  }
+
+  H.push('<div class="modal-actions" style="margin-top:22px;display:flex;gap:10px">');
+  H.push('<button type="button" id="coletaOk" class="btn" style="flex:1">'
+       + (t.confirmar || 'Confirmar') + '</button>');
+  H.push('<button type="button" id="coletaCancel" class="btn btn-outline" style="flex:1">'
+       + (t.cancelar || 'Cancelar') + '</button>');
+  H.push('</div></div>');
+
+  /* --- injeta no overlay único --- */
+  var ov = document.getElementById('coletaModal');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'coletaModal';
+    ov.className = 'modal-overlay';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov) fecharColeta(); });
+  }
+  ov.innerHTML = H.join('');
+
+  /* --- estado local --- */
+  window._coleta = { produto: produto, lang: lang, tipo: '', sexo: ui.sexo ? 'femea' : '' };
+
+  /* --- eventos --- */
+  var boxE = document.getElementById('coletaEnergia');
+  if (boxE) {
+    boxE.addEventListener('click', function (e) {
+      var b = e.target.closest('.energia-btn');
+      if (!b) return;
+      boxE.querySelectorAll('.energia-btn').forEach(function (x) { x.classList.remove('selecionada'); });
+      b.classList.add('selecionada');
+      boxE.dataset.energia = b.dataset.energia;
+    });
+  }
+  var boxT = document.getElementById('coletaTipo');
+  if (boxT) {
+    boxT.addEventListener('click', function (e) {
+      var b = e.target.closest('.coleta-tipo');
+      if (!b) return;
+      boxT.querySelectorAll('.coleta-tipo').forEach(function (x) { x.classList.remove('selecionada'); });
+      b.classList.add('selecionada');
+      window._coleta.tipo = b.dataset.tipo;
+    });
+  }
+  var boxS = document.getElementById('coletaSexo');
+  if (boxS) {
+    boxS.addEventListener('click', function (e) {
+      var b = e.target.closest('.coleta-sexo');
+      if (!b) return;
+      boxS.querySelectorAll('.coleta-sexo').forEach(function (x) { x.classList.remove('selecionada'); });
+      b.classList.add('selecionada');
+      window._coleta.sexo = b.dataset.sexo;
+    });
+  }
+  document.getElementById('coletaCancel').onclick = fecharColeta;
+  document.getElementById('coletaOk').onclick = function () { enviarColeta(produto); };
+
+  ov.style.display = 'flex';
+  ov.classList.add('active');
+  var primeiro = document.getElementById('coletaNome1');
+  if (primeiro) primeiro.focus();
+};
+
+window.fecharColeta = window.fecharColeta || function () {
+  var ov = document.getElementById('coletaModal');
+  if (ov) { ov.classList.remove('active'); ov.style.display = 'none'; }
+};
+
+/* ===== ENVIO ÚNICO — monta a URL do checkout ===== */
+window.enviarColeta = window.enviarColeta || function (produto) {
+  var c = window._coleta || {};
+  var lang = c.lang || 'pt';
+  var ui = window.PRODUTO_UI[produto] || {};
+  var qs = 'lang=' + encodeURIComponent(lang) + '&produto=' + encodeURIComponent(produto);
+
+  /* nomes → dado, dado2, dado3 */
+  var nomes = [];
+  for (var i = 1; i <= (ui.nomes || 0); i++) {
+    var el = document.getElementById('coletaNome' + i);
+    var v = el ? String(el.value || '').trim() : '';
+    if (v) nomes.push(v);
+  }
+  if ((ui.nomes || 0) > 0 && !nomes.length) {
+    alert((translations[lang] && translations[lang].preencha_dado) || 'Preencha o dado solicitado.');
+    return;
+  }
+  if (nomes[0]) qs += '&dado=' + encodeURIComponent(nomes[0]);
+  if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
+  if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
+  if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
+
+  /* energia */
+  var boxE = document.getElementById('coletaEnergia');
+  if (boxE && boxE.dataset.energia) qs += '&energia=' + encodeURIComponent(boxE.dataset.energia);
+
+  /* tipo */
+  if (c.tipo) qs += '&tipo=' + encodeURIComponent(c.tipo);
+
+  /* sexo */
+  if (c.sexo) qs += '&sexo=' + encodeURIComponent(c.sexo);
+
+  fecharColeta();
+  window.location.href = '/criar-checkout?' + qs;
+};
+
 /* ===== MENU DE ENERGIAS ===== */
 window.ENERGIA_PRODUTOS = window.ENERGIA_PRODUTOS || [["ia","🤖"],["nome_pet","🐾"],["nickname","🎮"],["nome_dominio","🌐"],["nome_canal","🎥"],["nome_equipe","🧭"],["nome_ong","🏛️"],["nome_projeto","📋"],["nome_evento","🎪"],["bebe","👶"],["assinatura","✍️"],["imovel","🏠"],["negocio","💼"],["compatibilidade_equipes","🏢"]];
 function pesquisarEnergia(n) {
@@ -1650,4 +1873,64 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
     if (!window.PRODUTOS_TRAD[l]) window.PRODUTOS_TRAD[l] = {};
     window.PRODUTOS_TRAD[l].compatibilidade_equipes = NOMES[l];
   }
+})();
+
+/* ===== FUNIL ÚNICO: qualquer caminho de abertura passa pelo renderizador ===== */
+(function () {
+  function instalar() {
+    var orig = window.toggleForm;
+    if (typeof orig !== 'function' || orig._coletaFunil) return false;
+    window.toggleForm = function (formId) {
+      var slug = String(formId || '').replace(/^form-/, '');
+      if (window.PRODUTO_UI && window.PRODUTO_UI[slug] && typeof window.abrirColeta === 'function') {
+        window.abrirColeta(slug, { origem: 'card' });
+        /* o formulário estático do mesmo produto nunca deve aparecer junto */
+      var _est = document.getElementById('form-' + produto);
+      if (_est) _est.style.display = 'none';   
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    window.toggleForm._coletaFunil = true;
+    console.info('[coleta] funil instalado sobre toggleForm');
+    return true;
+  }
+  window.addEventListener('load', function () { setTimeout(instalar, 0); });
+  var t = setInterval(function () { if (instalar()) clearInterval(t); }, 200);
+  setTimeout(function () { clearInterval(t); }, 6000);
+})();
+
+/* ===== NEUTRALIZADOR: desativa os formulários estáticos dos 7 da IA ===== */
+/* Não remove do DOM (evita quebrar onclick antigo); apenas oculta e marca.
+   Urna, eleitoral e os demais ficam intactos: têm campos próprios que o
+   PRODUTO_UI ainda não cobre. */
+(function () {
+  var SO_DINAMICO = ["nome_pet", "nickname", "nome_dominio", "nome_canal",
+                     "nome_equipe", "nome_projeto", "nome_evento"];
+  function varrer() {
+    if (!window.PRODUTO_UI || typeof window.abrirColeta !== 'function') return 0;
+    var n = 0;
+    for (var i = 0; i < SO_DINAMICO.length; i++) {
+      var slug = SO_DINAMICO[i];
+      if (!window.PRODUTO_UI[slug]) continue;
+      var f = document.getElementById('form-' + slug);
+      if (f && f.getAttribute('data-neutralizado') !== '1') {
+        f.setAttribute('data-neutralizado', '1');
+        f.style.display = 'none';
+        n++;
+      }
+    }
+    return n;
+  }
+  function ciclo() {
+    var n = varrer();
+    if (n) console.info('[coleta] formulários estáticos neutralizados:', n);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(ciclo, 400); });
+  } else { setTimeout(ciclo, 400); }
+  /* cobre os partials injetados por fetch */
+  var t = setInterval(ciclo, 500);
+  setTimeout(function () { clearInterval(t); }, 8000);
+  window.neutralizarFormEstaticos = varrer;
 })();
