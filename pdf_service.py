@@ -581,7 +581,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
 # ═══════════════════════════════════════════
 def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     _ia = (dados or {}).get("ia_nomes") if isinstance(dados, dict) else None
-    if _ia and (produto or "").startswith("nome_"):
+    if _ia:
         return _pdf_ia_nomes(produto, dados, lang or "pt", _ia)
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     from dicionarios import get_sig, get_cam, get_compat, get_sig_full, get_vib
