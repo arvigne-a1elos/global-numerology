@@ -582,3 +582,39 @@ form button[type="submit"]:hover,
   color: #C9A94E;
 }
 .energia-btn { position: relative; transition: all .15s ease; }
+
+/* ===== ESTADO SELECIONADO DOS BOTÕES DE COLETA (PRODUTO_UI) ===== */
+.btn-outline.selecionada,
+.coleta-tipo.selecionada,
+.coleta-sexo.selecionada {
+  background: #C9A94E !important;
+  color: #0a0a0a !important;
+  border-color: #C9A94E !important;
+  font-weight: 700;
+}
+.energia-btn.selecionada {
+  background: #2e7d32 !important;
+  color: #ffffff !important;
+  border-color: #2e7d32 !important;
+  box-shadow: 0 0 0 2px #C9A94E55;
+}
+
+/* ===== CONTROLE FINAL DO ESTADO SELECIONADO (vence qualquer regra anterior) ===== */
+#coletaEnergia .energia-btn.selecionada {
+  background: #C9A94E !important;
+  color: #0a0a0a !important;
+  border-color: #C9A94E !important;
+  box-shadow: none;
+}
+#coletaEnergia .energia-btn.selecionada.ideal {
+  background: #0b7a3b !important;
+  color: #ffffff !important;
+  border-color: #0b7a3b !important;
+}
+#coletaTipo button.selecionada,
+#coletaSexo button.selecionada {
+  background: #C9A94E !important;
+  color: #0a0a0a !important;
+  border-color: #C9A94E !important;
+  font-weight: 700;
+}

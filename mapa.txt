@@ -1,0 +1,68 @@
+INFO:main:Fontes dos 14 idiomas registradas
+INFO:main:PDF dados express: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=express
+INFO:main:PDF dados vida: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=vida
+INFO:main:PDF dados completo: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=completo
+INFO:main:PDF dados ia: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=ia
+INFO:main:PDF dados urna: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=urna
+INFO:main:PDF dados eleitoral: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=eleitoral
+INFO:main:PDF dados imovel: ['numero', 'partes', 'soma', 'energia', 'sugestao', 'dica', 'ok', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=imovel
+INFO:main:PDF dados calendario: ['nome', 'mes', 'nascimento', 'caminho_vida', 'ano_pessoal', 'energia_mes', 'energia_pessoal_mes', 'mes_pessoal_mestre', 'rastro', 'titulo']
+INFO:main:PDF dados artistico: ['nome', 'soma', 'energia', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=artistico
+INFO:main:PDF dados bebe: ['nome', 'soma', 'energia', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=bebe
+INFO:main:PDF dados assinatura: ['nome', 'soma', 'energia', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=assinatura
+INFO:main:PDF dados negocio: ['nome', 'soma', 'energia', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=negocio
+INFO:main:PDF dados casal: ['nome1', 'nasc1', 'numero1', 'energia1', 'energia_nome1', 'nome2', 'nasc2', 'numero2', 'energia2', 'energia_nome2', 'compatibilidade', 'rotulo', 'rotulo_nome', 'dual', 'alerta_dualidade', 'leitura', 'apelido1', 'apelido2', 'numero1_apelido', 'numero2_apelido', 'compatibilidade_apelido', 'rotulo_apelido', 'dual_apelido', 'alerta_dualidade_apelido', 'dado']
+INFO:main:PDF dados familia: ['principal', 'membros', 'total', 'pares', 'dado']
+INFO:main:PDF dados compatibilidade_equipes: ['chefe', 'membros', 'total', 'pares', 'dado']
+INFO:main:PDF dados coletivo: ['life_path', 'life_path_mestre', 'expression', 'personality', 'personality_mestre', 'soul_urge', 'soul_urge_mestre', 'realizacao', 'realizacao_mestre', 'destiny', 'destiny_mestre', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=coletivo
+INFO:main:PDF dados nome_pet: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_pet
+INFO:main:PDF dados nickname: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nickname
+INFO:main:PDF dados nome_dominio: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_dominio
+INFO:main:PDF dados nome_canal: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_canal
+INFO:main:PDF dados nome_equipe: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_equipe
+INFO:main:PDF dados nome_ong: ['natureza', 'tipo', 'escopo', 'energia_alvo', 'energia_ideal', 'nomes', 'sugestoes', 'recomendacao', 'dado']
+INFO:main:PDF dados nome_projeto: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_projeto
+INFO:main:PDF dados nome_evento: ['nome', 'soma', 'energia', 'energia_desejada', 'match', 'nomes', 'sugestao_ia', 'dado']
+INFO:main:[pdf] fallback generico usado: prod=nome_evento
+express                    PDF OK
+vida                       PDF OK
+completo                   PDF OK
+ia                         PDF OK
+urna                       PDF OK
+eleitoral                  PDF OK
+imovel                     PDF OK
+calendario                 PDF OK
+artistico                  PDF OK
+bebe                       PDF OK
+assinatura                 PDF OK
+negocio                    PDF OK
+casal                      PDF OK
+familia                    PDF OK
+compatibilidade_equipes    PDF OK
+coletivo                   PDF OK
+nome_pet                   PDF OK
+nickname                   PDF OK
+nome_dominio               PDF OK
+nome_canal                 PDF OK
+nome_equipe                PDF OK
+nome_ong                   PDF OK
+nome_projeto               PDF OK
+nome_evento                PDF OK
