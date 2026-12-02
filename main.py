@@ -718,14 +718,20 @@ PAG_SUCESSO_TRAD = {
            "escaneie": "أو امسح (أو انقر) لفتح المستند", "baixar2": "⬇️ تحميل PDF"},
 }
 
-def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq=""):
+def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url_pdf=""):
     b64 = ""
     T2 = PAG_SUCESSO_TRAD.get(lang, PAG_SUCESSO_TRAD["pt"])
     if pdf_path and os.path.exists(pdf_path):
         with open(pdf_path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode()
     btn = ""
-    if b64:
+    if url_pdf:
+        # URL real: o navegador reconhece a origem e não bloqueia a verificação
+        btn = (f'<a href="{url_pdf}?download=1" '
+               f'style="display:inline-block;padding:18px 50px;background:#C9A94E;color:#000;'
+               f'text-decoration:none;border-radius:50px;font-weight:700;font-size:1.2rem;margin:25px 0">{T2["btn"]}</a>')
+    elif b64:
+        # fallback para rotas sem URL (urna, eleitoral)
         btn = (f'<a href="data:application/pdf;base64,{b64}" download="A1ELOS_{prod_nome}.pdf" '
                f'style="display:inline-block;padding:18px 50px;background:#C9A94E;color:#000;'
                f'text-decoration:none;border-radius:50px;font-weight:700;font-size:1.2rem;margin:25px 0">{T2["btn"]}</a>')
@@ -1216,7 +1222,7 @@ def pay_success(request: Request):
                 qr_b64 = base64.b64encode(buf.getvalue()).decode()
             except Exception as qe:
                 logger.error(f"QRCode: {qe}")
-        html = pagina_sucesso(pf, nome_exib, pn, lang, nome_arq=nome_arq)
+        html = pagina_sucesso(pf, nome_exib, pn, lang, nome_arq=nome_arq, url_pdf=url_rel)
         
         # Injeta o QRCode junto do botão de download (fallback silencioso)
         if qr_b64:

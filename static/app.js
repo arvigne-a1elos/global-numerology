@@ -163,22 +163,6 @@ function pagarNegocio(){
     + '&energia=' + encodeURIComponent(_energiaSelecionada('negocioEnergiaSel', 'negocio')) + '&lang=' + getLang();
 }
 
-function pagarCasal(){
-  var lang = getLang();
-  var t = translations[lang] || translations.pt;
-  var e1 = document.getElementById('casalNome1'), e2 = document.getElementById('casalNome2');
-  var s1 = document.getElementById('casalNasc1'), s2 = document.getElementById('casalNasc2');
-  var n1 = e1 ? e1.value.trim() : '', n2 = e2 ? e2.value.trim() : '';
-  var d1 = s1 ? converterData(s1.value.trim()) : '', d2 = s2 ? converterData(s2.value.trim()) : '';
-  if (!n1 || !n2 || !d1 || !d2) { alert(t.preencha_dado || 'Preencha os dados solicitados.'); return; }
-  location.href = '/criar-checkout?produto=casal'
-    + '&nome=' + encodeURIComponent(n1)
-    + '&nascimento=' + encodeURIComponent(d1)
-    + '&dado=' + encodeURIComponent(n1 + '|' + n2)
-    + '&detalhe=' + encodeURIComponent(d1 + '|' + d2)
-    + '&lang=' + encodeURIComponent(lang);
-}
-
 // ===== FAMÍLIA: principal + até 4 membros =====
 function _coletarPares(prefixoP, prefixoM, qtdMax) {
   function _val(id) {
@@ -216,42 +200,6 @@ function _detalheComApelido(r) {
   return [r.principal].concat(r.membros).map(function (m) {
     return m.apelido ? (m.nasc + ';' + m.apelido) : m.nasc;
   }).join('|');
-}
-
-function pagarFamilia(){
-  var lang = getLang();
-  var t = translations[lang] || translations.pt;
-  var r = _coletarPares('familiaPrincipal', 'familiaMembro', 2);
-  if (r.erro === 'principal' || r.erro === 'incompleto' || !r.membros.length) {
-    alert(t.preencha_dado || 'Preencha os dados solicitados.');
-    return;
-  }
-  var dado = [r.principal.nome].concat(r.membros.map(function(m){ return m.nome; })).join('|');
-  var det  = _detalheComApelido(r);
-    + '&nome=' + encodeURIComponent(r.principal.nome)
-    + '&nascimento=' + encodeURIComponent(r.principal.nasc)
-    + '&dado=' + encodeURIComponent(dado)
-    + '&detalhe=' + encodeURIComponent(det)
-    + '&lang=' + encodeURIComponent(lang);
-}
-
-function pagarCompatibilidade(){
-  var lang = getLang();
-  var t = translations[lang] || translations.pt;
-  var r = _coletarPares('equipePrincipal', 'equipeMembro', 2);
-  if (r.erro === 'principal' || r.erro === 'incompleto' || !r.membros.length) {
-    alert(t.preencha_dado || 'Preencha os dados solicitados.');
-    return;
-  }
-  var dado = [r.principal.nome].concat(r.membros.map(function(m){ return m.nome; })).join('|');
-  var det  = _detalheComApelido(r);
-  location.href = '/criar-checkout?produto=compatibilidade_equipes'
-    + '&nome=' + encodeURIComponent(r.principal.nome)
-    + '&nascimento=' + encodeURIComponent(r.principal.nasc)
-    + '&dado=' + encodeURIComponent(dado)
-    + '&detalhe=' + encodeURIComponent(det)
-    + '&energia=' + encodeURIComponent(energia)
-    + '&lang=' + encodeURIComponent(lang);
 }
 
 function t_preencha(){var t=translations[getLang()]||translations.pt;return t.preencha_dado||'Preencha os dados solicitados.';}
@@ -362,25 +310,36 @@ window.IA_ROMAN = {
   ar: "تُحلَّل الأسماء بالحرف اللاتيني لأن علم الأعداد الفيثاغوري يمنح قيمة للحروف الـ26 من A إلى Z فقط. تُحوَّل الأسماء بالأبجديات الأخرى إلى الحرف اللاتيني قبل الحساب (مثل メル ← Meru، Иван ← Ivan)، لضمان حساب الطاقة دائمًا."
 };
 
-// ===== COMPRAR (entrada dos 24 cards) =====
 function comprar(produto) {
-  var lang = (typeof getLang === 'function') ? getLang() : 'pt';
-  var t = (typeof translations !== 'undefined') ? (translations[lang] || translations.pt) : {};
-  var lista = window.DADO_APLICA || ["nome_pet","nickname","nome_dominio","nome_canal","nome_equipe","nome_projeto","nome_evento"];
-  if (lista.indexOf(produto) !== -1) { abrirModalDado(produto, lang); return; }
+  var lang = getLang();
+  var t = translations[lang] || translations.pt;
+
+  /* PORTA ÚNICA: produto configurado usa o renderizador */
+  if (window.PRODUTO_UI && window.PRODUTO_UI[produto] && typeof window.abrirColeta === 'function') {
+    window.abrirColeta(produto, { origem: 'ia', energia: window._energiaPresel || null });
+    window._energiaPresel = null;
+    return;
+  }
+
+  /* 7 produtos de nome: abrem o modal de coleta */
+  var APLICA = window.DADO_APLICA
+    || ["nome_pet","nickname","nome_dominio","nome_canal","nome_equipe","nome_projeto","nome_evento"];
+  if (APLICA.indexOf(produto) !== -1) {
+    abrirModalDado(produto, lang);
+    return;
+  }
+
+  /* demais produtos: exigem nome e nascimento da calculadora */
   var nome = (document.getElementById("calcNome") ? document.getElementById("calcNome").value : "").trim();
-  var nascEl = document.getElementById("calcNasc");
-  var nasc = (typeof converterData === 'function') ? converterData(nascEl ? nascEl.value : "") : (nascEl ? nascEl.value : "").trim();
+  var nasc = converterData((document.getElementById("calcNasc") ? document.getElementById("calcNasc").value : "").trim());
   if (!nome || !nasc) {
     alert(t.preencha_dados || "Preencha nome e data de nascimento primeiro.");
     var sec = document.getElementById("calcSection") || document.getElementById("calculadora");
     if (sec) sec.scrollIntoView({ behavior: "smooth" });
     return;
   }
-  window.location.href = '/criar-checkout?lang=' + encodeURIComponent(lang)
-    + '&produto=' + encodeURIComponent(produto)
-    + '&nome=' + encodeURIComponent(nome)
-    + '&nascimento=' + encodeURIComponent(nasc);
+  window.location.href = '/criar-checkout?lang=' + lang + '&produto=' + produto
+    + '&nome=' + encodeURIComponent(nome) + '&nascimento=' + encodeURIComponent(nasc);
 }
 
 function selecionarOpcao(container, btn) {
@@ -395,7 +354,12 @@ function fecharModalColeta() {
 
 // ===== MODAL ÚNICO DOS 7 PRODUTOS DA IA =====
 function abrirModalDado(produto, lang) {
-  var t  = (typeof translations !== 'undefined' && (translations[lang] || translations.pt)) || {};
+  if (window.PRODUTO_UI && window.PRODUTO_UI[produto] && typeof window.abrirColeta === 'function') {
+    window.abrirColeta(produto, { origem: 'ia', energia: window._energiaPresel || null });
+    window._energiaPresel = null;
+    return;
+  }
+  var t = translations[lang] || translations.pt;
   var UI = (window.IA_NOMES_UI || {})[lang] || (window.IA_NOMES_UI || {}).pt || {};
   var DL = window.DADO_LABEL || { pt: {} };
   var PT = window.PRODUTOS_TRAD || {};
@@ -495,9 +459,11 @@ function abrirModalDado(produto, lang) {
 
   document.getElementById('modalDadoX').onclick      = fecharModalDado;
   document.getElementById('modalDadoCancel').onclick = fecharModalDado;
-  document.getElementById('modalDadoOk').onclick     = function () {
-    _confirmarCamposIA(produto, lang, tipoSel, energiaSel);
+  document.getElementById('modalDadoOk').onclick = function () {
+    _confirmarCamposIA(produto, lang, tipoSel, energiaSel,
+                       (window._modalDado && window._modalDado.sexo) || '');
   };
+ 
 
   overlay.classList.add("active");
   var inp1 = document.getElementById('modalDadoInput');

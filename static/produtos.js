@@ -884,8 +884,10 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   ov.innerHTML = H.join('');
 
   /* --- estado local --- */
-  window._coleta = { produto: produto, lang: lang, tipo: '', sexo: ui.sexo ? 'femea' : '' };
-
+  window._coleta = { produto: produto, lang: lang, tipo: '',
+                     sexo: ui.sexo ? 'femea' : '',
+                     energia: energiaSel || '' };
+   
   /* --- eventos --- */
   var boxE = document.getElementById('coletaEnergia');
   if (boxE) {
@@ -895,6 +897,7 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
       boxE.querySelectorAll('.energia-btn').forEach(function (x) { x.classList.remove('selecionada'); });
       b.classList.add('selecionada');
       boxE.dataset.energia = b.dataset.energia;
+      if (window._coleta) window._coleta.energia = b.dataset.energia;
     });
   }
   var boxT = document.getElementById('coletaTipo');
@@ -954,10 +957,18 @@ window.enviarColeta = window.enviarColeta || function (produto) {
   if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
 
-  /* energia */
+  /* energia — botão marcado na tela manda */
+  var selE = document.querySelector('#coletaEnergia .energia-btn.selecionada');
   var boxE = document.getElementById('coletaEnergia');
-  if (boxE && boxE.dataset.energia) qs += '&energia=' + encodeURIComponent(boxE.dataset.energia);
-
+  var energiaFinal =
+        (selE && selE.getAttribute('data-energia')) ? selE.getAttribute('data-energia')
+      : (boxE && boxE.getAttribute('data-energia')) ? boxE.getAttribute('data-energia')
+      : (c.energia !== undefined && c.energia !== null && c.energia !== '') ? c.energia
+      : (ui.energia || '');
+  if (energiaFinal !== '' && energiaFinal !== null && energiaFinal !== undefined) {
+    qs += '&energia=' + encodeURIComponent(energiaFinal);
+  }
+   
   /* tipo */
   if (c.tipo) qs += '&tipo=' + encodeURIComponent(c.tipo);
 
@@ -1883,10 +1894,11 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
     window.toggleForm = function (formId) {
       var slug = String(formId || '').replace(/^form-/, '');
       if (window.PRODUTO_UI && window.PRODUTO_UI[slug] && typeof window.abrirColeta === 'function') {
+        var _est = document.getElementById('form-' + slug);
+        if (_est) _est.style.display = 'none';
         window.abrirColeta(slug, { origem: 'card' });
-        /* o formulário estático do mesmo produto nunca deve aparecer junto */
-      var _est = document.getElementById('form-' + produto);
-      if (_est) _est.style.display = 'none';   
+        var _est = document.getElementById('form-' + slug);
+        if (_est) _est.style.display = 'none';
         return;
       }
       return orig.apply(this, arguments);
@@ -1934,3 +1946,54 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
   setTimeout(function () { clearInterval(t); }, 8000);
   window.neutralizarFormEstaticos = varrer;
 })();
+
+/* ===== ENERGIA/TIPO/SEXO — DELEGAÇÃO GLOBAL (à prova de re-render) ===== */
+(function () {
+  if (window._coletaDelegacao) return;
+  window._coletaDelegacao = true;
+
+  function marcar(box, seletor, alvo) {
+    if (!box) return;
+    var itens = box.querySelectorAll(seletor);
+    for (var i = 0; i < itens.length; i++) itens[i].classList.remove('selecionada');
+    alvo.classList.add('selecionada');
+  }
+
+  document.addEventListener('click', function (ev) {
+    var alvo = ev.target;
+    if (!alvo || typeof alvo.closest !== 'function') return;
+
+    /* --- ENERGIA --- */
+    var bE = alvo.closest('#coletaEnergia .energia-btn');
+    if (bE) {
+      var box = document.getElementById('coletaEnergia');
+      marcar(box, '.energia-btn', bE);
+      var n = bE.getAttribute('data-energia') || String(bE.textContent || '').trim();
+      if (box) box.setAttribute('data-energia', n);
+      if (window._coleta) window._coleta.energia = n;
+      console.log('[coleta] energia =', n);
+      return;
+    }
+
+    /* --- TIPO --- */
+    var bT = alvo.closest('#coletaTipo button');
+    if (bT) {
+      marcar(document.getElementById('coletaTipo'), 'button', bT);
+      if (window._coleta) window._coleta.tipo = bT.getAttribute('data-tipo') || '';
+      console.log('[coleta] tipo =', window._coleta && window._coleta.tipo);
+      return;
+    }
+
+    /* --- SEXO --- */
+    var bS = alvo.closest('#coletaSexo button');
+    if (bS) {
+      marcar(document.getElementById('coletaSexo'), 'button', bS);
+      if (window._coleta) window._coleta.sexo = bS.getAttribute('data-sexo') || '';
+      console.log('[coleta] sexo =', window._coleta && window._coleta.sexo);
+      return;
+    }
+  }, true);
+
+  console.log('[coleta] delegação de energia/tipo/sexo instalada');
+})();
+
