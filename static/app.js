@@ -923,19 +923,22 @@ window.enviarPedidoNegociacao = window.enviarPedidoNegociacao || function(){
   }).catch(function(){ if (st) st.textContent = 'Erro ao enviar. Tente novamente.'; });
 };
 
-// ===== INICIALIZAÇÃO =====
 function init() {
   var savedLang = localStorage.getItem('lang');
   var browserLang = navigator.language.split('-')[0];
   var defaultLang = savedLang || (typeof translations !== 'undefined' && translations[browserLang] ? browserLang : 'pt');
-  montarSeletorIdioma();
-  montarSeletorData();
-  setLanguage(defaultLang);
-  if (typeof carregarPartials === 'function') {
-    carregarPartials();   // carregarPartials chama montarTudo() UMA vez no final
-  } else if (typeof montarTudo === 'function') {
-    montarTudo();
-  }
+
+  try { montarSeletorIdioma(); } catch (e) { console.error('[A1ELOS] init/montarSeletorIdioma:', e); }
+  try { setLanguage(defaultLang); } catch (e) { console.error('[A1ELOS] init/setLanguage:', e); }
+
+  // partials PRIMEIRO: os formulários nascem daí
+  try {
+    if (typeof carregarPartials === 'function') carregarPartials();
+    else if (typeof montarTudo === 'function') montarTudo();
+  } catch (e) { console.error('[A1ELOS] init/carregarPartials:', e); }
+
+  // só depois, quando os selects já existem no DOM
+  try { montarSeletorData(); } catch (e) { console.error('[A1ELOS] init/montarSeletorData:', e); }
 }
 // ===== INICIALIZAÇÃO AUTOMÁTICA GARANTIDA =====
 function iniciarSeguro() {
