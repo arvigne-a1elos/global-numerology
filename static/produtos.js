@@ -566,7 +566,165 @@ if (!window.ENERGIA_TITULOS.pt) {
     window.ENERGIA_TITULOS[l] = out;
   });
 }
-window.ENERGIAS_DESC = window.ENERGIAS_DESC || {};
+
+/* ===== ENERGIAS_DESC — descrição completa, 14 idiomas ===== */
+window.ENERGIAS_DESC = window.ENERGIAS_DESC || {
+  pt:{
+    "1":"Iniciativa, início de ciclo, o ser ímpar, Yang.",
+    "2":"Sensibilidade, cooperação, o ser par, parceria, Yin.",
+    "3":"Brilho, talento, desenvoltura e liberdade.",
+    "4":"Trabalho, organização, método, sistema e ordem.",
+    "5":"Amor sexual e desejo, amor atrativo, envolvimento emocional.",
+    "6":"Espiritualidade, auto-conhecimento, amor humanitário, altruísta e familiar.",
+    "7":"Sabedoria, conhecimento, estudo e tecnologia.",
+    "8":"Dinheiro, poder e liderança.",
+    "9":"Maturidade, fim de ciclo, amor humanitário e social."
+  },
+  en:{
+    "1":"Initiative, the start of a cycle, the odd being, Yang.",
+    "2":"Sensitivity, cooperation, the even being, partnership, Yin.",
+    "3":"Brilliance, talent, ease and freedom.",
+    "4":"Work, organization, method, system and order.",
+    "5":"Sexual love and desire, attraction, emotional involvement.",
+    "6":"Spirituality, self-knowledge, humanitarian, altruistic and family love.",
+    "7":"Wisdom, knowledge, study and technology.",
+    "8":"Money, power and leadership.",
+    "9":"Maturity, end of a cycle, humanitarian and social love."
+  },
+  es:{
+    "1":"Iniciativa, inicio de ciclo, el ser impar, Yang.",
+    "2":"Sensibilidad, cooperación, el ser par, la pareja, Yin.",
+    "3":"Brillo, talento, desenvoltura y libertad.",
+    "4":"Trabajo, organización, método, sistema y orden.",
+    "5":"Amor sexual y deseo, amor atractivo, implicación emocional.",
+    "6":"Espiritualidad, autoconocimiento, amor humanitario, altruista y familiar.",
+    "7":"Sabiduría, conocimiento, estudio y tecnología.",
+    "8":"Dinero, poder y liderazgo.",
+    "9":"Madurez, fin de ciclo, amor humanitario y social."
+  },
+  it:{
+    "1":"Iniziativa, inizio del ciclo, l'essere dispari, Yang.",
+    "2":"Sensibilità, cooperazione, l'essere pari, la coppia, Yin.",
+    "3":"Splendore, talento, disinvoltura e libertà.",
+    "4":"Lavoro, organizzazione, metodo, sistema e ordine.",
+    "5":"Amore sessuale e desiderio, attrazione, coinvolgimento emotivo.",
+    "6":"Spiritualità, conoscenza di sé, amore umanitario, altruista e familiare.",
+    "7":"Saggezza, conoscenza, studio e tecnologia.",
+    "8":"Denaro, potere e leadership.",
+    "9":"Maturità, fine del ciclo, amore umanitario e sociale."
+  },
+  fr:{
+    "1":"Initiative, début de cycle, l'être impair, Yang.",
+    "2":"Sensibilité, coopération, l'être pair, le partenariat, Yin.",
+    "3":"Éclat, talent, aisance et liberté.",
+    "4":"Travail, organisation, méthode, système et ordre.",
+    "5":"Amour sexuel et désir, attirance, implication émotionnelle.",
+    "6":"Spiritualité, connaissance de soi, amour humanitaire, altruiste et familial.",
+    "7":"Sagesse, connaissance, étude et technologie.",
+    "8":"Argent, pouvoir et leadership.",
+    "9":"Maturité, fin de cycle, amour humanitaire et social."
+  },
+  de:{
+    "1":"Initiative, Zyklusbeginn, das ungerade Wesen, Yang.",
+    "2":"Sensibilität, Kooperation, das gerade Wesen, Partnerschaft, Yin.",
+    "3":"Ausstrahlung, Talent, Leichtigkeit und Freiheit.",
+    "4":"Arbeit, Organisation, Methode, System und Ordnung.",
+    "5":"Sexuelle Liebe und Verlangen, Anziehung, emotionale Bindung.",
+    "6":"Spiritualität, Selbsterkenntnis, humanitäre, altruistische und familiäre Liebe.",
+    "7":"Weisheit, Wissen, Studium und Technologie.",
+    "8":"Geld, Macht und Führung.",
+    "9":"Reife, Zyklusende, humanitäre und soziale Liebe."
+  },
+  ru:{
+    "1":"Инициатива, начало цикла, нечётное начало, Ян.",
+    "2":"Чувствительность, сотрудничество, парность, партнёрство, Инь.",
+    "3":"Яркость, талант, лёгкость и свобода.",
+    "4":"Труд, организация, метод, система и порядок.",
+    "5":"Сексуальная любовь и желание, влечение, эмоциональная вовлечённость.",
+    "6":"Духовность, самопознание, гуманитарная, альтруистическая и семейная любовь.",
+    "7":"Мудрость, знание, учёба и технологии.",
+    "8":"Деньги, власть и лидерство.",
+    "9":"Зрелость, завершение цикла, гуманитарная и социальная любовь."
+  },
+  zh:{
+    "1":"主动，循环之始，奇数，阳。",
+    "2":"敏感，合作，偶数，伙伴，阴。",
+    "3":"光芒，才华，从容与自由。",
+    "4":"工作，组织，方法，系统与秩序。",
+    "5":"性爱与欲望，吸引，情感投入。",
+    "6":"灵性，自我认知，人道之爱、利他之爱与家庭之爱。",
+    "7":"智慧，知识，学习与技术。",
+    "8":"金钱，权力与领导力。",
+    "9":"成熟，周期终结，人道之爱与社会之爱。"
+  },
+  ja:{
+    "1":"主導性、サイクルの始まり、奇数、陽。",
+    "2":"感受性、協調、偶数、パートナーシップ、陰。",
+    "3":"輝き、才能、軽やかさと自由。",
+    "4":"仕事、組織、方法、システムと秩序。",
+    "5":"性愛と欲望、惹きつける愛、感情的な関わり。",
+    "6":"精神性、自己認識、人道愛・利他愛・家族愛。",
+    "7":"知恵、知識、学びと技術。",
+    "8":"お金、力、リーダーシップ。",
+    "9":"成熟、サイクルの終わり、人道愛と社会愛。"
+  },
+  id:{
+    "1":"Inisiatif, awal siklus, bilangan ganjil, Yang.",
+    "2":"Sensitivitas, kerja sama, bilangan genap, kemitraan, Yin.",
+    "3":"Kecerlangan, bakat, keluwesan dan kebebasan.",
+    "4":"Kerja, organisasi, metode, sistem dan keteraturan.",
+    "5":"Cinta seksual dan hasrat, daya tarik, keterlibatan emosional.",
+    "6":"Spiritualitas, pengenalan diri, cinta kemanusiaan, altruistik dan keluarga.",
+    "7":"Kebijaksanaan, pengetahuan, studi dan teknologi.",
+    "8":"Uang, kekuatan dan kepemimpinan.",
+    "9":"Kedewasaan, akhir siklus, cinta kemanusiaan dan sosial."
+  },
+  tr:{
+    "1":"İnisiyatif, döngünün başlangıcı, tek olan, Yang.",
+    "2":"Hassasiyet, işbirliği, çift olan, ortaklık, Yin.",
+    "3":"Işıltı, yetenek, rahatlık ve özgürlük.",
+    "4":"Emek, düzen, yöntem, sistem ve nizam.",
+    "5":"Cinsel aşk ve arzu, çekim, duygusal bağlılık.",
+    "6":"Maneviyat, öz bilgi, insani, özgecil ve aile sevgisi.",
+    "7":"Bilgelik, bilgi, öğrenim ve teknoloji.",
+    "8":"Para, güç ve liderlik.",
+    "9":"Olgunluk, döngünün sonu, insani ve toplumsal sevgi."
+  },
+  vi:{
+    "1":"Khởi xướng, mở đầu chu kỳ, số lẻ, Dương.",
+    "2":"Nhạy cảm, hợp tác, số chẵn, đồng hành, Âm.",
+    "3":"Tỏa sáng, tài năng, phóng khoáng và tự do.",
+    "4":"Lao động, tổ chức, phương pháp, hệ thống và trật tự.",
+    "5":"Tình yêu xác thịt và khát vọng, sức hấp dẫn, gắn kết cảm xúc.",
+    "6":"Tâm linh, tự nhận thức, tình yêu nhân đạo, vị tha và gia đình.",
+    "7":"Trí tuệ, tri thức, học tập và công nghệ.",
+    "8":"Tiền bạc, quyền lực và lãnh đạo.",
+    "9":"Trưởng thành, kết thúc chu kỳ, tình yêu nhân đạo và xã hội."
+  },
+  he:{
+    "1":"יוזמה, תחילת מחזור, האי-זוגי, יאנג.",
+    "2":"רגישות, שיתוף פעולה, הזוגי, שותפות, יין.",
+    "3":"זוהר, כישרון, קלות וחופש.",
+    "4":"עבודה, ארגון, שיטה, מערכת וסדר.",
+    "5":"אהבה מינית ותשוקה, משיכה, מעורבות רגשית.",
+    "6":"רוחניות, מודעות עצמית, אהבת האדם, אהבה אלטרואיסטית ומשפחתית.",
+    "7":"חוכמה, ידע, לימוד וטכנולוגיה.",
+    "8":"כסף, כוח ומנהיגות.",
+    "9":"בגרות, סוף מחזור, אהבת האדם והחברה."
+  },
+  ar:{
+    "1":"المبادرة، بداية الدورة، الفردي، اليانغ.",
+    "2":"الحساسية، التعاون، الزوجي، الشراكة، الين.",
+    "3":"الإشراق، الموهبة، الطلاقة والحرية.",
+    "4":"العمل، التنظيم، المنهج، النظام والترتيب.",
+    "5":"الحب الجسدي والرغبة، الجذب، الارتباط العاطفي.",
+    "6":"الروحانية، معرفة الذات، الحب الإنساني والإيثاري والعائلي.",
+    "7":"الحكمة، المعرفة، الدراسة والتقنية.",
+    "8":"المال، القوة والقيادة.",
+    "9":"النضج، نهاية الدورة، الحب الإنساني والاجتماعي."
+  }
+};
+
 window.ENERGIAS_BTN = window.ENERGIAS_BTN || { pt:"Pesquisar", en:"Search", es:"Buscar", fr:"Rechercher", it:"Cerca", de:"Suchen", ru:"Поиск", zh:"搜索", ja:"検索", ar:"بحث", he:"חיפוש", id:"Cari", tr:"Ara", vi:"Tìm Kiếm" };
 
 /* ===== DADO_LABEL ===== */
@@ -1414,8 +1572,13 @@ function montarEnergias() {
 
   if (container) {
     var _T  = window.ENERGIA_TITULOS || {};
-    var _Tb = window.ENERGIA_TRAD || {};
-    var titulos = _T[lang] || _T["pt"] || _Tb[lang] || {};
+    var _T = window.ENERGIA_TITULOS || {};
+    var titulos = _T[lang] || _T["pt"] || {};
+    if (!titulos || !titulos["1"]) {                 // rede de segurança real
+      var _raw = (window.ENERGIA_TRAD || {})[lang] || (window.ENERGIA_TRAD || {}).pt || {};
+      titulos = {};
+      for (var _k in _raw) titulos[String(_k).replace(/^e/, '')] = _raw[_k];
+    }
 
     var _D = window.ENERGIAS_DESC || {};
     var descs = _D[lang] || _D["pt"] || {};

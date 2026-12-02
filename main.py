@@ -473,9 +473,9 @@ CARGO_INFO = {
 }
 
 ENERGIAS = {
-    1: "Lideranca", 2: "Cooperacao", 3: "Criatividade",
-    4: "Trabalho", 5: "Liberdade", 6: "Familia",
-    7: "Sabedoria", 8: "Poder e Prosperidade (IDEAL)", 9: "Humanitarismo",
+    1: "Iniciativa", 2: "Sensibilidade", 3: "Brilho",
+    4: "Estrutura", 5: "Desejo", 6: "Espiritualidade",
+    7: "Sabedoria", 8: "Poder", 9: "Maturidade",
 }
 
 # ===== ENERGIAS POR PRODUTO =====
