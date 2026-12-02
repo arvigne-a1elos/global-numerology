@@ -618,3 +618,28 @@ form button[type="submit"]:hover,
   border-color: #C9A94E !important;
   font-weight: 700;
 }
+
+/* ===== ESTADO FINAL DO SELETOR DE ENERGIA ===== */
+#coletaEnergia .energia-btn.ideal:not(.selecionada) {
+  background: transparent !important;
+  color: #C9A94E !important;
+  border-color: #C9A94E !important;
+  box-shadow: none !important;
+}
+#coletaEnergia .energia-btn.selecionada {
+  background: #C9A94E !important;
+  color: #0a0a0a !important;
+  border-color: #C9A94E !important;
+}
+#coletaEnergia .energia-btn.selecionada.ideal {
+  background: #0b7a3b !important;
+  color: #ffffff !important;
+  border-color: #0b7a3b !important;
+}
+#coletaTipo button.selecionada,
+#coletaSexo button.selecionada {
+  background: #C9A94E !important;
+  color: #0a0a0a !important;
+  border-color: #C9A94E !important;
+  font-weight: 700;
+}

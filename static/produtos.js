@@ -1997,3 +1997,72 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
   console.log('[coleta] delegação de energia/tipo/sexo instalada');
 })();
 
+/* ===== ENVIO DEFINITIVO — intercepta o Confirmar e monta a URL completa ===== */
+(function () {
+  if (window._envioDefinitivo) return;
+  window._envioDefinitivo = true;
+
+  function val(el) { return el ? String(el.value || '').trim() : ''; }
+  function at(el, a) { return el ? (el.getAttribute(a) || '') : ''; }
+
+  document.addEventListener('click', function (ev) {
+    var alvo = ev.target;
+    if (!alvo || typeof alvo.closest !== 'function') return;
+
+    var b = alvo.closest('#coletaConfirmar, #coletaOk');
+    if (!b) return;
+
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+
+    var c    = window._coleta || {};
+    var prod = c.produto || '';
+    var lang = c.lang || 'pt';
+    var ui   = (window.PRODUTO_UI && window.PRODUTO_UI[prod]) || {};
+
+    if (!prod) { console.error('[envio] produto indefinido'); return; }
+
+    /* nomes */
+    var nomes = [];
+    for (var i = 1; i <= (ui.nomes || 1); i++) {
+      var v = val(document.getElementById('coletaNome' + i));
+      if (!v) break;
+      nomes.push(v);
+    }
+    if (!nomes.length) {
+      var t = (window.translations && translations[lang]) || {};
+      alert(t.preencha_dado || 'Preencha o dado solicitado.');
+      return;
+    }
+
+    /* fonte de verdade: o que está marcado na tela */
+    var bE = document.querySelector('#coletaEnergia .energia-btn.selecionada');
+    var bT = document.querySelector('#coletaTipo button.selecionada');
+    var bS = document.querySelector('#coletaSexo button.selecionada');
+
+    var energia = at(bE, 'data-energia') || at(document.getElementById('coletaEnergia'), 'data-energia');
+    var tipo    = at(bT, 'data-tipo');
+    var sexo    = at(bS, 'data-sexo');
+
+    var qs = 'lang=' + encodeURIComponent(lang)
+           + '&produto=' + encodeURIComponent(prod)
+           + '&dado=' + encodeURIComponent(nomes[0]);
+    if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
+    if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
+    qs += '&nome=' + encodeURIComponent(nomes[0]);
+    if (energia) qs += '&energia=' + encodeURIComponent(energia);
+    if (tipo)    qs += '&tipo='    + encodeURIComponent(tipo);
+    if (sexo)    qs += '&sexo='    + encodeURIComponent(sexo);
+
+    console.log('[envio] URL:', qs);
+
+    document.querySelectorAll('.modal-overlay').forEach(function (o) {
+      o.style.display = 'none';
+      o.classList.remove('active');
+    });
+
+    window.location.href = '/criar-checkout?' + qs;
+  }, true);
+
+  console.log('[envio] definitivo instalado');
+})();
