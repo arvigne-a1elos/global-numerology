@@ -25,7 +25,7 @@ function montarSeletorIdioma() {
     {id:'pt'},{id:'en'},{id:'es'},{id:'it'},{id:'fr'},{id:'de'},{id:'ja'},{id:'zh'},
     {id:'ru'},{id:'id'},{id:'tr'},{id:'vi'},{id:'he'},{id:'ar'}
   ];
-  var lang = localStorage.getItem('l') || 'pt';   
+  var atual = (typeof getLang === 'function') ? getLang() : 'pt';
   lista.forEach(function(l) {
     var b = document.createElement('button');
     b.type = 'button';
