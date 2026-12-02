@@ -2229,3 +2229,19 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
 
   console.log('[envio] definitivo instalado');
 })();
+
+/* ===== BOOTSTRAP: garante a grade de energias montada ===== */
+(function(){
+  function tentar(n){
+    var box = document.getElementById('energiasGrid');
+    if (box && box.children.length === 0 && typeof montarEnergias === 'function') {
+      try { montarEnergias(); } catch(e){ console.warn('[energias]', e); }
+    }
+    if (n > 0) setTimeout(function(){ tentar(n-1); }, 300);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){ tentar(6); });
+  } else {
+    tentar(6);
+  }
+})();

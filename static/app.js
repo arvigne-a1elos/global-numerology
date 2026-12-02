@@ -713,41 +713,62 @@ function carregarPartials() {
       var alvo = document.getElementById('areaProdutos');
       if (alvo) alvo.innerHTML = html;
       montarTudo();
+      if (typeof montarEnergias === 'function') { try { montarEnergias(); } catch(e){} }
     })
     .catch(function(e){ console.warn('[partials] produtos.html:', e); });
 }
 
 function montarTudo() {
-  if (window._montando) return;        // trava UMA vez, no topo
+  if (window._montando) {
+    console.warn("[A1ELOS] montarTudo ignorado: _montando=true (trava presa)");
+    return;
+  }
   window._montando = true;
   try {
-    if (typeof montarSeletorIdioma === "function") montarSeletorIdioma();
-  } catch (e) { console.error("[A1ELOS] ERRO em montarSeletorIdioma:", e); }
-  try {
-    if (typeof montarTabelaBC === "function") {
-      montarTabelaBC();
-    } else { console.warn("[A1ELOS] montarTabelaBC NÃO encontrada"); }
-  } catch (e) { console.error("[A1ELOS] ERRO em montarTabelaBC:", e); }
-  try {
-    if (typeof montarEnergias === "function") {
-      montarEnergias();
-    } else { console.warn("[A1ELOS] montarEnergias NÃO encontrada"); }
-  } catch (e) { console.error("[A1ELOS] ERRO em montarEnergias:", e); }
-  try { if (typeof traduzirNomesBC === 'function') traduzirNomesBC(); } catch (e) {}  
-  try {
-    if (typeof traduzirTudo === "function") {
-      traduzirTudo();
-    } else { console.warn("[A1ELOS] traduzirTudo NÃO encontrada"); }
-  } catch (e) { console.error("[A1ELOS] ERRO em traduzirTudo:", e); }
-  if (typeof atualizarPrecos === 'function') atualizarPrecos();
-  if (typeof atualizarLinksApresentacao === 'function') atualizarLinksApresentacao();
-  try {
-  if (typeof forcarTraducaoBC === "function") forcarTraducaoBC();
-  } catch (e) { console.error("[A1ELOS] ERRO em forcarTraducaoBC:", e); }  
-  try { aplicarCamposIA(); } catch (e) { console.error("[A1ELOS] ERRO em aplicarCamposIA:", e); }
-  window._montando = false;            // libera a trava no fim
-}
+    try {
+      if (typeof montarSeletorIdioma === "function") montarSeletorIdioma();
+    } catch (e) { console.error("[A1ELOS] ERRO em montarSeletorIdioma:", e); }
 
+    try {
+      if (typeof montarTabelaBC === "function") {
+        montarTabelaBC();
+      } else { console.warn("[A1ELOS] montarTabelaBC NÃO encontrada"); }
+    } catch (e) { console.error("[A1ELOS] ERRO em montarTabelaBC:", e); }
+
+    try {
+      if (typeof montarEnergias === "function") {
+        montarEnergias();
+      } else { console.warn("[A1ELOS] montarEnergias NÃO encontrada"); }
+    } catch (e) { console.error("[A1ELOS] ERRO em montarEnergias:", e); }
+
+    try { if (typeof traduzirNomesBC === 'function') traduzirNomesBC(); } catch (e) {}
+
+    try {
+      if (typeof traduzirTudo === "function") {
+        traduzirTudo();
+      } else { console.warn("[A1ELOS] traduzirTudo NÃO encontrada"); }
+    } catch (e) { console.error("[A1ELOS] ERRO em traduzirTudo:", e); }
+
+    try {
+      if (typeof atualizarPrecos === 'function') atualizarPrecos();
+    } catch (e) { console.error("[A1ELOS] ERRO em atualizarPrecos:", e); }
+
+    try {
+      if (typeof atualizarLinksApresentacao === 'function') atualizarLinksApresentacao();
+    } catch (e) { console.error("[A1ELOS] ERRO em atualizarLinksApresentacao:", e); }
+
+    try {
+      if (typeof forcarTraducaoBC === "function") forcarTraducaoBC();
+    } catch (e) { console.error("[A1ELOS] ERRO em forcarTraducaoBC:", e); }
+
+    try {
+      if (typeof aplicarCamposIA === "function") aplicarCamposIA();
+    } catch (e) { console.error("[A1ELOS] ERRO em aplicarCamposIA:", e); }
+
+  } finally {
+    window._montando = false;     // libera SEMPRE, aconteça o que acontecer
+  }
+}
 function atualizarLinksApresentacao() {
   var lang = (typeof getLang === 'function') ? getLang() : 'pt';
   var btnAp = document.getElementById('btnApresentacao');
