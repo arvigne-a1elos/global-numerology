@@ -1115,13 +1115,13 @@ window.enviarColeta = window.enviarColeta || function (produto) {
   if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
 
-  /* energia — botão marcado na tela manda */
-  var selE = document.querySelector('#coletaEnergia .energia-btn.selecionada');
+  /* energia — o estado (_coleta) manda; o DOM é só reserva */
+  var selE = document.querySelector('#coletaEnergia .energia-btn.selecionada:not(.ideal)');
   var boxE = document.getElementById('coletaEnergia');
   var energiaFinal =
-        (selE && selE.getAttribute('data-energia')) ? selE.getAttribute('data-energia')
+        (c.energia !== undefined && c.energia !== null && c.energia !== '') ? c.energia
+      : (selE && selE.getAttribute('data-energia')) ? selE.getAttribute('data-energia')
       : (boxE && boxE.getAttribute('data-energia')) ? boxE.getAttribute('data-energia')
-      : (c.energia !== undefined && c.energia !== null && c.energia !== '') ? c.energia
       : (ui.energia || '');
   if (energiaFinal !== '' && energiaFinal !== null && energiaFinal !== undefined) {
     qs += '&energia=' + encodeURIComponent(energiaFinal);
