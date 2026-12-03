@@ -494,7 +494,10 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                             topMargin=40, bottomMargin=30)
     e = []
     e.append(Spacer(1, 10))
-    e.append(Paragraph(T["t"].upper(), est(17, True, GOLD, TA_CENTER, 4)))
+    _titulo = ((PRODUTOS.get(lang) or PRODUTOS.get("pt") or {}).get(produto)
+               or (TITULOS_EXTRA.get(lang) or TITULOS_EXTRA.get("pt") or {}).get(produto)
+               or T["t"])
+    e.append(Paragraph(_titulo.upper(), est(17, True, GOLD, TA_CENTER, 4)))
     e.append(Paragraph(str(ia.get("escolhido") or ""), est(14, True, DARK, TA_CENTER, 2)))
 
     linha = "%s: %s" % (T["ea"], alvo)
