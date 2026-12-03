@@ -43,10 +43,11 @@ def energia_nome_dual(nome, web=False):
     else:
         limpo = normalizar(nome)
         soma = sum(LETRA.get(c, 0) for c in limpo) if limpo else 0
+        soma += sum(int(c) for c in str(nome) if c.isdigit())
     if not soma:
         return {"energia": 0, "energia_base": 0, "mestre": False, "soma": 0}
     d = reduzir_dual(soma)
-    return {"energia": d["energia"] if False else d["numero"], "energia_base": d["base"],
+    return {"energia": d["numero"], "energia_base": d["base"],
             "mestre": d["mestre"], "soma": soma}
 
 def _dig(n):
@@ -278,11 +279,28 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
     # 1) tipo fora do banco (youtube, gamer, loja...) cai em "outro"
     if tipo not in TIPOS_BANCO:
         tipo = "outro"
+    originais = [str(u).strip() for u in (usados or []) if str(u).strip()]
     usados = set(normalizar(u) for u in (usados or []))
     ordens_lang = [lang] + [x for x in ("en", "pt") if x != lang]
     ordens_sexo = [sexo] if sexo in ("f", "m") else ["f", "m", ""]
+    SUF_F = ["a", "ia", "ina", "ela", "ana", "ora", "ita"]
+    SUF_M = ["o", "el", "on", "us", "io", "ino", "aro"]
+    SUF_U = ["a", "o", "el", "in", "is"]
 
-    # 2) banco curado por sexo
+    # 0) variacao do PROPRIO nome pesquisado (regra do produto)
+    for base_nome in originais:
+        raiz = base_nome.split()[0] if " " in base_nome else base_nome
+        raiz = raiz.lstrip("@#")
+        if not raiz.isalpha() or len(raiz) > 12:
+            continue
+        for s in (SUF_F if sexo == "f" else (SUF_M if sexo == "m" else SUF_U)):
+            cand = raiz + s
+            if normalizar(cand) in usados:
+                continue
+            if energia_nome(cand)[0] == alvo:
+                return {"nome": cand, "idioma": lang, "sexo": sexo, "real": False}
+
+    # 1) banco curado por sexo    
     for sx in ordens_sexo:
         for l in ordens_lang:
             g = ((BANCO_SEXO.get(l) or {}).get(tipo) or {}).get(sx or "")
@@ -313,9 +331,6 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
         return None          # <-- sem fonte real, não inventa nome
 
     fonte = base_item["nome"]
-    SUF_F = ["a", "ia", "ina", "ela", "ana", "ora", "ita"]
-    SUF_M = ["o", "el", "on", "us", "io", "ino", "aro"]
-    SUF_U = ["a", "o", "el", "in", "is"]
     suf = SUF_F if sexo == "f" else (SUF_M if sexo == "m" else SUF_U)
     for s in suf:
         cand = fonte + s
@@ -344,9 +359,7 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
                          "bate": (alvo > 0 and alvo in (d["energia"], d["energia_base"])),
                          "sexo": sexo_de(n),
                          "romanizar": precisa_romanizar(n)})
-
-        sx = normalizar_sexo(sexo) or _inferir_sexo([x["nome"] for x in entradas])
-
+    sx = normalizar_sexo(sexo) or _inferir_sexo([x["nome"] for x in entradas])
     escolhido = None
     for x in entradas:
         if x["bate"]:
@@ -364,7 +377,7 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
         "sexo": sx,
         "sexo_inferido": (sexo not in ("f", "m")),
         "entradas": entradas,
-        "escolhido": (entradas[0]["nome"] if entradas else (sug["nome"] if sug else None)),
+        "escolhido": (escolhido or (sug["nome"] if sug else (entradas[0]["nome"] if entradas else None))),
         "sugestao": sug["nome"] if sug else None,
         "sugestao_idioma": sug["idioma"] if sug else None,
         "sugestao_real": sug["real"] if sug else None,
