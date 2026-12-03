@@ -2198,12 +2198,14 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
       return;
     }
 
-    /* fonte de verdade: o que está marcado na tela */
-    var bE = document.querySelector('#coletaEnergia .energia-btn.selecionada');
+    /* energia: a escolha real vence o botão ideal */
+    var bE = document.querySelector('#coletaEnergia .energia-btn.selecionada:not(.ideal)');
     var bT = document.querySelector('#coletaTipo button.selecionada');
     var bS = document.querySelector('#coletaSexo button.selecionada');
 
-    var energia = at(bE, 'data-energia') || at(document.getElementById('coletaEnergia'), 'data-energia');
+    var energia = (c.energia !== undefined && c.energia !== null && c.energia !== '') ? c.energia
+                : at(bE, 'data-energia')
+                || at(document.getElementById('coletaEnergia'), 'data-energia');
     var tipo    = at(bT, 'data-tipo');
     var sexo    = at(bS, 'data-sexo');
 
