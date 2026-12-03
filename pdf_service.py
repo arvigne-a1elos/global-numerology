@@ -468,7 +468,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_LEFT
-    from energia_desc import descrever
+    from energia_desc imp    from referencia.textos_energia import longo as _longo, curto as _curto, enderecos as _enderecosort descrever
 
     T = IA_TXT.get(lang) or IA_TXT["pt"]
     reg, bold = _ia_fonte(lang)
@@ -506,13 +506,6 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     if eh_pet and sexo_lbl:
         linha += "  ·  %s: %s" % (T["sx"], sexo_lbl)
     e.append(Paragraph(linha, est(9, False, GRAY, TA_CENTER, 8)))
-
-    # --- descricao da energia escolhida ---
-    desc = descrever(alvo, lang)
-    if desc:
-        e.append(Paragraph(
-            "<b>%s %s</b> — %s" % (T["en"], alvo, desc),
-            est(10, False, GOLD, TA_CENTER, 12)))
 
     if eh_pet:
         linhas = [["#", T["nm"], T["en"], T["sx"], T["tp"]]]
@@ -556,21 +549,46 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         tbl.setStyle(TableStyle(estilo))
         e.append(tbl)
 
-    # --- Regra da Dualidade (REGRA-DUALIDADE.md): explicacao do par por nome ---
-    # Vale para todos os cards MENOS o Pet, onde a situacao vai na coluna T["no"].
-    for x in (() if eh_pet else (ia.get("entradas") or [])):
-        if not x.get("mestre"):
+    # --- energia do endereco virtual (canal e dominio) ---
+    if produto in ("nome_canal", "nome_dominio"):
+        _base = str(ia.get("escolhido") or "")
+        for _url, _e in _enderecos(produto, _base, tipo_id, web=True):
+            e.append(Paragraph(
+                "<b>%s</b> — %s %s" % (_url, T["en"], _e),
+                est(8, False, GRAY, TA_CENTER, 2)))
+    
+    # --- texto das energias: longo ao acertar, curto ao errar ---
+    _vistas = set()
+    for _x in (ia.get("entradas") or []):
+        _n = str(_x.get("energia", "")).strip()
+        _bate = bool(_x.get("bate"))
+        if not _bate:
+            if not _n or _n in _vistas:
+                continue
+            _vistas.add(_n)
+            _t = _curto(_x.get("energia"), lang)
+            if not _t:
+                continue
+            e.append(Paragraph(
+                "<b>%s %s</b> — %s" % (T["en"], _energia_lbl(_x), _t),
+                est(8, False, GRAY, TA_LEFT, 3)))
             continue
-        if str(x.get("energia", "")) == str(alvo):
+        _t = _longo(_x.get("energia"), lang)
+        if not _t:
             continue
-        d_par = descrever(x.get("energia", ""), lang)
-        if not d_par:
-            continue
-        e.append(Spacer(1, 6))
+        e.append(Spacer(1, 8))
         e.append(Paragraph(
-            "<b>%s — %s</b>" % (x.get("nome", ""), _energia_lbl(x)),
-            est(9, True, GOLD, TA_LEFT, 2)))
-        e.append(Paragraph(d_par, est(9, False, DARK, TA_LEFT, 6)))
+            "<b>%s — %s</b>" % (_x.get("nome", ""), _energia_lbl(_x)),
+            est(10, True, GOLD, TA_LEFT, 2)))
+        e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
+    if ia.get("sugestao"):
+        _t = _longo(alvo, lang)
+        if _t:
+            e.append(Spacer(1, 8))
+            e.append(Paragraph(
+                "<b>%s — %s</b>" % (ia.get("sugestao"), alvo),
+                est(10, True, GOLD, TA_LEFT, 2)))
+            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
 
     e.append(Spacer(1, 14))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
