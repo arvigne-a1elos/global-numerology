@@ -100,11 +100,24 @@ PADROES_ENDERECO = {
 }
 
 def enderecos(produto, nome, plataforma="", web=True):
-    """Lista [(url, energia)] dos enderecos virtuais do produto."""
-    modelos = PADROES_ENDERECO.get(produto)
-    if not modelos or energia_nome_dual is None:
+    """Lista [(url, energia)] dos enderecos virtuais do produto.
+
+    Se o consulente ja digitou o endereco completo, ele e usado como veio.
+    Se digitou so o nome, o endereco e montado pelo padrao do produto.
+    """
+    if energia_nome_dual is None:
         return []
-    s = slug(nome)
+    bruto = str(nome or "").strip()
+    if not bruto:
+        return []
+    parece_endereco = "://" in bruto or ("." in bruto and " " not in bruto)
+    if parece_endereco:
+        url = bruto if "://" in bruto else "http://" + bruto
+        return [(url, energia_nome_dual(url, web=web).get("energia", 0))]
+    modelos = PADROES_ENDERECO.get(produto)
+    if not modelos:
+        return []
+    s = slug(bruto)
     if not s:
         return []
     p = slug(plataforma) or "site"
