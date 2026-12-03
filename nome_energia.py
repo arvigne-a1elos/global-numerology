@@ -235,6 +235,23 @@ def sexo_de(nome):
         return "m"
     return ""
 
+# ===== NORMALIZACAO DE SEXO =====
+# A JS envia a palavra completa (macho/femea); o nucleo compara com a letra ("m"/"f").
+# Sem esta ponte, a comparacao falha em silencio e a inferencia assume o sexo.
+_MACHO = {"m", "macho", "male", "masculino", "maschio", "mannlich",
+          "男性", "男", "זכר", "ذكر", "erkek", "nam", "pria"}
+_FEMEA = {"f", "femea", "fêmea", "female", "feminino", "femmina", "weiblich",
+          "女性", "女", "נקבה", "أنثى", "kadin", "nu", "wanita"}
+
+def normalizar_sexo(v):
+    """Converte qualquer grafia de sexo para 'm', 'f' ou '' (desconhecido)."""
+    s = str(v or "").strip().lower()
+    s = s.replace("ê", "e").replace("á", "a").replace("í", "i")
+    if s in _MACHO:
+        return "m"
+    if s in _FEMEA:
+        return "f"
+    return ""
 
 def _inferir_sexo(nomes):
     """Deduz o sexo a partir dos nomes digitados (maioria)."""
@@ -328,7 +345,7 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
                          "sexo": sexo_de(n),
                          "romanizar": precisa_romanizar(n)})
 
-    sx = sexo if sexo in ("f", "m") else _inferir_sexo([x["nome"] for x in entradas])
+        sx = normalizar_sexo(sexo) or _inferir_sexo([x["nome"] for x in entradas])
 
     escolhido = None
     for x in entradas:
