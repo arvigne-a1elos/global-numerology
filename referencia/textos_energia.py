@@ -139,8 +139,15 @@ def slug(nome):
 # Padroes de endereco por produto. Acrescente ou remova linhas a vontade:
 # cada item e um texto com {s} (o nome) e {p} (a plataforma).
 PADROES_ENDERECO = {
-    "nome_canal":   ["http://www.{s}.{p}.com", "http://www.{s}.{p}.com.br"],
-    "nome_dominio": ["http://www.{s}.com", "http://www.{s}.com.br"],
+    "nome_canal":   ["http://www.{s}.{p}.com",
+                     "http://www.{s}.{p}.com.br",
+                     "http://www.{p}.com/{s}",
+                     "http://www.{p}.com.br/{s}",
+                     "http://www.{p}.tv/{s}"],
+    "nome_dominio": ["http://www.{s}.com",
+                     "http://www.{s}.com.br",
+                     "http://www.{s}.net",
+                     "http://www.{s}.org"],
 }
 
 def enderecos(produto, nome, plataforma="", web=True):
