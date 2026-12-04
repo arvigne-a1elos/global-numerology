@@ -467,9 +467,9 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_JUSTIFY
     from energia_desc import descrever
-    from referencia.textos_energia import longo as _longo, curto as _curto, enderecos as _enderecos, dica_variacao as _dica
+    from referencia.textos_energia import longo as _longo, curto as _curto, enderecos as _enderecos, dica_variacao as _dica, nota_endereco as _nota
 
     T = IA_TXT.get(lang) or IA_TXT["pt"]
     reg, bold = _ia_fonte(lang)
