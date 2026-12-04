@@ -291,10 +291,32 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
     for base_nome in originais:
         raiz = base_nome.split()[0] if " " in base_nome else base_nome
         raiz = raiz.lstrip("@#")
-        if not raiz.isalpha() or len(raiz) > 12:
+        partes = [p for p in str(base_nome).replace("-", " ").split() if p.strip("@#")]
+        if not partes:
             continue
+        letras_do_texto = set(normalizar(" ".join(partes)))
+
+        # A) texto com mais de uma palavra: usa as iniciais das demais
+        if len(partes) >= 2:
+            primeiro = partes[0]
+            iniciais = "".join(p[0] for p in partes[1:] if p)
+            for cand in (primeiro + iniciais, primeiro + "-" + iniciais):
+                if normalizar(cand) in usados:
+                    continue
+                if energia_nome(cand)[0] == alvo:
+                    return {"nome": cand, "idioma": lang, "sexo": sexo, "real": False}
+            continue
+
+        # B) palavra unica e curta: sufixo, com filtro de letra disponivel
+        nucleo = partes[0]
+        if not nucleo.isalpha() or len(nucleo) < 3 or len(nucleo) > 6:
+            continue
+        ultima = normalizar(nucleo)[-1:]
         for s in (SUF_F if sexo == "f" else (SUF_M if sexo == "m" else SUF_U)):
-            cand = raiz + s
+            L = normalizar(s)[0] if s else ""
+            if not L or L == ultima or L not in letras_do_texto:
+                continue
+            cand = nucleo + s
             if normalizar(cand) in usados:
                 continue
             if energia_nome(cand)[0] == alvo:
@@ -378,6 +400,7 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
         "sexo_inferido": (sexo not in ("f", "m")),
         "entradas": entradas,
         "escolhido": (escolhido or (sug["nome"] if sug else (entradas[0]["nome"] if entradas else None))),
+        "dica": (not sug and not escolhido),
         "sugestao": sug["nome"] if sug else None,
         "sugestao_idioma": sug["idioma"] if sug else None,
         "sugestao_real": sug["real"] if sug else None,
