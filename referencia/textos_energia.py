@@ -63,6 +63,23 @@ CURTO = {
         9: "الإتمام والنضج"},
 }
 
+SEM_VARIACAO = {
+ "pt": "Busque outras energias ou títulos para modificar a energia do texto.",
+ "en": "Try other energies or titles to change the energy of the text.",
+ "es": "Busca otras energías o títulos para cambiar la energía del texto.",
+ "it": "Cerca altre energie o titoli per cambiare l'energia del testo.",
+ "fr": "Cherchez d'autres énergies ou titres pour modifier l'énergie du texte.",
+ "de": "Suchen Sie andere Energien oder Titel, um die Energie des Textes zu verändern.",
+ "ja": "テキストのエネルギーを変えるには、別のエネルギーや肩書きをお試しください。",
+ "zh": "请尝试其他能量或头衔，以改变文本的能量。",
+ "ru": "Попробуйте другие энергии или титулы, чтобы изменить энергию текста.",
+ "id": "Coba energi atau gelar lain untuk mengubah energi teks.",
+ "tr": "Metnin enerjisini değiştirmek için başka enerjiler veya unvanlar deneyin.",
+ "vi": "Hãy thử năng lượng hoặc danh xưng khác để thay đổi năng lượng của văn bản.",
+ "he": "נסו אנרגיות או תארים אחרים כדי לשנות את אנרגיית הטקסט.",
+ "ar": "جرّب طاقات أو ألقابًا أخرى لتغيير طاقة النص.",
+}
+
 def _idioma(lang):
     return lang if lang in CURTO else PADRAO
 
@@ -75,6 +92,8 @@ def _numero(n):
 def curto(numero, lang="pt"):
     """Uma linha sobre a energia. Usada em TODA linha da tabela."""
     n = _numero(numero)
+    if n in (11, 22, 33):
+        n = _dig(n)
     if not n:
         return ""
     return (CURTO.get(_idioma(lang)) or CURTO[PADRAO]).get(n, "")
@@ -85,6 +104,10 @@ def longo(numero, lang="pt"):
     if not n:
         return ""
     return obter_texto_energia(n, _idioma(lang)) or ""
+
+def dica_variacao(lang="pt"):
+    """Recado quando nao existe variacao viavel do nome pesquisado."""
+    return SEM_VARIACAO.get(_idioma(lang)) or SEM_VARIACAO[PADRAO]
 
 def slug(nome):
     """Transforma o nome no miolo de um endereco virtual: a1elos."""
