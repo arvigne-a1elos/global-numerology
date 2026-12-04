@@ -80,6 +80,27 @@ SEM_VARIACAO = {
  "ar": "جرّب طاقات أو ألقابًا أخرى لتغيير طاقة النص.",
 }
 
+NOTA_ENDERECO = {
+ "pt": "A energia do endereço é a energia daquele lugar. Quando o nome aparece junto com outras informações, a energia muda — não por acaso, mas porque cada letra e cada número carregam a sua. Use esse endereço para as campanhas em que essa energia favorece.",
+ "en": "The address energy is the energy of that place. When the name appears together with other information, the energy changes — not by chance, but because every letter and every number carries its own. Use that address for the campaigns where this energy works in your favour.",
+ "es": "La energía de la dirección es la energía de ese lugar. Cuando el nombre aparece junto a otra información, la energía cambia — no por azar, sino porque cada letra y cada número llevan la suya. Use esa dirección para las campañas en que esa energía le favorece.",
+ "it": "L'energia dell'indirizzo è l'energia di quel luogo. Quando il nome appare insieme ad altre informazioni, l'energia cambia — non per caso, ma perché ogni lettera e ogni numero portano la loro. Usi quell'indirizzo per le campagne in cui questa energia la favorisce.",
+ "fr": "L'énergie de l'adresse est l'énergie de ce lieu. Quand le nom apparaît avec d'autres informations, l'énergie change — pas par hasard, mais parce que chaque lettre et chaque chiffre portent la leur. Utilisez cette adresse pour les campagnes où cette énergie vous favorise.",
+ "de": "Die Energie der Adresse ist die Energie dieses Ortes. Erscheint der Name zusammen mit anderen Informationen, verändert sich die Energie — nicht zufällig, sondern weil jeder Buchstabe und jede Zahl ihre eigene tragen. Nutzen Sie diese Adresse für die Kampagnen, in denen diese Energie Ihnen nützt.",
+ "ja": "アドレスのエネルギーは、その場所のエネルギーです。名前が他の情報と共に現れると、エネルギーは変わります。偶然ではなく、一文字一数字がそれぞれのエネルギーを持つからです。そのエネルギーが有利に働くキャンペーンに、そのアドレスをお使いください。",
+ "zh": "地址的能量就是那个地方的能量。当名字与其他信息一起出现时，能量会改变——不是偶然，而是因为每个字母、每个数字都带着自己的能量。请把该地址用于这种能量对您有利的活动。",
+ "ru": "Энергия адреса — это энергия того места. Когда имя появляется вместе с другой информацией, энергия меняется — не случайно, а потому что каждая буква и каждая цифра несут свою. Используйте этот адрес для кампаний, где эта энергия вам помогает.",
+ "id": "Energi alamat adalah energi tempat itu. Ketika nama muncul bersama informasi lain, energinya berubah — bukan kebetulan, karena setiap huruf dan setiap angka membawa energinya sendiri. Gunakan alamat itu untuk kampanye yang diuntungkan oleh energi tersebut.",
+ "tr": "Adresin enerjisi o yerin enerjisidir. İsim başka bilgilerle birlikte göründüğünde enerji değişir — tesadüfen değil, çünkü her harf ve her rakam kendi enerjisini taşır. Bu adresi, bu enerjinin size yarar sağladığı kampanyalar için kullanın.",
+ "vi": "Năng lượng của địa chỉ là năng lượng của nơi đó. Khi tên xuất hiện cùng thông tin khác, năng lượng thay đổi — không phải ngẫu nhiên, mà vì mỗi chữ cái và mỗi con số đều mang năng lượng riêng. Hãy dùng địa chỉ đó cho những chiến dịch mà năng lượng ấy có lợi cho bạn.",
+ "he": "האנרגיה של הכתובת היא האנרגיה של אותו מקום. כשהשם מופיע יחד עם מידע אחר, האנרגיה משתנה — לא במקרה, אלא מפני שכל אות וכל ספרה נושאות את שלהן. השתמשו בכתובת הזו לקמפיינים שבהם האנרגיה הזאת מיטיבה עמכם.",
+ "ar": "طاقة العنوان هي طاقة ذلك المكان. عندما يظهر الاسم مع معلومات أخرى تتغيّر الطاقة — لا بالمصادفة، بل لأن كل حرف وكل رقم يحمل طاقته. استخدم ذلك العنوان في الحملات التي تفيدك فيها هذه الطاقة.",
+}
+
+def nota_endereco(lang="pt"):
+    """Enquadramento da energia do endereco. Nao e erro: e a energia do lugar."""
+    return NOTA_ENDERECO.get(_idioma(lang)) or NOTA_ENDERECO[PADRAO]
+
 def _idioma(lang):
     return lang if lang in CURTO else PADRAO
 
