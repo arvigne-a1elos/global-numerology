@@ -469,7 +469,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_LEFT
     from energia_desc import descrever
-    from referencia.textos_energia import longo as _longo, curto as _curto, enderecos as _enderecos
+    from referencia.textos_energia import longo as _longo, curto as _curto, enderecos as _enderecos, dica_variacao as _dica
 
     T = IA_TXT.get(lang) or IA_TXT["pt"]
     reg, bold = _ia_fonte(lang)
@@ -514,7 +514,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         linhas = [["#", T["nm"], T["en"], T["tp"]]]
 
     for i, x in enumerate(ia.get("entradas") or [], 1):
-        cel = [str(i), x.get("nome", ""), _energia_lbl(x)]
+        cel = [str(i), Paragraph(_rel_escape(str(x.get("nome", ""))), est(9)), _energia_lbl(x)]
         if eh_pet:
             cel.append(sexo_lbl)
         cel.append(T["ok"] if x.get("bate") else T["no"])
@@ -590,7 +590,9 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 "<b>%s — %s</b>" % (ia.get("sugestao"), alvo),
                 est(10, True, GOLD, TA_LEFT, 2)))
             e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
-
+    if ia.get("dica"):
+        e.append(Spacer(1, 10))
+        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 4)))  
     e.append(Spacer(1, 14))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
     e.append(Spacer(1, 8))
