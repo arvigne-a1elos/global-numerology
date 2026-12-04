@@ -3,6 +3,7 @@
 # VERSÃO CONSOLIDADA CORRIGIDA - TODAS AS ROTAS DOS 24 PRODUTOS
 import stripe
 import tempfile
+from nome_energia import normalizar_sexo
 import os, json, uuid, logging, secrets, string, base64, traceback, time, io
 from produtos.mapa import reduzir, calc_mapa, calc_grid, analisar_express, analisar_completo, analisar_vida
 from produtos.calendario import analisar_calendario
@@ -1170,7 +1171,7 @@ def pay_success(request: Request):
         lang = meta.get("lang", "pt")
         dado = meta.get("dado", "")
         dado2 = meta.get("dado2", "")
-        sexo = (meta.get("sexo") or "").strip()
+        sexo = normalizar_sexo(meta.get("sexo"))
 
         # Data do cabeçalho: birth; se vazio, 1ª data de detalhe; senão fallback
         bd = meta.get("birth", "")
@@ -1590,7 +1591,7 @@ async def criar_checkout_direto(lang: str = "pt", produto: str = "express",
                 "escopo": escopo}
     else:
         meta = {"energia": energia, "dado": dado, "dado2": dado2, "dado3": dado3,
-                "tipo_pet": tipo, "sexo": sexo,
+                "tipo_pet": tipo, "sexo": normalizar_sexo(sexo),
                 "area": area, "detalhe": detalhe}
     
         if apelido:
