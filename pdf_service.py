@@ -557,6 +557,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             e.append(Paragraph(
                 "<b>%s</b> — %s %s" % (_url, T["en"], _e),
                 est(8, False, GRAY, TA_CENTER, 2)))
+        e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 4)))            
     
     # --- texto das energias: longo ao acertar, curto ao errar ---
     _vistas = set()
