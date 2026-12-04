@@ -559,30 +559,25 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 est(8, False, GRAY, TA_CENTER, 2)))
         e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 4)))            
     
-    # --- texto das energias: longo ao acertar, curto ao errar ---
-    _vistas = set()
+    # --- texto das energias: longo ao acertar, curto para cada um que errou ---
     for _x in (ia.get("entradas") or []):
-        _n = str(_x.get("energia", "")).strip()
-        _bate = bool(_x.get("bate"))
-        if not _bate:
-            if not _n or _n in _vistas:
-                continue
-            _vistas.add(_n)
-            _t = _curto(_x.get("energia"), lang)
+        _nome = str(_x.get("nome", "")).strip()
+        if _x.get("bate"):
+            _t = _longo(_x.get("energia"), lang)
             if not _t:
                 continue
+            e.append(Spacer(1, 8))
             e.append(Paragraph(
-                "<b>%s %s</b> — %s" % (T["en"], _energia_lbl(_x), _t),
-                est(8, False, GRAY, TA_LEFT, 3)))
+                "<b>%s — %s</b>" % (_nome, _energia_lbl(_x)),
+                est(10, True, GOLD, TA_LEFT, 2)))
+            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
             continue
-        _t = _longo(_x.get("energia"), lang)
+        _t = _curto(_x.get("energia"), lang)
         if not _t:
             continue
-        e.append(Spacer(1, 8))
         e.append(Paragraph(
-            "<b>%s — %s</b>" % (_x.get("nome", ""), _energia_lbl(_x)),
-            est(10, True, GOLD, TA_LEFT, 2)))
-        e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
+            "<b>%s — %s</b> — %s" % (_nome, _energia_lbl(_x), _t),
+            est(8, False, GRAY, TA_LEFT, 3)))
     if ia.get("sugestao"):
         _t = _longo(alvo, lang)
         if _t:
@@ -593,14 +588,14 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
     if ia.get("dica"):
         e.append(Spacer(1, 10))
-        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 4)))  
+        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 4)))
     e.append(Spacer(1, 14))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
     e.append(Spacer(1, 8))
     e.append(Paragraph("(c) A1ELOS", est(7, False, GRAY, TA_CENTER)))
     doc.build(e)
-    return path
-
+    return path 
+    
 # ═══════════════════════════════════════════
 # PRODUTOS GENÉRICOS (24 produtos, traduzido + conteúdo do livro)
 # ═══════════════════════════════════════════
