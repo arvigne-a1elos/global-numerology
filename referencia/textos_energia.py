@@ -110,6 +110,16 @@ def _numero(n):
     except (TypeError, ValueError):
         return 0
 
+def _dig(n):
+    """Reduz para 1-9 preservando os mestres 11, 22 e 33."""
+    n = _numero(n)
+    if n <= 0:
+        return 0
+    while n > 9 and n not in (11, 22, 33):
+        n = sum(int(d) for d in str(n))
+    return n
+
+
 def curto(numero, lang="pt"):
     """Uma linha sobre a energia. Usada em TODA linha da tabela."""
     n = _numero(numero)
