@@ -97,10 +97,6 @@ NOTA_ENDERECO = {
  "ar": "طاقة العنوان هي طاقة ذلك المكان. عندما يظهر الاسم مع معلومات أخرى تتغيّر الطاقة — لا بالمصادفة، بل لأن كل حرف وكل رقم يحمل طاقته. استخدم ذلك العنوان في الحملات التي تفيدك فيها هذه الطاقة.",
 }
 
-def nota_endereco(lang="pt"):
-    """Enquadramento da energia do endereco. Nao e erro: e a energia do lugar."""
-    return NOTA_ENDERECO.get(_idioma(lang)) or NOTA_ENDERECO[PADRAO]
-
 def _idioma(lang):
     return lang if lang in CURTO else PADRAO
 
