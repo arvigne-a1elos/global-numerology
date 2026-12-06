@@ -1695,17 +1695,6 @@ _L_BLOCO = {
            "Tóm tắt so sánh", "Tên gọi"),
 }
 
-def _rel_separador(e, titulo, fb):
-    e.append(Spacer(1, LINHA * 2))
-    tbl = Table([[""]], colWidths=[495], rowHeights=[1])
-    tbl.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), GOLD),
-                             ("TOPPADDING", (0, 0), (-1, -1), 0),
-                             ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
-    e.append(tbl)
-    e.append(Spacer(1, LINHA))
-    e.append(Paragraph(_rel_escape(titulo),
-                       _estilo("BLK", fb, 13, GOLD, TA_LEFT, sa=LINHA * 0.5)))
-
 SUGESTAO_GRAU1 = {
     "pt": "Sugestão: a dissonância no nome de uso pede ajuste. Registrar o apelido com o tratamento (Seu, Dona, Dr.) ou acrescentar uma letra desloca a energia e pode mudar o grau. Teste {ctx} e adote o nome de uso que melhor sustenta a convivência.",
     "en": "Suggestion: dissonance in the name in use calls for adjustment. Adding the form of address (Mr., Mrs., Dr.) or one letter shifts the energy and may change the grade. Test it {ctx} and adopt the name in use that best sustains the relationship.",
