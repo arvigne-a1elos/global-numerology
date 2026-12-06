@@ -75,4 +75,8 @@ def rotulo(numero, lang="pt", curto=False):
     if curto and CURTO.get(n, {}).get(lg):
         return CURTO[n][lg]
     base = ROTULOS.get(n) or {}
+<<<<<<< HEAD
     return base.get(lg) or base.get("pt", "")
+=======
+    return base.get(lg) or base.get("pt", "")
+>>>>>>> 22e9ae02ae8886e7a3bde122bba0d2d975cee15d
