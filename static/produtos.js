@@ -930,7 +930,7 @@ window.PRODUTO_UI = window.PRODUTO_UI || {
   vida:        { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
   completo:    { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
   calendario:  { nomes:0, energia:null, sexo:false, tipo:null },
-
+};
 /* ===== RENDERIZADOR ÚNICO — as três portas desembocam aqui ===== */
 window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   ctx = ctx || {};
