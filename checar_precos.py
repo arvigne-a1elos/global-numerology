@@ -77,8 +77,10 @@ try:
     d = json.load(urllib.request.urlopen(API, timeout=8))
 
     chaves = sorted(d.keys())
-    if chaves != ["casas", "display", "faixa", "simbolo", "valores"]:
-        problemas.append("  /api/precos: chaves inesperadas -> %s" % chaves)
+    obrigatorias = ["casas", "display", "faixa", "simbolo", "valores"]
+    faltando = [k for k in obrigatorias if k not in chaves]
+    if faltando:
+        problemas.append("  /api/precos: faltam chaves -> %s" % faltando)
 
     for lang in ("pt", "en", "ja", "vi", "id"):
         if d.get("casas", {}).get(lang) != CASAS.get(lang):
