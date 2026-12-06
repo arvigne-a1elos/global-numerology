@@ -22,3 +22,30 @@ translations.js é violação real, não falso positivo.
 ZERO_DECIMAL duplica CASAS: violação real.
 PRODUTO_FAIXA precisa de verificação: pode ser estrutura de faixas,
 não valor monetário.
+
+## Achados de 05/12/2026 — rotulos de energia
+
+Quatro tabelas de rotulo coexistem e divergem em 7 das 9 energias:
+  ENERGIAS (referencia/, pt) · ENERGIA_TRAD (produtos.js)
+  ENERGIA_TITULOS (translations.js) · ENERGIAS_TRAD (translations.js)
+So 3 (Brilho) e 8 (Poder) coincidem nas quatro.
+
+A divergencia 6/7 nao e duas escolhas: e uma decisao de 6 nao propagada.
+D-01 fixou 6 = Espiritualidade; o codigo manteve 6 = Harmonia e empurrou
+Espiritualidade para o 7, que por sua vez aparece como "Analise" numa tabela.
+
+DECISAO 05/12/2026: opcao C (hibrida) — referencia/energias.py como fonte
+unica dos rotulos, nos 14 idiomas, com campo curto que hoje iguala o
+doutrinario. Trava: curto e contração do mesmo conceito, nunca sinonimo.
+
+Pendente: fazer produtos.js e pdf_service consumirem referencia/energias.py
+e apagar as tres tabelas locais. Enquanto isso, a divergencia persiste na tela.
+
+Outros achados do mesmo dia:
+- Nota editorial vazada ao cliente em ENERGIA_DESC tr e vi ("5 fala de amor
+  romantico"). Existe em 2 dos 14 idiomas; nos outros 12 nao.
+- PRECO_DISPLAY declarado com const (translations.js) e lido como
+  window.PRECO_DISPLAY (produtos.js) — sem a ponte que ENERGIA_DESC recebeu.
+- SERVICOS_TRAD e a quarta tabela de preco hardcoded, em 14 idiomas.
+- checar_precos.py acusa "chaves inesperadas" na API: o verificador parece
+  velho em relacao a precos.py, nao a API errada. Verificar antes de corrigir.

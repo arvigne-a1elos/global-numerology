@@ -925,14 +925,11 @@ window.PRODUTO_UI = window.PRODUTO_UI || {
   nome_ong:    { nomes:3, energia:6, sexo:false, tipo:["ong","associacao","instituto","fundacao"] },
   imovel:      { nomes:1, energia:null, sexo:false, tipo:null },
   compatibilidade_equipes: { nomes:3, energia:8, sexo:false, tipo:null },
-  /* --- produtos sem seletor --- */
-  express:     { nomes:0, energia:null, sexo:false, tipo:null },
-  vida:        { nomes:0, energia:null, sexo:false, tipo:null },
-  completo:    { nomes:0, energia:null, sexo:false, tipo:null },
+  /* --- produtos de cálculo: nome + data de nascimento --- */
+  express:     { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
+  vida:        { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
+  completo:    { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
   calendario:  { nomes:0, energia:null, sexo:false, tipo:null },
-  casal:       { nomes:2, energia:5, sexo:false, tipo:null },
-  familia:     { nomes:3, energia:5, sexo:false, tipo:null }
-};
 
 /* ===== RENDERIZADOR ÚNICO — as três portas desembocam aqui ===== */
 window.abrirColeta = window.abrirColeta || function (produto, ctx) {
@@ -959,6 +956,7 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   if (ui.nomes > 0) {
     var labelNome = (window.DADO_LABEL && window.DADO_LABEL[lang] && window.DADO_LABEL[lang][produto])
                  || (window.DADO_LABEL && window.DADO_LABEL.pt && window.DADO_LABEL.pt[produto])
+                 || t.calc_nome
                  || 'Nome';
     H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + labelNome + ':</p>');
     for (var i = 1; i <= ui.nomes; i++) {
@@ -972,7 +970,18 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
            + 'Informe até ' + ui.nomes + ' nomes. A IA sugere 1 bônus com a energia escolhida.</p>');
     }
   }
-
+  /* --- data de nascimento (produtos de cálculo) --- */
+  if (ui.nasc) {
+    var rotNasc = { pt:'Data de nascimento', en:'Date of birth', es:'Fecha de nacimiento',
+                    it:'Data di nascita', fr:'Date de naissance', de:'Geburtsdatum',
+                    ja:'生年月日', zh:'出生日期', ru:'Дата рождения', id:'Tanggal lahir',
+                    tr:'Doğum tarihi', vi:'Ngày sinh', he:'תאריך לידה', ar:'تاريخ الميلاد' };
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">'
+         + (rotNasc[lang] || rotNasc.pt) + ':</p>');
+    H.push('<input id="coletaNasc" class="modal-input" type="date" '
+         + 'style="width:100%;padding:10px;background:#111;color:#fff;'
+         + 'border:1px solid #333;border-radius:6px">');
+  }
   /* --- seletor de energia --- */
   if (ui.energia !== null && ui.energia !== undefined) {
     H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">Energia desejada (1-9):</p>');
@@ -1110,10 +1119,22 @@ window.enviarColeta = window.enviarColeta || function (produto) {
     alert((translations[lang] && translations[lang].preencha_dado) || 'Preencha o dado solicitado.');
     return;
   }
+  /* data de nascimento: obrigatória quando o produto pede */
+  if (ui.nasc) {
+    var _elN = document.getElementById('coletaNasc');
+    if (!_elN || !String(_elN.value || '').trim()) {
+      alert((translations[lang] && translations[lang].preencha_dados) || 'Preencha nome e data de nascimento primeiro.');
+      return;
+    }
+  }
   if (nomes[0]) qs += '&dado=' + encodeURIComponent(nomes[0]);
   if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
   if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
+  var _nascV = document.getElementById('coletaNasc');
+  if (_nascV && String(_nascV.value || '').trim()) {
+    qs += '&nascimento=' + encodeURIComponent(String(_nascV.value).trim());
+  }
 
   /* energia — o estado (_coleta) manda; o DOM é só reserva */
   var selE = document.querySelector('#coletaEnergia .energia-btn.selecionada:not(.ideal)');
@@ -1852,7 +1873,7 @@ window.pagarUrna = window.pagarUrna || function(){
       var pref = (p && p.dataset) ? (p.dataset.valor || '') : '';
       nomes.push((pref + ' ' + n).trim());
     }
-    if (!nomes.length) { window._aviso('preencha_dado', 'Preencha ao menos uma grafia.'); return; }
+    if (!nomes.length && (ui.nomes || 0) > 0) { window._aviso('preencha_dado', 'Preencha ao menos uma grafia.'); return; }
 
     var boxE = document.getElementById('urnaEnergiaSel');
     var energia = boxE ? (boxE.dataset.energia || '8') : '8';
@@ -2185,16 +2206,20 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
 
     if (!prod) { console.error('[envio] produto indefinido'); return; }
 
-    /* nomes */
     var nomes = [];
-    for (var i = 1; i <= (ui.nomes || 1); i++) {
+    for (var i = 1; i <= (ui.nomes || 0); i++) {
       var v = val(document.getElementById('coletaNome' + i));
       if (!v) break;
       nomes.push(v);
     }
-    if (!nomes.length) {
+    if (!nomes.length && (ui.nomes || 0) > 0) {
       var t = (window.translations && translations[lang]) || {};
       alert(t.preencha_dado || 'Preencha o dado solicitado.');
+      return;
+    }
+    if (ui.nasc && !val(document.getElementById('coletaNasc'))) {
+      var t2 = (window.translations && translations[lang]) || {};
+      alert(t2.preencha_dados || 'Preencha nome e data de nascimento primeiro.');
       return;
     }
 
@@ -2215,6 +2240,8 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
     if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
     if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
     qs += '&nome=' + encodeURIComponent(nomes[0]);
+    var _nascD = val(document.getElementById('coletaNasc'));
+    if (_nascD) qs += '&nascimento=' + encodeURIComponent(_nascD);
     if (energia) qs += '&energia=' + encodeURIComponent(energia);
     if (tipo)    qs += '&tipo='    + encodeURIComponent(tipo);
     if (sexo)    qs += '&sexo='    + encodeURIComponent(sexo);
