@@ -1736,7 +1736,14 @@ def calculate(req: PayReq):
             raise HTTPException(400, "Data obrigatoria")
         res = calc_mapa(req.nome, req.nascimento)
         cid = uuid.uuid4().hex[:8]
-        db.add(Calc(id=cid, name=req.nome, birth_date=req.nascimento, email=req.email or "", **res))
+        # A tabela `calculations` tem colunas fixas. calc_mapa devolve campos
+        # que NAO sao coluna (life_path_base, forma_cor, desc_life...) e passar
+        # o dict inteiro para Calc(...) derrubava /calculate com TypeError —
+        # o mapa gratis inteiro, que e o chamariz do site, respondia 500.
+        _colunas = {"life_path", "expression", "soul_urge", "personality", "destiny"}
+        db.add(Calc(id=cid, name=req.nome, birth_date=req.nascimento,
+                    email=req.email or "",
+                    **{k: v for k, v in res.items() if k in _colunas}))
         db.commit()
         res["download_pdf"] = False
         return {"id": cid, **res}
