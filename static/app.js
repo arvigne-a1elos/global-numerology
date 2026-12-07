@@ -314,6 +314,27 @@ function comprar(produto) {
   var lang = getLang();
   var t = translations[lang] || translations.pt;
 
+  /* Se a calculadora JA tem nome e nascimento, nao pede de novo: vai direto
+     ao pagamento. O Antonio pediu: "nao e preciso um novo espaco, so aceitar
+     o que esta na calculadora e confirmar para o pagamento". Antes o modal
+     abria mesmo com tudo preenchido, e o campo ainda vinha travado. */
+  var _ui = (window.PRODUTO_UI || {})[produto];
+  var _precisaNasc = _ui && _ui.nasc;
+  if (_precisaNasc) {
+    var _n = (document.getElementById("calcNome") ? document.getElementById("calcNome").value : "").trim();
+    var _d = converterData((document.getElementById("calcNasc") ? document.getElementById("calcNasc").value : "").trim());
+    if (_n && _d) {
+      var _q = 'lang=' + encodeURIComponent(lang) + '&produto=' + encodeURIComponent(produto)
+             + '&nome=' + encodeURIComponent(_n) + '&nascimento=' + encodeURIComponent(_d);
+      if (window._energiaPresel) {
+        _q += '&energia=' + encodeURIComponent(window._energiaPresel);
+        window._energiaPresel = null;
+      }
+      window.location.href = '/criar-checkout?' + _q;
+      return;
+    }
+  }
+
   /* PORTA ÚNICA: produto configurado usa o renderizador */
   if (window.PRODUTO_UI && window.PRODUTO_UI[produto] && typeof window.abrirColeta === 'function') {
     window.abrirColeta(produto, { origem: 'ia', energia: window._energiaPresel || null });
@@ -681,9 +702,15 @@ window.enviarMensagem = window.enviarMensagem || function(){
   fetch('/sugestao', { method: 'POST', body: fd })
     .then(function(r){ return r.json().catch(function(){ return {ok: r.ok}; }); })
     .then(function(res){
-      if (st) st.textContent = (res && (res.ok || res.sucesso)) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
+      var tl = (translations[getLang()] || translations.pt || {});
+      if (st) st.textContent = (res && (res.ok || res.sucesso))
+        ? (tl.msg_enviado || 'Enviado com sucesso!')
+        : (tl.msg_erro || 'Erro ao enviar.');
     })
-    .catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
+    .catch(function(){
+      var tl = (translations[getLang()] || translations.pt || {});
+      if (st) st.textContent = tl.msg_erro || 'Erro ao enviar.';
+    });
 };
 window.ativarBonusInserido = window.ativarBonusInserido || function(){
   var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim();
@@ -694,13 +721,20 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
+    var tt = (translations[getLang()] || translations.pt || {});
     if (!res || !res.ok) {
-      if (st) st.textContent = (res && res.msg) ? res.msg : 'Código inválido ou já usado.';
+      /* mensagens do servidor vem em portugues; usa a traducao do idioma */
+      var mapa = { formato: tt.bi_invalido, nao_encontrado: tt.bi_nao_encontrado,
+                   ja_usado: tt.bi_ja_usado };
+      if (st) st.textContent = mapa[res && res.motivo] || tt.bi_invalido
+                               || (res && res.msg) || 'Código inválido ou já usado.';
       return;
     }
     /* Ciclo fechado: o código libera o PRODUTO. Antes a tela só dizia
        "ativado" e não levava a lugar nenhum. */
-    if (st) st.textContent = '🎁 ' + (res.nome_produto || res.produto || '') + ' liberado!';
+    var tt2 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = '🎁 ' + (tt2.bi_ativado || 'Código ativado') + ' — '
+                             + (res.nome_produto || res.produto || '');
     var prod = res.produto;
     window._bonusLiberado = prod;                   /* sem cobrança no envio */
     setTimeout(function(){
@@ -712,7 +746,10 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
         if (typeof toggleForm === 'function' && res.target.indexOf('form-') === 0) toggleForm(res.target);
       }
     }, 700);
-  }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
+  }).catch(function(){
+    var tc = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = tc.bi_erro || 'Erro ao validar o código.';
+  });
 };
 
 window.ativarBonusIA = window.ativarBonusIA || function(){
@@ -724,8 +761,20 @@ window.ativarBonusIA = window.ativarBonusIA || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? '🎁 Código ativado!' : 'Código inválido ou já usado.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
+    var ti = (translations[getLang()] || translations.pt || {});
+    if (!res || !res.ok) {
+      var mapa = { formato: ti.bi_invalido, nao_encontrado: ti.bi_nao_encontrado,
+                   ja_usado: ti.bi_ja_usado };
+      if (st) st.textContent = mapa[res && res.motivo] || ti.bi_invalido
+                               || 'Código inválido ou já usado.';
+      return;
+    }
+    if (st) st.textContent = '🎁 ' + (ti.bi_ativado || 'Código ativado') + ' — '
+                             + (res.nome_produto || res.produto || '');
+  }).catch(function(){
+    var ti2 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = ti2.bi_erro || 'Erro ao validar o código.';
+  });
 };
 
  /* ===== CARREGADOR DE PARTIALS ===== */
@@ -943,7 +992,10 @@ window.enviarPedidoNegociacao = window.enviarPedidoNegociacao || function(){
     body: JSON.stringify({ nome: nome, empresa: empresa, email: email, quantidade: qtd, mensagem: msg })
   }).then(function(r){ return r.json(); }).then(function(res){
     if (st) st.textContent = (res && res.ok) ? '✅ Pedido enviado! Entraremos em contato.' : 'Erro ao enviar. Tente novamente.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao enviar. Tente novamente.'; });
+  }).catch(function(){
+    var tc3 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = tc3.msg_erro || 'Erro ao enviar. Tente novamente.';
+  });
 };
 
 function init() {

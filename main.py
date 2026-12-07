@@ -28,12 +28,12 @@ import os, json, uuid, logging, secrets, string, base64, traceback
 from referencia.cissay import energia_nome, reduzir as _reduzir_cissay
 from datetime import date, datetime
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import UploadFile, File, Form
 from pydantic import BaseModel
-from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime
+from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, Text, Boolean
 from sqlalchemy.orm import sessionmaker, declarative_base
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -152,6 +152,28 @@ class Order(Base):
     status = Column(String, default="pending")
     payment_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class Sugestao(Base):
+    """Sugestao enviada pelo site.
+
+    O Antonio decidiu (07/12): a sugestao NAO vira bonus automatico. Quantidade
+    nao e qualidade — um cliente pode visitar uma vez e comprar 2000 produtos,
+    outro pode olhar 10 vezes, nao comprar nada e ainda ofender. O premio e por
+    IDEIA APROVEITADA, entregue EM BLOCO no aniversario de 2 anos do lancamento.
+
+    Por isso: `aproveitada` (NULL = ainda nao avaliada) e `premiada` (NULL =
+    ainda nao entrou no lote) sao decididos pela curadoria, nao pelo sistema.
+    """
+    __tablename__ = "sugestoes"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    nome = Column(String(length=200))
+    email = Column(String(length=200), index=True)
+    mensagem = Column(Text)
+    tem_anexo = Column(Boolean, default=False)
+    aproveitada = Column(Boolean, nullable=True)
+    premiada = Column(Boolean, nullable=True)
+    criada_em = Column(DateTime, default=datetime.utcnow)
+    avaliada_em = Column(DateTime, nullable=True)
 
 try:
     Base.metadata.create_all(bind=engine)
@@ -898,6 +920,70 @@ def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     e.append(tbl)
+
+    # ---- TEXTO DAS ENERGIAS: curto para cada opcao, longo para a atingida ----
+    # Antes o PDF da ONG tinha so a tabela: o cliente pagava e recebia numeros
+    # sem nenhuma explicacao. Agora cada nome e cada sigla recebem uma linha
+    # curta, e o nome que ATINGE a energia alvo recebe o paragrafo completo.
+    try:
+        from referencia.textos_energia import (curto as _curto_ong,
+                                               longo as _longo_ong)
+        alvo_n = dados.get("energia_alvo", 6)
+        alvo_i = dados.get("energia_ideal", 6)
+
+        blocos = []
+        for it in (dados.get("nomes") or []):
+            nome = (it.get("nome") or "").strip()
+            en = it.get("energia_nome")
+            sg = (it.get("sigla") or "").strip()
+            en_sg = it.get("energia_sigla")
+            if nome:
+                if str(en) == str(alvo_n):
+                    t = _longo_ong(en, lang, "nome_ong")
+                    if t:
+                        blocos.append("<b>%s — %s</b><br/>%s" % (nome, en, t))
+                    else:
+                        c = _curto_ong(en, lang, "nome_ong")
+                        blocos.append("<b>%s — %s</b> — %s" % (nome, en, c))
+                else:
+                    c = _curto_ong(en, lang, "nome_ong")
+                    if c:
+                        blocos.append("<b>%s — %s</b> — %s" % (nome, en, c))
+            if sg:
+                c2 = _curto_ong(en_sg, lang, "nome_ong")
+                if c2:
+                    blocos.append("<b>Sigla %s — %s</b> — %s" % (sg, en_sg, c2))
+        for i, it in enumerate(dados.get("sugestoes") or [], 1):
+            nome = (it.get("nome") or "").strip()
+            en = it.get("energia_nome")
+            sg = (it.get("sigla") or "").strip()
+            if nome:
+                if str(en) == str(alvo_i):
+                    t = _longo_ong(en, lang, "nome_ong")
+                    if t:
+                        blocos.append("<b>Sugestão %d: %s — %s</b><br/>%s"
+                                      % (i, nome, en, t))
+                    else:
+                        c = _curto_ong(en, lang, "nome_ong")
+                        blocos.append("<b>Sugestão %d: %s — %s</b> — %s"
+                                      % (i, nome, en, c))
+                else:
+                    c = _curto_ong(en, lang, "nome_ong")
+                    if c:
+                        blocos.append("<b>Sugestão %d: %s — %s</b> — %s"
+                                      % (i, nome, en, c))
+            if sg:
+                c2 = _curto_ong(en_sg, lang, "nome_ong")
+                if c2:
+                    blocos.append("<b>Sigla %s — %s</b> — %s" % (sg, en_sg, c2))
+
+        if blocos:
+            e.append(Spacer(1, 10))
+            for b in blocos:
+                e.append(Paragraph(b, estilo(9, False, DARK, TA_LEFT, 0, 4)))
+    except Exception as _e_ong:
+        logger.error("ONG: texto das energias falhou: %s", _e_ong)
+
     if dados.get("recomendacao"):
         e.append(Spacer(1, 10))
         e.append(Paragraph("<b>Recomendação:</b> " + dados["recomendacao"],
@@ -1950,11 +2036,19 @@ async def gerar_codigos_coletivo(req: BonusReq):
 
 @app.post("/sugestao")
 async def receber_sugestao(
+    background: BackgroundTasks,
     nome: str = Form(...),
     email: str = Form(...),
     mensagem: str = Form(...),
     documento: UploadFile = File(None),
 ):
+    """Recebe a sugestao do site.
+
+    O envio do e-mail vai para BackgroundTasks: antes era sincrono dentro da
+    requisicao e a resposta levava 135s (medido), acima do corte de 100s do
+    Render. O cliente preenchia, enviava, e via erro sem que nada estivesse
+    errado. Agora responde na hora e o e-mail sai depois.
+    """
     if not email or "@" not in email:
         raise HTTPException(status_code=400, detail="E-mail obrigatório para resposta e envio do bônus.")
     anexo = None
@@ -1963,8 +2057,79 @@ async def receber_sugestao(
             raise HTTPException(status_code=400, detail="Apenas PDF é aceito.")
         anexo = await documento.read()
     corpo = f"Sugestão de {nome} ({email}):\n\n{mensagem}"
-    _enviar_email_simples(ADMIN_EMAIL, "Nova Sugestão A1ELOS", corpo)
+    if anexo:
+        corpo += f"\n\n[Anexo PDF recebido: {documento.filename}, {len(anexo)} bytes]"
+    logger.info("Sugestao recebida de %s (%s), %d chars", nome, email, len(mensagem))
+
+    # Guarda no banco: e o unico jeito de, no aniversario de 2 anos, saber
+    # QUAIS ideias foram aproveitadas e QUEM as enviou (o e-mail e a excecao
+    # de sigilo que o Antonio autorizou para responder e premiar).
+    try:
+        _db = SessionLocal()
+        try:
+            _db.add(Sugestao(nome=(nome or "")[:200], email=(email or "")[:200],
+                             mensagem=mensagem, tem_anexo=bool(anexo)))
+            _db.commit()
+        finally:
+            _db.close()
+    except Exception as _e_sug:
+        logger.error("Sugestao nao gravada no banco: %s", _e_sug)
+
+    background.add_task(_enviar_email_simples, ADMIN_EMAIL,
+                        "Nova Sugestão A1ELOS", corpo)
     return {"ok": True}
+
+@app.get("/admin/sugestoes")
+async def admin_sugestoes(request: Request, token: str = "", so_aproveitadas: int = 0):
+    """Lista as sugestoes para a curadoria.
+
+    Protegida por ADMIN_TOKEN (env). Sem a variavel configurada a rota responde
+    404 — nao fica aberta. O Antonio precisa dela no aniversario de 2 anos para
+    saber quais ideias foram aproveitadas e quem premiar.
+    """
+    esperado = os.getenv("ADMIN_TOKEN")
+    if not esperado:
+        raise HTTPException(status_code=404)
+    if token != esperado:
+        raise HTTPException(status_code=403)
+    db = SessionLocal()
+    try:
+        q = db.query(Sugestao).order_by(Sugestao.criada_em.desc())
+        if so_aproveitadas:
+            q = q.filter(Sugestao.aproveitada == True)  # noqa: E712
+        return {"total": q.count(),
+                "itens": [{"id": x.id, "nome": x.nome, "email": x.email,
+                           "mensagem": x.mensagem,
+                           "aproveitada": x.aproveitada,
+                           "premiada": x.premiada,
+                           "em": x.criada_em.isoformat() if x.criada_em else None}
+                          for x in q.limit(500).all()]}
+    finally:
+        db.close()
+
+
+@app.post("/admin/sugestoes/{sid}")
+async def admin_marcar(sid: int, request: Request, token: str = "",
+                       aproveitada: int = 0, premiada: int = 0):
+    """Marca uma sugestao como aproveitada (e/ou premiada)."""
+    esperado = os.getenv("ADMIN_TOKEN")
+    if not esperado:
+        raise HTTPException(status_code=404)
+    if token != esperado:
+        raise HTTPException(status_code=403)
+    db = SessionLocal()
+    try:
+        x = db.query(Sugestao).filter(Sugestao.id == sid).first()
+        if not x:
+            raise HTTPException(status_code=404, detail="Sugestao nao encontrada")
+        x.aproveitada = bool(aproveitada)
+        x.premiada = bool(premiada)
+        x.avaliada_em = datetime.utcnow()
+        db.commit()
+        return {"ok": True, "id": sid}
+    finally:
+        db.close()
+
 
 def _cod_valido(codigo: str) -> bool:
     c = "".join(ch for ch in (codigo or "").upper() if ch.isalnum())

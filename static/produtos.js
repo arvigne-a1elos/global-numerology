@@ -946,7 +946,10 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   var energiaSel = ctx.energia ? parseInt(ctx.energia, 10) : (ui.energia || 0);
 
   var H = [];
-  H.push('<div class="modal-box" style="max-width:560px">');
+  /* estilos inline pelo mesmo motivo do overlay: nao depender do style.css */
+  H.push('<div class="modal-box" style="max-width:560px;background:#0f0f0f;'
+       + 'border:1px solid #C9A94E;border-radius:16px;padding:28px;width:100%;'
+       + 'max-height:85vh;overflow-y:auto;position:relative">');
   H.push('<h3 style="color:var(--gold);margin:0 0 4px">' + titulo + '</h3>');
   H.push('<p style="color:#888;font-size:.8rem;margin:0 0 16px">'
        + (ctx.origem === 'energia' ? 'Energia ' + energiaSel + ' selecionada'
@@ -978,7 +981,12 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
                     tr:'Doğum tarihi', vi:'Ngày sinh', he:'תאריך לידה', ar:'تاريخ الميلاد' };
     H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">'
          + (rotNasc[lang] || rotNasc.pt) + ':</p>');
-    H.push('<input id="coletaNasc" class="modal-input" type="date" '
+    /* type="text" com mascara, igual a calculadora principal. O type="date"
+       nativo aceita SO o formato ISO: quem digitava 15/03/1985 via o campo
+       apagar tudo e concluia que "nao se consegue escrever nada". */
+    H.push('<input id="coletaNasc" class="modal-input" type="text" '
+         + 'inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" '
+         + 'autocomplete="bday" '
          + 'style="width:100%;padding:10px;background:#111;color:#fff;'
          + 'border:1px solid #333;border-radius:6px">');
   }
@@ -1048,6 +1056,21 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
     document.body.appendChild(ov);
     ov.addEventListener('click', function (e) { if (e.target === ov) fecharColeta(); });
   }
+  /* O modal depende das classes .modal-overlay do style.css. Quando a folha
+     nao carrega (cache, CDN, bloqueio), o overlay cai no fluxo do documento e
+     abre a milhares de pixels abaixo — o cliente clica e "nada acontece".
+     Estes estilos vao INLINE porque nao podem depender de CSS externo. */
+  ov.style.position = 'fixed';
+  ov.style.top = '0';
+  ov.style.left = '0';
+  ov.style.right = '0';
+  ov.style.bottom = '0';
+  ov.style.zIndex = '99999';
+  ov.style.alignItems = 'center';
+  ov.style.justifyContent = 'center';
+  ov.style.background = 'rgba(0,0,0,.85)';
+  ov.style.padding = '16px';
+  ov.style.overflowY = 'auto';
   ov.innerHTML = H.join('');
 
   /* --- estado local --- */
@@ -1091,6 +1114,7 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   document.getElementById('coletaOk').onclick = function () { enviarColeta(produto); };
 
   ov.style.display = 'flex';
+  ov.style.position = 'fixed';
   ov.classList.add('active');
   var primeiro = document.getElementById('coletaNome1');
   if (primeiro) primeiro.focus();
@@ -1143,7 +1167,11 @@ window.enviarColeta = window.enviarColeta || function (produto) {
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
   var _nascV = document.getElementById('coletaNasc');
   if (_nascV && String(_nascV.value || '').trim()) {
-    qs += '&nascimento=' + encodeURIComponent(String(_nascV.value).trim());
+    /* o campo agora recebe dd/mm/aaaa (mascara); o servidor le ISO.
+       converterData ja faz essa troca e devolve "" se o formato estiver errado. */
+    var _nascTxt = String(_nascV.value).trim();
+    var _nascConv = (typeof converterData === 'function') ? converterData(_nascTxt) : _nascTxt;
+    qs += '&nascimento=' + encodeURIComponent(_nascConv || _nascTxt);
   }
 
   /* energia — o estado (_coleta) manda; o DOM é só reserva */
@@ -2257,7 +2285,17 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
     if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
     qs += '&nome=' + encodeURIComponent(nomes[0]);
     var _nascD = val(document.getElementById('coletaNasc'));
-    if (_nascD) qs += '&nascimento=' + encodeURIComponent(_nascD);
+    if (_nascD) {
+      /* o campo recebe dd/mm/aaaa; o servidor le ISO. Sem esta conversao o
+         checkout recebia '15/03/1985' e recusava a data. */
+      var _nascISO = (typeof converterData === 'function') ? converterData(_nascD) : _nascD;
+      if (!_nascISO) {
+        var t3 = (window.translations && translations[lang]) || {};
+        alert(t3.data_invalida || 'Data de nascimento inválida. Use DD/MM/AAAA.');
+        return;
+      }
+      qs += '&nascimento=' + encodeURIComponent(_nascISO);
+    }
     if (energia) qs += '&energia=' + encodeURIComponent(energia);
     if (tipo)    qs += '&tipo='    + encodeURIComponent(tipo);
     if (sexo)    qs += '&sexo='    + encodeURIComponent(sexo);
