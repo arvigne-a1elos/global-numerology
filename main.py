@@ -28,7 +28,7 @@ import os, json, uuid, logging, secrets, string, base64, traceback
 from referencia.cissay import energia_nome, reduzir as _reduzir_cissay
 from datetime import date, datetime
 from typing import Optional
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, BackgroundTasks
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import UploadFile, File, Form
@@ -2014,11 +2014,19 @@ async def gerar_codigos_coletivo(req: BonusReq):
 
 @app.post("/sugestao")
 async def receber_sugestao(
+    background: BackgroundTasks,
     nome: str = Form(...),
     email: str = Form(...),
     mensagem: str = Form(...),
     documento: UploadFile = File(None),
 ):
+    """Recebe a sugestao do site.
+
+    O envio do e-mail vai para BackgroundTasks: antes era sincrono dentro da
+    requisicao e a resposta levava 135s (medido), acima do corte de 100s do
+    Render. O cliente preenchia, enviava, e via erro sem que nada estivesse
+    errado. Agora responde na hora e o e-mail sai depois.
+    """
     if not email or "@" not in email:
         raise HTTPException(status_code=400, detail="E-mail obrigatório para resposta e envio do bônus.")
     anexo = None
@@ -2027,7 +2035,11 @@ async def receber_sugestao(
             raise HTTPException(status_code=400, detail="Apenas PDF é aceito.")
         anexo = await documento.read()
     corpo = f"Sugestão de {nome} ({email}):\n\n{mensagem}"
-    _enviar_email_simples(ADMIN_EMAIL, "Nova Sugestão A1ELOS", corpo)
+    if anexo:
+        corpo += f"\n\n[Anexo PDF recebido: {documento.filename}, {len(anexo)} bytes]"
+    logger.info("Sugestao recebida de %s (%s), %d chars", nome, email, len(mensagem))
+    background.add_task(_enviar_email_simples, ADMIN_EMAIL,
+                        "Nova Sugestão A1ELOS", corpo)
     return {"ok": True}
 
 def _cod_valido(codigo: str) -> bool:
