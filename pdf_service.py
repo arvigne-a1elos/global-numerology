@@ -444,8 +444,10 @@ def _ia_fonte(lang):
         mapa = {
             "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
             "zh": ("STSong-Light", "STSong-Light"),
-            "he": ("NotoSansHebrew", "NotoSansHebrew-Bold"),
-            "ar": ("NotoNaskhArabic", "NotoNaskhArabic-Bold"),
+            # he/ar: so existe o Regular no repo; apontar para "-Bold" (que nunca
+            # e registrada) fazia todo Paragraph estourar e o PDF sair vazio.
+            "he": ("NotoSansHebrew", "NotoSansHebrew"),
+            "ar": ("NotoNaskhArabic", "NotoNaskhArabic"),
         }
         if lang in mapa:
             return mapa[lang]
