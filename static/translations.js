@@ -3807,16 +3807,11 @@ const translations = {
       },  
     };
 
-PRODUTO_FAIXA = {
-    "express": 0, "vida": 0, "ia": 0, "completo": 1,
-    "urna": 2, "eleitoral": 2, "imovel": 2, "calendario": 2,
-    "artistico": 3, "bebe": 3, "assinatura": 3, "nome_ong": 3,
-    "negocio": 4, "casal": 4, "familia": 5, "compatibilidade_equipes": 5,
-    // --- 7 produtos novos (todos na faixa R$ 8, mesma do Mapa Express) ---
-    "nome_pet": 0, "nickname": 0, "nome_dominio": 0, "nome_canal": 0,
-    "nome_equipe": 0, "nome_projeto": 0, "nome_evento": 0
-    // coletivo: usa "Sob consulta" (data-i18n="sob_consulta") → sem faixa de preço fixa
-};
+/* PRODUTO_FAIXA removido daqui: unica declaracao em produtos.js.
+   Como este bloco nao usava var/const, ele virava window.PRODUTO_FAIXA
+   ANTES de produtos.js carregar, e o "||" de la mantinha ESTA versao
+   (23 chaves), descartando a de 24 (com coletivo). Bug de precedencia. */
+
 // ===== DESCRIÇÕES DAS ENERGIAS 1-9 (12 IDIOMAS) =====
 const ENERGIAS_DESC = {
     pt: { 1:"Iniciativa, coragem e pioneirismo. Quem nasce sob o 1 abre caminhos e inspira os outros a segui-lo.", 2:"Diplomacia, parceria e sensibilidade. O 2 une pessoas e harmoniza ambientes.", 3:"Expressão, comunicação e otimismo. O 3 transforma ideias em arte e inspira pela palavra.", 4:"Organização, disciplina e segurança. O 4 constrói bases sólidas e duradouras.", 5:"Aventura, adaptação e versatilidade. O 5 ama a mudança e vive em movimento.", 6:"Amor, responsabilidade e cuidado. O 6 protege a família e cultiva a beleza.", 7:"Introspecção, sabedoria e espiritualidade. O 7 busca o conhecimento profundo.", 8:"Realização, autoridade e abundância. O 8 domina o mundo material com determinação.", 9:"Compaixão, conclusão e humanitarismo. O 9 encerra ciclos e serve ao todo." },
@@ -3854,22 +3849,9 @@ const ENERGIAS_TRAD = {
 };
 
 // ===== PREÇOS POR IDIOMA (6 faixas) — com centavos, igual ao PDF =====
-const PRECO_DISPLAY = {
-    pt: ["R$ 8,00","R$ 17,00","R$ 26,00","R$ 35,00","R$ 44,00","R$ 98,00"],
-    en: ["US$ 1,50","US$ 3,50","US$ 5,00","US$ 7,00","US$ 9,00","US$ 20,00"],
-    es: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    it: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    fr: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    de: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    ja: ["¥ 250","¥ 550","¥ 800","¥ 1.100","¥ 1.400","¥ 3.000"],
-    zh: ["¥ 12","¥ 25","¥ 40","¥ 55","¥ 70","¥ 150"],
-    ru: ["₽ 130","₽ 280","₽ 430","₽ 580","₽ 730","₽ 1.600"],
-    id: ["Rp 24.000","Rp 56.000","Rp 80.000","Rp 112.000","Rp 144.000","Rp 320.000"],
-    tr: ["₺ 51","₺ 119","₺ 170","₺ 238","₺ 306","₺ 680"],
-    vi: ["₫ 38.000","₫ 88.000","₫ 125.000","₫ 175.000","₫ 225.000","₫ 500.000"],
-    he: ["₪ 5,00","₪ 13,00","₪ 19,00","₪ 26,00","₪ 33,00","₪ 73,00"],
-    ar: ["﷼ 6,00","﷼ 13,00","﷼ 19,00","﷼ 26,00","﷼ 33,00","﷼ 73,00"]
-};
+/* PRECO_DISPLAY removido: era const (nao cria window.PRECO_DISPLAY)
+   e era lido assim por produtos.js. A fonte e /api/precos (precos.py). */
+
 
 // ===== FEATURES DOS CARDS (12 IDIOMAS) =====
 const FEAT_TRAD = {
