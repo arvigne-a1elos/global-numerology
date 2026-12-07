@@ -111,10 +111,22 @@ CONFIG_DESCONTO = {
 }
 
 # ===== BANCO DE DADOS =====
+# ATENCAO: o site NAO pode morrer por causa do banco. Antes desta protecao,
+# um DATABASE_URL de Postgres sem o driver psycopg derrubava o app no import:
+# o create_engine estourava e o FastAPI nem subia. Agora, se o Postgres falhar,
+# o app sobe mesmo assim em SQLite e registra o motivo no log e em /api/health.
+_DB_ATIVO = DB_URL
+_DB_AVISO = ""
 engine_kwargs = {}
-if DB_URL.startswith("sqlite"):
+if _DB_ATIVO.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False}
-engine = create_engine(DB_URL, **engine_kwargs)
+try:
+    engine = create_engine(_DB_ATIVO, **engine_kwargs)
+except Exception as _e_db:
+    _DB_AVISO = f"falha ao abrir {_DB_ATIVO.split(':')[0]}: {_e_db}"
+    logger.error("DB: %s — caindo para SQLite local", _DB_AVISO)
+    _DB_ATIVO = "sqlite:///./numerologia.db"
+    engine = create_engine(_DB_ATIVO, connect_args={"check_same_thread": False})
 Base = declarative_base()
 SessionLocal = sessionmaker(bind=engine)
 
@@ -1666,7 +1678,24 @@ def config():
 
 @app.get("/api/health")
 def health_api():
-    return {"status": "ok", "stripe": bool(STRIPE_KEY)}
+    """Estado sem expor segredo. Diz qual banco esta de pe e se caiu no fallback."""
+    db = _DB_ATIVO or ""
+    if _DB_AVISO:
+        banco = {"tipo": "sqlite-fallback", "persistente": False,
+                 "alerta": _DB_AVISO + " | SQLite local e apagado no deploy."}
+    elif db.startswith("postgres"):
+        banco = {"tipo": "postgres", "persistente": True}
+    elif db.startswith("sqlite"):
+        banco = {"tipo": "sqlite", "persistente": False,
+                 "alerta": "SQLite em disco efemero: os dados somem no deploy."}
+    else:
+        banco = {"tipo": "desconhecido", "persistente": False}
+    return {"status": "ok", "stripe": bool(STRIPE_KEY),
+            "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test")
+                            else "producao" if (STRIPE_KEY or "").startswith("sk_live")
+                            else "nao_configurado"),
+            "banco": banco,
+            "driver_pg": bool(__import__("importlib").util.find_spec("psycopg"))}
 
 # ===== WEBHOOK STRIPE =====
 @app.post("/stripe_webhook")
