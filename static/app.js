@@ -746,7 +746,10 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
         if (typeof toggleForm === 'function' && res.target.indexOf('form-') === 0) toggleForm(res.target);
       }
     }, 700);
-  }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
+  }).catch(function(){
+    var tc = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = tc.bi_erro || 'Erro ao validar o código.';
+  });
 };
 
 window.ativarBonusIA = window.ativarBonusIA || function(){
@@ -758,8 +761,20 @@ window.ativarBonusIA = window.ativarBonusIA || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? '🎁 Código ativado!' : 'Código inválido ou já usado.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
+    var ti = (translations[getLang()] || translations.pt || {});
+    if (!res || !res.ok) {
+      var mapa = { formato: ti.bi_invalido, nao_encontrado: ti.bi_nao_encontrado,
+                   ja_usado: ti.bi_ja_usado };
+      if (st) st.textContent = mapa[res && res.motivo] || ti.bi_invalido
+                               || 'Código inválido ou já usado.';
+      return;
+    }
+    if (st) st.textContent = '🎁 ' + (ti.bi_ativado || 'Código ativado') + ' — '
+                             + (res.nome_produto || res.produto || '');
+  }).catch(function(){
+    var ti2 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = ti2.bi_erro || 'Erro ao validar o código.';
+  });
 };
 
  /* ===== CARREGADOR DE PARTIALS ===== */
@@ -977,7 +992,10 @@ window.enviarPedidoNegociacao = window.enviarPedidoNegociacao || function(){
     body: JSON.stringify({ nome: nome, empresa: empresa, email: email, quantidade: qtd, mensagem: msg })
   }).then(function(r){ return r.json(); }).then(function(res){
     if (st) st.textContent = (res && res.ok) ? '✅ Pedido enviado! Entraremos em contato.' : 'Erro ao enviar. Tente novamente.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao enviar. Tente novamente.'; });
+  }).catch(function(){
+    var tc3 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = tc3.msg_erro || 'Erro ao enviar. Tente novamente.';
+  });
 };
 
 function init() {

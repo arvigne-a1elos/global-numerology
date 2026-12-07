@@ -33,7 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import UploadFile, File, Form
 from pydantic import BaseModel
-from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime
+from sqlalchemy import create_engine, Column, String, Integer, Float, DateTime, Text, Boolean
 from sqlalchemy.orm import sessionmaker, declarative_base
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -152,6 +152,28 @@ class Order(Base):
     status = Column(String, default="pending")
     payment_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class Sugestao(Base):
+    """Sugestao enviada pelo site.
+
+    O Antonio decidiu (07/12): a sugestao NAO vira bonus automatico. Quantidade
+    nao e qualidade — um cliente pode visitar uma vez e comprar 2000 produtos,
+    outro pode olhar 10 vezes, nao comprar nada e ainda ofender. O premio e por
+    IDEIA APROVEITADA, entregue EM BLOCO no aniversario de 2 anos do lancamento.
+
+    Por isso: `aproveitada` (NULL = ainda nao avaliada) e `premiada` (NULL =
+    ainda nao entrou no lote) sao decididos pela curadoria, nao pelo sistema.
+    """
+    __tablename__ = "sugestoes"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    nome = Column(String(length=200))
+    email = Column(String(length=200), index=True)
+    mensagem = Column(Text)
+    tem_anexo = Column(Boolean, default=False)
+    aproveitada = Column(Boolean, nullable=True)
+    premiada = Column(Boolean, nullable=True)
+    criada_em = Column(DateTime, default=datetime.utcnow)
+    avaliada_em = Column(DateTime, nullable=True)
 
 try:
     Base.metadata.create_all(bind=engine)
@@ -2038,9 +2060,76 @@ async def receber_sugestao(
     if anexo:
         corpo += f"\n\n[Anexo PDF recebido: {documento.filename}, {len(anexo)} bytes]"
     logger.info("Sugestao recebida de %s (%s), %d chars", nome, email, len(mensagem))
+
+    # Guarda no banco: e o unico jeito de, no aniversario de 2 anos, saber
+    # QUAIS ideias foram aproveitadas e QUEM as enviou (o e-mail e a excecao
+    # de sigilo que o Antonio autorizou para responder e premiar).
+    try:
+        _db = SessionLocal()
+        try:
+            _db.add(Sugestao(nome=(nome or "")[:200], email=(email or "")[:200],
+                             mensagem=mensagem, tem_anexo=bool(anexo)))
+            _db.commit()
+        finally:
+            _db.close()
+    except Exception as _e_sug:
+        logger.error("Sugestao nao gravada no banco: %s", _e_sug)
+
     background.add_task(_enviar_email_simples, ADMIN_EMAIL,
                         "Nova Sugestão A1ELOS", corpo)
     return {"ok": True}
+
+@app.get("/admin/sugestoes")
+async def admin_sugestoes(request: Request, token: str = "", so_aproveitadas: int = 0):
+    """Lista as sugestoes para a curadoria.
+
+    Protegida por ADMIN_TOKEN (env). Sem a variavel configurada a rota responde
+    404 — nao fica aberta. O Antonio precisa dela no aniversario de 2 anos para
+    saber quais ideias foram aproveitadas e quem premiar.
+    """
+    esperado = os.getenv("ADMIN_TOKEN")
+    if not esperado:
+        raise HTTPException(status_code=404)
+    if token != esperado:
+        raise HTTPException(status_code=403)
+    db = SessionLocal()
+    try:
+        q = db.query(Sugestao).order_by(Sugestao.criada_em.desc())
+        if so_aproveitadas:
+            q = q.filter(Sugestao.aproveitada == True)  # noqa: E712
+        return {"total": q.count(),
+                "itens": [{"id": x.id, "nome": x.nome, "email": x.email,
+                           "mensagem": x.mensagem,
+                           "aproveitada": x.aproveitada,
+                           "premiada": x.premiada,
+                           "em": x.criada_em.isoformat() if x.criada_em else None}
+                          for x in q.limit(500).all()]}
+    finally:
+        db.close()
+
+
+@app.post("/admin/sugestoes/{sid}")
+async def admin_marcar(sid: int, request: Request, token: str = "",
+                       aproveitada: int = 0, premiada: int = 0):
+    """Marca uma sugestao como aproveitada (e/ou premiada)."""
+    esperado = os.getenv("ADMIN_TOKEN")
+    if not esperado:
+        raise HTTPException(status_code=404)
+    if token != esperado:
+        raise HTTPException(status_code=403)
+    db = SessionLocal()
+    try:
+        x = db.query(Sugestao).filter(Sugestao.id == sid).first()
+        if not x:
+            raise HTTPException(status_code=404, detail="Sugestao nao encontrada")
+        x.aproveitada = bool(aproveitada)
+        x.premiada = bool(premiada)
+        x.avaliada_em = datetime.utcnow()
+        db.commit()
+        return {"ok": True, "id": sid}
+    finally:
+        db.close()
+
 
 def _cod_valido(codigo: str) -> bool:
     c = "".join(ch for ch in (codigo or "").upper() if ch.isalnum())
