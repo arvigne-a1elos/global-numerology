@@ -946,7 +946,10 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   var energiaSel = ctx.energia ? parseInt(ctx.energia, 10) : (ui.energia || 0);
 
   var H = [];
-  H.push('<div class="modal-box" style="max-width:560px">');
+  /* estilos inline pelo mesmo motivo do overlay: nao depender do style.css */
+  H.push('<div class="modal-box" style="max-width:560px;background:#0f0f0f;'
+       + 'border:1px solid #C9A94E;border-radius:16px;padding:28px;width:100%;'
+       + 'max-height:85vh;overflow-y:auto;position:relative">');
   H.push('<h3 style="color:var(--gold);margin:0 0 4px">' + titulo + '</h3>');
   H.push('<p style="color:#888;font-size:.8rem;margin:0 0 16px">'
        + (ctx.origem === 'energia' ? 'Energia ' + energiaSel + ' selecionada'
@@ -1048,6 +1051,21 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
     document.body.appendChild(ov);
     ov.addEventListener('click', function (e) { if (e.target === ov) fecharColeta(); });
   }
+  /* O modal depende das classes .modal-overlay do style.css. Quando a folha
+     nao carrega (cache, CDN, bloqueio), o overlay cai no fluxo do documento e
+     abre a milhares de pixels abaixo — o cliente clica e "nada acontece".
+     Estes estilos vao INLINE porque nao podem depender de CSS externo. */
+  ov.style.position = 'fixed';
+  ov.style.top = '0';
+  ov.style.left = '0';
+  ov.style.right = '0';
+  ov.style.bottom = '0';
+  ov.style.zIndex = '99999';
+  ov.style.alignItems = 'center';
+  ov.style.justifyContent = 'center';
+  ov.style.background = 'rgba(0,0,0,.85)';
+  ov.style.padding = '16px';
+  ov.style.overflowY = 'auto';
   ov.innerHTML = H.join('');
 
   /* --- estado local --- */
@@ -1091,6 +1109,7 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   document.getElementById('coletaOk').onclick = function () { enviarColeta(produto); };
 
   ov.style.display = 'flex';
+  ov.style.position = 'fixed';
   ov.classList.add('active');
   var primeiro = document.getElementById('coletaNome1');
   if (primeiro) primeiro.focus();

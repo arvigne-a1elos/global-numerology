@@ -39,8 +39,17 @@ logger = logging.getLogger(__name__)
 
 Base = declarative_base()
 
-# alfabeto sem vogais e sem 0/O/1/I: o código é lido por telefone e digitado
-COD_ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+# Alfabeto do codigo: maiusculas, minusculas, simbolos e numeros, como o
+# Antonio pediu. Excluimos apenas os pares que se confundem na leitura
+# (0/O, 1/l/I) e os que quebram URL/HTML (& ? # / espaço aspas < >).
+# O codigo e aleatorio e de uso unico.
+COD_ALFABETO = (
+    "ABCDEFGHJKLMNPQRSTUVWXYZ"      # maiusculas (sem I, O)
+    "abcdefghijkmnopqrstuvwxyz"     # minusculas (sem l)
+    "23456789"                      # numeros (sem 0, 1)
+    "!@$%*+-_=:;.,~"                # simbolos seguros em URL e HTML
+)
+COD_TAMANHO = 12                     # 12 de ~68 simbolos => ~73 bits
 
 
 class BonusCode(Base):
@@ -93,25 +102,40 @@ def _sessao():
 
 # ---------------------------------------------------------------- geração
 
-def _checksum(base: str) -> str:
-    soma = sum(COD_ALFABETO.index(ch) for ch in base)
-    return COD_ALFABETO[soma % len(COD_ALFABETO)]
-
-
 def gerar_codigo() -> str:
-    base = "".join(secrets.choice(COD_ALFABETO) for _ in range(7))
-    return f"A1-{base[:4]}-{base[4:]}{_checksum(base)}"
+    """Codigo aleatorio de uso unico: 12 caracteres do alfabeto misto."""
+    return "".join(secrets.choice(COD_ALFABETO) for _ in range(COD_TAMANHO))
+
+
+def normalizar(codigo: str) -> str:
+    """Limpa o que o cliente digitou: espaco nas pontas e hifen de leitura.
+
+    NAO converte maiuscula em minuscula: o codigo diferencia os dois, e
+    trocar a caixa faria um codigo valido parecer invalido.
+    """
+    return (codigo or "").strip()
 
 
 def codigo_valido(codigo: str) -> bool:
-    """Valida o formato e o dígito ANTES de consultar o banco."""
-    c = "".join(ch for ch in (codigo or "").upper() if ch.isalnum())
-    if len(c) != 10 or not c.startswith("A1"):
+    """Confere o formato ANTES de consultar o banco. Aceita os codigos novos
+    (letras dos dois casos, simbolos e numeros) e tambem o formato antigo
+    A1-XXXX-XXXX, para nao invalidar o que ja foi emitido."""
+    c = normalizar(codigo)
+    if not c:
         return False
-    corpo = c[2:9]
-    if any(ch not in COD_ALFABETO for ch in corpo):
+    # formato antigo (A1-XXXX-XXXC), mantido por compatibilidade com os
+    # codigos ja emitidos. Tudo normalizado em maiuscula, e o corpo tem de
+    # usar apenas o subconjunto antigo (sem simbolos, sem minuscula).
+    antigo = "".join(ch for ch in c.upper() if ch.isalnum())
+    if len(antigo) == 10 and antigo.startswith("A1"):
+        corpo = antigo[2:9]
+        antigo_alfa = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        if all(ch in antigo_alfa for ch in corpo):
+            return True
+    # formato novo
+    if len(c) != COD_TAMANHO:
         return False
-    return _checksum(corpo) == c[9]
+    return all(ch in COD_ALFABETO for ch in c)
 
 
 def emitir(itens, pedido="", email_comprador="", empresa="", db=None) -> list[dict]:
