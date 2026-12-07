@@ -702,9 +702,15 @@ window.enviarMensagem = window.enviarMensagem || function(){
   fetch('/sugestao', { method: 'POST', body: fd })
     .then(function(r){ return r.json().catch(function(){ return {ok: r.ok}; }); })
     .then(function(res){
-      if (st) st.textContent = (res && (res.ok || res.sucesso)) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
+      var tl = (translations[getLang()] || translations.pt || {});
+      if (st) st.textContent = (res && (res.ok || res.sucesso))
+        ? (tl.msg_enviado || 'Enviado com sucesso!')
+        : (tl.msg_erro || 'Erro ao enviar.');
     })
-    .catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
+    .catch(function(){
+      var tl = (translations[getLang()] || translations.pt || {});
+      if (st) st.textContent = tl.msg_erro || 'Erro ao enviar.';
+    });
 };
 window.ativarBonusInserido = window.ativarBonusInserido || function(){
   var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim();
