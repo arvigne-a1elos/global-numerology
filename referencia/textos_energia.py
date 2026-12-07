@@ -21,6 +21,84 @@ except Exception:
 
 PADRAO = "pt"
 
+# Texto por produto x energia (D-02/D-06). Vazio ate a redacao: a cascata
+# cai no generico, que e o comportamento atual. Formato:
+#   {"nome_pet": {"pt": {5: "Afeto e carencia", ...}, "en": {...}}}
+PRODUTO_CURTO = {
+    "nome_pet": {
+        "pt": {
+            1: "Iniciativa e curiosidade",
+            2: "Vínculo e sensibilidade",
+            3: "Vivacidade e presença",
+            4: "Rotina e território",
+            5: "Afeto e carência",
+            6: "Cuidado e convivência",
+            7: "Observação e reserva",
+            8: "Território e proteção",
+            9: "Serenidade e companhia",
+            11: "Companheirismo e parceria",
+            22: "Guarda e estrutura",
+            33: "Proteção do grupo",
+        },
+    },
+    "nome_dominio": {
+        "pt": {
+            1: "Autoridade e pioneirismo",
+            2: "Confiança e parceria",
+            3: "Visibilidade e criatividade",
+            4: "Solidez e organização",
+            5: "Movimento e alcance",
+            6: "Comunidade e cuidado",
+            7: "Especialização e pesquisa",
+            8: "Poder e autoridade",
+            9: "Alcance global e propósito",
+            11: "Projeção internacional",
+            22: "Estrutura de longo prazo",
+            33: "Comunidade e serviço",
+        },
+    },
+    "nome_projeto": {
+        "pt": {
+            1: "Início e pioneirismo",
+            2: "Aliança e parceria",
+            3: "Comunicação e visibilidade",
+            4: "Método e cronograma",
+            5: "Expansão e alcance",
+            6: "Equipe e responsabilidade",
+            7: "Pesquisa e profundidade",
+            8: "Resultado e autoridade",
+            9: "Conclusão e legado",
+            11: "Propósito e inspiração",
+            22: "Construção em escala",
+            33: "Impacto coletivo",
+        },
+    },
+    "nome_evento": {
+        "pt": {
+            1: "Abertura e convocação",
+            2: "Recepção e encontro",
+            6: "Acolhimento e celebração",
+            11: "Encontro e inspiração",
+            22: "Estrutura e grande porte",
+            33: "Encontro coletivo",
+        },
+    },
+    "nome_canal": {
+        "pt": {
+            3: "Expressão e carisma",
+            8: "Autoridade e influência",
+            9: "Alcance e propósito",
+            11: "Inspiração e alcance",
+            22: "Estrutura de conteúdo",
+            33: "Comunidade e propósito",
+        },
+    },
+}
+
+# Regra da Dualidade: o mestre herda o texto do numero base.
+# 11 -> 2, 22 -> 4, 33 -> 6 (REGRA-DUALIDADE.md)
+MESTRE_BASE = {11: 2, 22: 4, 33: 6}
+
 CURTO = {
  "pt": {1: "Iniciativa e começo", 2: "Cooperação e parceria", 3: "Expressão e brilho",
         4: "Estrutura e trabalho", 5: "Desejo e movimento", 6: "Espiritualidade e cuidado",
@@ -116,21 +194,60 @@ def _dig(n):
     return n
 
 
-def curto(numero, lang="pt"):
-    """Uma linha sobre a energia. Usada em TODA linha da tabela."""
+def curto(numero, lang="pt", produto=""):
+    """Uma linha sobre a energia. Usada em TODA linha da tabela.
+
+    Cascata (decisao D-02/D-06):
+      1. texto proprio do produto para aquela energia
+      2. texto generico da energia
+      3. texto do numero base do mestre (11->2, 22->4, 33->6)
+
+    O degrau 3 corrige o defeito registrado em 05/12: _dig() preserva o mestre
+    de proposito, e o dicionario so tem as chaves 1-9, entao curto(11)
+    devolvia string vazia e o nome de energia mestra aparecia sem descricao.
+    """
     n = _numero(numero)
-    if n in (11, 22, 33):
-        n = _dig(n)
     if not n:
         return ""
-    return (CURTO.get(_idioma(lang)) or CURTO[PADRAO]).get(n, "")
+    idioma = _idioma(lang)
+    tabela = CURTO.get(idioma) or CURTO[PADRAO]
+
+    # 1. texto proprio do produto
+    if produto:
+        propio = PRODUTO_CURTO.get(produto) or {}
+        achado = (propio.get(idioma) or propio.get(PADRAO) or {}).get(n)
+        if achado:
+            return achado
+
+    # 2. texto generico da energia
+    achado = tabela.get(n)
+    if achado:
+        return achado
+
+    # 3. mestre cai no base
+    base = MESTRE_BASE.get(n)
+    if base:
+        return tabela.get(base, "")
+    return ""
 
 def longo(numero, lang="pt"):
-    """Paragrafo da energia. Usada SO quando o nome atinge o alvo."""
+    """Paragrafo da energia. Usada SO quando o nome atinge o alvo.
+
+    Mestres: obter_texto_energia recebe o proprio 11/22/33 e devolve vazio
+    (ENERGIA_SEMANTICA so tem 1-9). A Regra da Dualidade manda explicar o par,
+    entao o mestre cai no texto do base. Sem isto, todo nome que ATINGE uma
+    energia mestra saia sem paragrafo no PDF.
+    """
     n = _numero(numero)
     if not n:
         return ""
-    return obter_texto_energia(n, _idioma(lang)) or ""
+    texto = obter_texto_energia(n, _idioma(lang)) or ""
+    if texto:
+        return texto
+    base = MESTRE_BASE.get(n)
+    if base:
+        return obter_texto_energia(base, _idioma(lang)) or ""
+    return ""
 
 def dica_variacao(lang="pt"):
     """Recado quando nao existe variacao viavel do nome pesquisado."""

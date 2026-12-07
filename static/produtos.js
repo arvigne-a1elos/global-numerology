@@ -1127,9 +1127,19 @@ window.enviarColeta = window.enviarColeta || function (produto) {
       return;
     }
   }
-  if (nomes[0]) qs += '&dado=' + encodeURIComponent(nomes[0]);
-  if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
-  if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
+  /* nome_ong usa outro vocabulario no servidor: nome1/nome2/nome3 + natureza.
+     Sem este mapa o PDF saia sem o nome (o servidor lia nome1 e recebia dado). */
+  if (produto === 'nome_ong') {
+    if (nomes[0]) qs += '&nome1=' + encodeURIComponent(nomes[0]);
+    if (nomes[1]) qs += '&nome2=' + encodeURIComponent(nomes[1]);
+    if (nomes[2]) qs += '&nome3=' + encodeURIComponent(nomes[2]);
+    if (c.tipo) qs += '&natureza=' + encodeURIComponent(c.tipo);
+    qs += '&escopo=nacional';
+  } else {
+    if (nomes[0]) qs += '&dado=' + encodeURIComponent(nomes[0]);
+    if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
+    if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
+  }
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
   var _nascV = document.getElementById('coletaNasc');
   if (_nascV && String(_nascV.value || '').trim()) {
@@ -1148,13 +1158,19 @@ window.enviarColeta = window.enviarColeta || function (produto) {
     qs += '&energia=' + encodeURIComponent(energiaFinal);
   }
    
-  /* tipo */
-  if (c.tipo) qs += '&tipo=' + encodeURIComponent(c.tipo);
+  /* tipo: nome_ong ja mandou como natureza acima */
+  if (c.tipo && produto !== 'nome_ong') qs += '&tipo=' + encodeURIComponent(c.tipo);
 
   /* sexo */
   if (c.sexo) qs += '&sexo=' + encodeURIComponent(c.sexo);
 
   fecharColeta();
+  /* Bônus resgatado: gera o produto sem passar pelo pagamento. */
+  if (window._bonusLiberado === produto) {
+    qs += '&bonus=' + encodeURIComponent(window._bonusCodigo || '');
+    window.location.href = '/bonus/gerar?' + qs;
+    return;
+  }
   window.location.href = '/criar-checkout?' + qs;
 };
 

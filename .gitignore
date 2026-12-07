@@ -31,3 +31,6 @@ recuperar_bak.py
 restaurar.py
 {const*
 static/relatorios/ 
+
+# Arquivos de traducao avulsa na raiz: nao sao servidos, parecem autoridade.
+_trans_*.js

@@ -441,6 +441,7 @@
         <h2 class="section-title" data-i18n="msg_title">💬 Sugestões e Reclamações</h2>
         <p class="section-sub" data-i18n="msg_sub">Sua opinião é importante. Envie diretamente pelo site — sem e-mail.</p>
         <div class="form-group"><label for="msgNome" data-i18n="msg_nome">Seu Nome</label><input type="text" id="msgNome" data-i18n-ph="ph_seu_nome" placeholder="Nome"></div>        
+        <div class="form-group"><label for="msgEmail" data-i18n="msg_email">Seu e-mail (para resposta)</label><input type="email" id="msgEmail" data-i18n-ph="ph_seu_email" placeholder="voce@empresa.com"></div>
         <div class="form-group"><label for="msgTexto" data-i18n="msg_texto">Mensagem</label><textarea id="msgTexto" rows="4" data-i18n-ph="ph_sua_mensagem" placeholder="Escreva aqui sua sugestão ou reclamação..."></textarea></div>
         <button class="btn btn-full" onclick="enviarMensagem()" data-i18n="msg_btn">📨 Enviar Mensagem</button>
         <p id="msgStatus" style="text-align:center;margin-top:12px;color:var(--gold)"></p>
@@ -461,6 +462,7 @@
       <button class="btn btn-full" onclick="comprar('nome_equipe')" data-i18n="nome_equipe">Nome da Equipe</button>
       <button class="btn btn-full" onclick="comprar('nome_projeto')" data-i18n="nome_projeto">Nome do Projeto</button>
       <button class="btn btn-full" onclick="comprar('nome_evento')" data-i18n="nome_evento">Nome do Evento</button>
+      <button class="btn btn-full" onclick="comprar('nome_ong')" data-i18n="nome_ong">Nome de ONG, Associação, Instituto ou Fundação</button>
     </div>
     <hr style="border-color:#333;margin:16px 0">
     <label data-i18n-form="f_codigo_bonus">Código de bônus</label>

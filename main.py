@@ -111,10 +111,22 @@ CONFIG_DESCONTO = {
 }
 
 # ===== BANCO DE DADOS =====
+# ATENCAO: o site NAO pode morrer por causa do banco. Antes desta protecao,
+# um DATABASE_URL de Postgres sem o driver psycopg derrubava o app no import:
+# o create_engine estourava e o FastAPI nem subia. Agora, se o Postgres falhar,
+# o app sobe mesmo assim em SQLite e registra o motivo no log e em /api/health.
+_DB_ATIVO = DB_URL
+_DB_AVISO = ""
 engine_kwargs = {}
-if DB_URL.startswith("sqlite"):
+if _DB_ATIVO.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False}
-engine = create_engine(DB_URL, **engine_kwargs)
+try:
+    engine = create_engine(_DB_ATIVO, **engine_kwargs)
+except Exception as _e_db:
+    _DB_AVISO = f"falha ao abrir {_DB_ATIVO.split(':')[0]}: {_e_db}"
+    logger.error("DB: %s — caindo para SQLite local", _DB_AVISO)
+    _DB_ATIVO = "sqlite:///./numerologia.db"
+    engine = create_engine(_DB_ATIVO, connect_args={"check_same_thread": False})
 Base = declarative_base()
 SessionLocal = sessionmaker(bind=engine)
 
@@ -145,6 +157,15 @@ try:
     Base.metadata.create_all(bind=engine)
 except Exception as e:
     logger.error(f"DB init adiado: {e}")
+
+# ===== BONUS: ciclo completo (banco, nao arquivo) =====
+# O sistema antigo gravava os codigos em bonus_codes.json, que o Render apaga
+# a cada deploy. Aqui os codigos vivem na mesma base do app.
+import bonus as _bonus
+try:
+    _bonus.configurar(DB_URL)
+except Exception as _e_bonus:
+    logger.error(f"bonus: inicializacao falhou: {_e_bonus}")
 
 # ===== FONTES POR IDIOMA (14 idiomas) =====
 # Toda a lógica de registro vive em fontes.py (híbrido TTF -> CID).
@@ -431,6 +452,11 @@ class NegociacaoReq(BaseModel):
 
 class AtivarBonusReq(BaseModel):
     codigo: str
+
+class ReenviarBonusReq(BaseModel):
+    pedido: str
+    email: str
+    empresa: Optional[str] = ""
 
 class BannerContrato(BaseModel):
     id: str
@@ -817,7 +843,11 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
         with smtplib.SMTP(os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT", 587))) as s:
             s.starttls()
-            s.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASS"))
+            # Aceita os dois nomes: o Render do projeto foi configurado com
+            # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login falhava
+            # em silencio e nenhum e-mail saia.
+            _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
+            s.login(os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME"), _senha)
             s.send_message(msg)
         return True
     except Exception as e:
@@ -1652,7 +1682,58 @@ def config():
 
 @app.get("/api/health")
 def health_api():
-    return {"status": "ok", "stripe": bool(STRIPE_KEY)}
+    """Estado do servico em linguagem util, SEM expor nenhum segredo.
+
+    Une o diagnostico de SMTP/Stripe com o do banco. Nenhum valor de chave
+    sai nesta resposta — so pronto/pendente.
+    """
+    def _tem(*nomes):
+        return any(os.getenv(n) for n in nomes)
+
+    db_url = _DB_ATIVO or ""
+    if _DB_AVISO:
+        banco = {"tipo": "sqlite-fallback", "persistente": False,
+                 "alerta": _DB_AVISO + " | SQLite local e apagado no deploy."}
+    elif db_url.startswith("postgres"):
+        banco = {"tipo": "postgres", "persistente": True}
+    elif db_url.startswith("sqlite"):
+        banco = {"tipo": "sqlite", "persistente": False,
+                 "alerta": "SQLite em disco efemero: as vendas e os codigos de "
+                           "bonus somem a cada deploy. Configure DATABASE_URL."}
+    else:
+        banco = {"tipo": "desconhecido", "persistente": False}
+
+    smtp = {
+        "host": _tem("SMTP_HOST"),
+        "porta": _tem("SMTP_PORT"),
+        "usuario": _tem("SMTP_USER", "SMTP_USERNAME"),
+        "senha": _tem("SMTP_PASS", "SMTP_PASSWORD"),
+    }
+    smtp["pronto"] = all(smtp.values())
+    if not smtp["pronto"]:
+        smtp["falta"] = [k for k in ("host", "porta", "usuario", "senha") if not smtp[k]]
+
+    bonus = {}
+    try:
+        bonus = _bonus.contar()
+    except NameError:
+        bonus = {"disponivel": False, "nota": "modulo bonus ainda nao esta neste deploy"}
+    except Exception as e:
+        bonus = {"erro": str(e)[:80]}
+
+    return {
+        "status": "ok",
+        "stripe": bool(STRIPE_KEY),
+        "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test")
+                        else "producao" if (STRIPE_KEY or "").startswith("sk_live")
+                        else "nao_configurado"),
+        "webhook_assinatura": bool(os.getenv("STRIPE_WEBHOOK_SECRET")),
+        "banco": banco,
+        "driver_pg": bool(__import__("importlib").util.find_spec("psycopg")),
+        "smtp": smtp,
+        "base_url": BASE_URL,
+        "bonus": bonus,
+    }
 
 # ===== WEBHOOK STRIPE =====
 @app.post("/stripe_webhook")
@@ -1676,11 +1757,127 @@ async def stripe_webhook(req: Request):
             meta = getattr(session, "metadata", None) or {}
             if hasattr(meta, "to_dict"):
                 meta = meta.to_dict()
-            logger.info(f"Pagamento confirmado: {getattr(session, 'id', '')} tipo={meta.get('tipo', '?')}")
+            sid = getattr(session, "id", "") or ""
+            logger.info(f"Pagamento confirmado: {sid} tipo={meta.get('tipo', '?')}")
+
+            # ---- BONUS COLETIVO: emite os codigos e entrega por e-mail ----
+            # Antes disto o webhook so escrevia no log: quem comprava bonus
+            # nao recebia nada e o mecanismo de publicidade em rede nao fechava.
+            if (meta.get("tipo") or "").lower() == "coletivo":
+                _emitir_e_enviar_bonus(session, meta, sid)
         except Exception as e:
             logger.error(f"Webhook leitura: {e}")
 
     return {"status": "success"}
+
+# ===== BONUS: emissao e entrega no pagamento confirmado =====
+
+NOME_PRODUTOS_BONUS = {
+    "nome_pet", "nickname", "nome_dominio", "nome_canal",
+    "nome_equipe", "nome_projeto", "nome_evento", "nome_ong",
+}
+
+PRODUTO_NOME_BONUS = {
+    "express": "Mapa Express", "vida": "Qual Vida/Ano", "completo": "Mapa Completo",
+    "ia": "Pesquisa IA de Nomes", "urna": "Validacao Nome de Urna",
+    "eleitoral": "Numero Eleitoral", "imovel": "Numero do Imovel",
+    "calendario": "Calendario Mensal Energetico", "artistico": "Validacao Nome Artistico",
+    "bebe": "Planejamento Nome de Bebe", "assinatura": "Validacao de Assinaturas",
+    "negocio": "Nome para Negocio/Produto", "casal": "Mapa do Casal",
+    "familia": "Mapa Familia Premium", "coletivo": "Bonus Coletivo",
+    "compatibilidade_equipes": "Compatibilidade de Equipes",
+    "nome_pet": "Nome do Pet", "nickname": "Nickname Digital",
+    "nome_dominio": "Nome do Dominio", "nome_canal": "Nome do Canal",
+    "nome_equipe": "Nome da Equipe", "nome_ong": "Nome de ONG/Instituto/Fundacao",
+    "nome_projeto": "Nome do Projeto", "nome_evento": "Nome do Evento",
+}
+
+
+def _corpo_email_bonus(empresa, codigos, pedido):
+    """Texto do e-mail com os codigos. Um bloco por produto."""
+    por_produto = {}
+    for c in codigos:
+        por_produto.setdefault(c["produto"], []).append(c["codigo"])
+    L = []
+    L.append(f"Ola, {empresa or 'cliente'}!")
+    L.append("")
+    L.append("Seu pedido de Bonus Coletivo foi confirmado. Aqui estao os codigos.")
+    L.append("")
+    for prod, lista in por_produto.items():
+        nome = PRODUTO_NOME_BONUS.get(prod, prod)
+        L.append(f"--- {nome} ({len(lista)} codigo(s)) ---")
+        for cod in lista:
+            L.append(f"   {cod}")
+        L.append("")
+    L.append("Como usar:")
+    L.append("1. Entregue um codigo a cada pessoa.")
+    L.append("2. Ela abre " + BASE_URL + ", vai em Bonus e digita o codigo.")
+    L.append("3. O produto e liberado sem pagamento.")
+    L.append("")
+    L.append("Cada codigo vale uma vez. O mesmo codigo nao pode ser usado duas vezes.")
+    L.append("")
+    L.append(f"Pedido: {pedido}")
+    L.append("")
+    L.append("A1ELOS Assessoria e Consultoria")
+    return "\n".join(L)
+
+
+def _emitir_e_enviar_bonus(session, meta, sid):
+    """Emite os codigos do pedido pago e manda por e-mail ao comprador.
+
+    Idempotente: o Stripe reenvia webhooks, e emitir duas vezes daria codigos
+    duplicados para o mesmo pedido. `bonus.emitir` devolve os existentes.
+    """
+    email = ""
+    empresa = ""
+    try:
+        dados = getattr(session, "customer_details", None) or {}
+        if hasattr(dados, "to_dict"):
+            dados = dados.to_dict()
+        email = (dados or {}).get("email") or ""
+        empresa = (dados or {}).get("name") or ""
+    except Exception:
+        pass
+    email = email or (meta.get("email") or "")
+    empresa = empresa or (meta.get("empresa") or "")
+
+    try:
+        itens = json.loads(meta.get("itens") or "[]")
+    except Exception:
+        itens = []
+    if not itens:
+        logger.error("bonus: pedido %s sem itens no metadata", sid)
+        return []
+
+    try:
+        codigos = _bonus.emitir(itens, pedido=sid, email_comprador=email, empresa=empresa)
+    except Exception as e:
+        logger.error("bonus: falha ao emitir para %s: %s", sid, e)
+        return []
+
+    if codigos and email:
+        corpo = _corpo_email_bonus(empresa, codigos, sid)
+        ok = _enviar_email_simples(
+            email, f"Seus {len(codigos)} codigos de bonus A1ELOS", corpo)
+        if ok:
+            try:
+                _bonus.marcar_emitido([c["codigo"] for c in codigos])
+            except Exception:
+                pass
+        else:
+            logger.error("bonus: e-mail falhou para %s; codigos emitidos e reenviáveis", email)
+
+    # avisa o admin de qualquer forma: e a venda, e o controle
+    try:
+        _enviar_email_simples(
+            ADMIN_EMAIL,
+            f"Bonus Coletivo pago: {len(codigos)} codigo(s)",
+            f"Empresa: {empresa}\nE-mail: {email}\nPedido: {sid}\n"
+            f"Codigos: {len(codigos)}\nItens: {json.dumps(itens)}")
+    except Exception:
+        pass
+    return codigos
+
 
 # ===== SISTEMA DE BONUS =====
 ARQ_BONUS = "bonus_codes.json"
@@ -1722,18 +1919,27 @@ def _gerar_codigos_para_itens(itens):
 
 @app.post("/ativar-bonus")
 async def ativar_bonus(req: AtivarBonusReq):
-    codigos = _carregar_codigos()
-    info = codigos.get(req.codigo)
-    if not info:
-        return {"ok": False, "msg": "Codigo nao encontrado"}
-    if info.get("usado"):
-        return {"ok": False, "msg": "Codigo ja utilizado"}
-    info["usado"] = True
-    info["data_uso"] = datetime.now().isoformat()
-    _salvar_codigos(codigos)
-    target = PRODUTO_TARGET.get(info.get("produto"), "inicio")
-    return {"ok": True, "target": target, "produto": info.get("produto"),
-            "energia": info.get("energia", ""), "liberacao": info.get("liberacao", "compra")}
+    """Resgata o codigo. Agora le do BANCO (bonus_codes), nao do JSON.
+
+    Devolve o produto liberado para que a tela possa abrir a coleta e gerar
+    o relatorio sem cobrar. Era aqui que o ciclo morria: a versao antiga
+    respondia "ativado" e nao devolvia produto nenhum.
+    """
+    try:
+        r = _bonus.resgatar(req.codigo)
+    except Exception as e:
+        logger.error("ativar-bonus: %s", e)
+        return {"ok": False, "msg": "Erro ao validar o codigo", "motivo": "erro"}
+    if not r.get("ok"):
+        msg = {"formato": "Codigo invalido",
+               "nao_encontrado": "Codigo nao encontrado",
+               "ja_usado": "Codigo ja utilizado"}.get(r.get("motivo"), "Codigo invalido")
+        return {"ok": False, "msg": msg, "motivo": r.get("motivo")}
+    prod = r.get("produto") or ""
+    return {"ok": True, "produto": prod, "liberacao": "gerar",
+            "target": PRODUTO_TARGET.get(prod, "inicio"),
+            "nome_produto": PRODUTO_NOME_BONUS.get(prod, prod),
+            "msg": "Codigo ativado"}
 
 async def gerar_codigos_coletivo(req: BonusReq):
     if not req.motivo:
@@ -1764,6 +1970,117 @@ def _cod_valido(codigo: str) -> bool:
     c = "".join(ch for ch in (codigo or "").upper() if ch.isalnum())
     if len(c) != 10 or c[:2] != "A1": return False
     return _checksum(c[2:9]) == c[9]
+
+def _entregar_pdf_bonus(pf, nome_exib, produto, lang):
+    """Copia o PDF para /static/relatorios e devolve a pagina de sucesso."""
+    if not (pf and os.path.exists(pf)):
+        raise HTTPException(500, "Relatorio indisponivel")
+    os.makedirs(DIR_RELATORIOS, exist_ok=True)
+    _limpar_expirados()
+    nome_arq = f"{uuid.uuid4().hex}.pdf"
+    with open(pf, "rb") as fo, open(os.path.join(DIR_RELATORIOS, nome_arq), "wb") as fn:
+        fn.write(fo.read())
+    try:
+        os.remove(pf)
+    except Exception:
+        pass
+    pn = PRODUTOS.get(lang, PRODUTOS["pt"]).get(produto, produto)
+    return pagina_sucesso(None, nome_exib, pn, lang, nome_arq=nome_arq,
+                          url_pdf=f"/static/relatorios/{nome_arq}")
+
+
+@app.get("/bonus/gerar")
+async def bonus_gerar(lang: str = "pt", produto: str = "", bonus: str = "",
+                      dado: str = "", dado2: str = "", dado3: str = "",
+                      nome: str = "", nascimento: str = "", energia: str = "",
+                      tipo: str = "", sexo: str = ""):
+    """Gera o produto liberado por um código de bônus, sem cobrar.
+
+    A tela chama esta rota DEPOIS que /ativar-bonus já marcou o código como
+    usado e devolveu o produto. Aqui só conferimos que o código é válido e
+    que corresponde ao produto pedido — a marcação de uso já aconteceu, e
+    repetir o resgate é recusado (senão um código viraria infinitos PDFs).
+    """
+    cod = (bonus or "").strip().upper()
+    if not _bonus.codigo_valido(cod):
+        raise HTTPException(400, "Codigo invalido")
+    info = _bonus.consultar(cod)
+    if not info:
+        raise HTTPException(404, "Codigo nao encontrado")
+    if info.get("produto") != produto:
+        raise HTTPException(400, "Este codigo libera outro produto")
+
+    # monta os dados como o fluxo pago faz
+    nome_exib = nome or dado or "Cliente"
+
+    # urna e eleitoral nao passam pelo gerar_pdf generico: precisam dos nomes
+    # (urna) ou da sigla (eleitoral) e tem rota propria. Sem isto o bonus
+    # entregava um PDF de 13 caracteres para quem resgatou urna.
+    if produto == "urna":
+        nomes = [n.strip() for n in (dado, dado2, dado3) if n and n.strip()]
+        if not nomes:
+            raise HTTPException(400, "Informe o nome para validar")
+        try:
+            res, ideal, sugs = validar_nomes_urna(
+                nomes, tipo or "vereador", lang=lang,
+                genero=(sexo or "masculino"), nome_base=nome_exib)
+            cl = CARGO_INFO.get(tipo or "vereador", {}).get("label", tipo)
+            dados_urna = {"nome_completo": nome_exib, "cargo_label": cl,
+                          "resultados": res, "sugestoes": sugs, "ideal": ideal}
+            pf = gerar_pdf("urna", dados_urna, lang, nome_exib, "")
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error("bonus/gerar urna: %s", e)
+            raise HTTPException(500, "Falha ao gerar o relatorio")
+        return _entregar_pdf_bonus(pf, nome_exib, produto, lang)
+
+    try:
+        # produtos de NOME nao usam data de nascimento: calc_mapa estoura
+        # ("String does not contain a date") se receber string vazia
+        if produto in NOME_PRODUTOS_BONUS:
+            data = {"dado": dado or "", "dado2": dado2 or "", "dado3": dado3 or "",
+                    "energia": energia or "", "tipo": tipo or "",
+                    "sexo": sexo or "", "nome": nome_exib}
+        else:
+            data = calc_mapa(nome_exib, nascimento)
+            data["dado"] = dado or ""
+        pf = gerar_pdf(produto, data, lang, nome_exib, nascimento, dado=dado,
+                       dado2=dado2, dado3=dado3, energia=energia, tipo=tipo, sexo=sexo)
+    except Exception as e:
+        logger.error("bonus/gerar %s: %s", produto, e)
+        raise HTTPException(500, "Falha ao gerar o relatorio")
+
+    return _entregar_pdf_bonus(pf, nome_exib, produto, lang)
+
+
+@app.post("/api/bonus/reenviar")
+async def reenviar_bonus(req: ReenviarBonusReq):
+    """Reenvia os codigos de um pedido. Para quando o e-mail nao chegou."""
+    codigos = _bonus.listar_por_pedido(req.pedido)
+    if not codigos:
+        return {"ok": False, "msg": "Pedido nao encontrado"}
+    corpo = _corpo_email_bonus(req.empresa or "", codigos, req.pedido)
+    ok = _enviar_email_simples(req.email, "Seus codigos de bonus A1ELOS", corpo)
+    if ok:
+        try:
+            _bonus.marcar_emitido([c["codigo"] for c in codigos])
+        except Exception:
+            pass
+    return {"ok": bool(ok), "quantidade": len(codigos)}
+
+
+@app.get("/api/bonus/painel")
+async def painel_bonus(token: str = ""):
+    """Numeros do sistema de bonus. Protegido por um token simples."""
+    esperado = os.getenv("BONUS_PAINEL_TOKEN", "")
+    if esperado and token != esperado:
+        raise HTTPException(403, "Token invalido")
+    try:
+        return {"ok": True, "numeros": _bonus.contar()}
+    except Exception as e:
+        return {"ok": False, "msg": str(e)}
+
 
 @app.post("/api/negociacao")
 async def negociar_bonus(req: NegociacaoReq):

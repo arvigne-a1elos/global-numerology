@@ -444,8 +444,10 @@ def _ia_fonte(lang):
         mapa = {
             "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
             "zh": ("STSong-Light", "STSong-Light"),
-            "he": ("NotoSansHebrew", "NotoSansHebrew-Bold"),
-            "ar": ("NotoNaskhArabic", "NotoNaskhArabic-Bold"),
+            # he/ar: so existe o Regular no repo; apontar para "-Bold" (que nunca
+            # e registrada) fazia todo Paragraph estourar e o PDF sair vazio.
+            "he": ("NotoSansHebrew", "NotoSansHebrew"),
+            "ar": ("NotoNaskhArabic", "NotoNaskhArabic"),
         }
         if lang in mapa:
             return mapa[lang]
@@ -572,7 +574,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 est(10, True, GOLD, TA_LEFT, 2)))
             e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
             continue
-        _t = _curto(_x.get("energia"), lang)
+        _t = _curto(_x.get("energia"), lang, produto)
         if not _t:
             continue
         e.append(Paragraph(

@@ -668,16 +668,22 @@ function toggleForm(formId) {
 // ===== ENVIAR MENSAGEM / ATIVAR BÔNUS =====
 window.enviarMensagem = window.enviarMensagem || function(){
   var nome = (document.getElementById('msgNome') ? document.getElementById('msgNome').value : '').trim();
+  var email = (document.getElementById('msgEmail') ? document.getElementById('msgEmail').value : '').trim();
   var texto = (document.getElementById('msgTexto') ? document.getElementById('msgTexto').value : '').trim();
   var st = document.getElementById('msgStatus');
-  if (!nome || !texto) { if (st) st.textContent = t_preencha(); return; }
-  fetch('/sugestao', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nome: nome, email: '', mensagem: texto })
-  }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
+  if (!nome || !texto || !email || email.indexOf('@') < 0) { if (st) st.textContent = t_preencha(); return; }
+  /* A rota /sugestao usa FastAPI Form(...), nao JSON: mandar JSON dava 422
+     sempre e a mensagem nunca chegava. Precisa ser FormData. */
+  var fd = new FormData();
+  fd.append('nome', nome);
+  fd.append('email', email);
+  fd.append('mensagem', texto);
+  fetch('/sugestao', { method: 'POST', body: fd })
+    .then(function(r){ return r.json().catch(function(){ return {ok: r.ok}; }); })
+    .then(function(res){
+      if (st) st.textContent = (res && (res.ok || res.sucesso)) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
+    })
+    .catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
 };
 window.ativarBonusInserido = window.ativarBonusInserido || function(){
   var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim();
@@ -688,7 +694,24 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? '🎁 Código ativado!' : 'Código inválido ou já usado.';
+    if (!res || !res.ok) {
+      if (st) st.textContent = (res && res.msg) ? res.msg : 'Código inválido ou já usado.';
+      return;
+    }
+    /* Ciclo fechado: o código libera o PRODUTO. Antes a tela só dizia
+       "ativado" e não levava a lugar nenhum. */
+    if (st) st.textContent = '🎁 ' + (res.nome_produto || res.produto || '') + ' liberado!';
+    var prod = res.produto;
+    window._bonusLiberado = prod;                   /* sem cobrança no envio */
+    setTimeout(function(){
+      if (window.PRODUTO_UI && window.PRODUTO_UI[prod] && typeof window.abrirColeta === 'function') {
+        window.abrirColeta(prod, { origem: 'bonus' });
+      } else if (res.target) {
+        var el = document.getElementById(res.target);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof toggleForm === 'function' && res.target.indexOf('form-') === 0) toggleForm(res.target);
+      }
+    }, 700);
   }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
 };
 

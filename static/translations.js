@@ -239,6 +239,7 @@ const translations = {
         msg_sub: "Sua opinião é importante. Envie diretamente pelo site — sem e-mail.",
         msg_nome: "Seu Nome",
         msg_texto: "Mensagem",
+        msg_email: "Seu e-mail (para resposta)", ph_seu_email: "voce@empresa.com",
         msg_btn: "📨 Enviar Mensagem",
           // Mensagens de alerta e feedback
         alert_urna_nome: "Informe o nome completo.",
@@ -510,6 +511,7 @@ const translations = {
         msg_sub: "Your opinion matters. Send directly on the site — no email.",
         msg_nome: "Your Name",
         msg_texto: "Message",
+        msg_email: "Your email (for a reply)", ph_seu_email: "you@company.com",
         msg_btn: "📨 Send Message",
         alert_urna_nome: "Enter the full name.",
         alert_eleitoral_nome: "Enter the full name.",
@@ -769,6 +771,7 @@ const translations = {
         msg_sub: "Tu opinión es importante. Envía directo en el sitio — sin email.",
         msg_nome: "Tu Nombre",
         msg_texto: "Mensaje",
+        msg_email: "Tu correo (para respuesta)", ph_seu_email: "tu@empresa.com",
         msg_btn: "📨 Enviar Mensaje",
         alert_urna_nome: "Ingrese el nombre completo.",
         alert_eleitoral_nome: "Ingrese el nombre completo.",
@@ -1029,6 +1032,7 @@ const translations = {
         msg_sub: "La tua opinione è importante. Invia direttamente sul sito — senza email.",
         msg_nome: "Il Tuo Nome",
         msg_texto: "Messaggio",
+        msg_email: "La tua email (per la risposta)", ph_seu_email: "tu@azienda.com",
         msg_btn: "📨 Invia Messaggio",
         alert_urna_nome: "Inserisci il nome completo.",
         alert_eleitoral_nome: "Inserisci il nome completo.",
@@ -1287,6 +1291,7 @@ const translations = {
         msg_sub: "Votre avis compte. Envoyez directement sur le site — sans email.",
         msg_nome: "Votre Nom",
         msg_texto: "Message",
+        msg_email: "Votre e-mail (pour la réponse)", ph_seu_email: "vous@entreprise.com",
         msg_btn: "📨 Envoyer le Message",
         alert_urna_nome: "Veuillez saisir le nom complet.",
         alert_eleitoral_nome: "Veuillez saisir le nom complet.",
@@ -1546,6 +1551,7 @@ const translations = {
         msg_sub: "Ihre Meinung zählt. Senden Sie direkt auf der Website — ohne E-Mail.",
         msg_nome: "Ihr Name",
         msg_texto: "Nachricht",
+        msg_email: "Ihre E-Mail (für die Antwort)", ph_seu_email: "sie@firma.de",
         msg_btn: "📨 Nachricht Senden",
         alert_urna_nome: "Bitte geben Sie den vollständigen Namen ein.",
         alert_eleitoral_nome: "Bitte geben Sie den vollständigen Namen ein.",
@@ -1805,6 +1811,7 @@ const translations = {
         msg_sub: "あなたの意見は重要です。サイトから直接送信 — メールなし。",
         msg_nome: "お名前",
         msg_texto: "メッセージ",
+        msg_email: "返信用メールアドレス", ph_seu_email: "you@company.com",
         msg_btn: "📨 送信",
         alert_urna_nome: "フルネームを入力してください。",
         alert_eleitoral_nome: "フルネームを入力してください。",
@@ -2064,6 +2071,7 @@ const translations = {
         msg_sub: "您的意见很重要。直接在网站发送 — 无需邮件。",
         msg_nome: "您的名字",
         msg_texto: "消息",
+        msg_email: "您的电子邮箱（用于回复）", ph_seu_email: "you@company.com",
         msg_btn: "📨 发送消息",
         alert_urna_nome: "请输入全名。",
         alert_eleitoral_nome: "请输入全名。",
@@ -2327,6 +2335,7 @@ const translations = {
         msg_sub: "Ваше мнение важно. Отправьте прямо на сайте — без email.",
         msg_nome: "Ваше Имя",
         msg_texto: "Сообщение",
+        msg_email: "Ваш e-mail (для ответа)", ph_seu_email: "vy@company.com",
         msg_btn: "📨 Отправить",
         alert_urna_nome: "Введите полное имя.",
         alert_eleitoral_nome: "Введите полное имя.",
@@ -2585,6 +2594,7 @@ const translations = {
         msg_sub: "דעתכם חשובה. שלחו ישירות באתר — ללא אימייל.",
         msg_nome: "שמכם",
         msg_texto: "הודעה",
+        msg_email: "האימייל שלך (למענה)", ph_seu_email: "you@company.com",
         msg_btn: "📨 שליחה",
         alert_urna_nome: "נא להזין את השם המלא.",
         alert_eleitoral_nome: "נא להזין את השם המלא.",
@@ -2844,6 +2854,7 @@ const translations = {
         msg_sub: "رأيك مهم. أرسل مباشرة على الموقع — بدون بريد إلكتروني.",
         msg_nome: "اسمك",
         msg_texto: "رسالة",
+        msg_email: "بريدك الإلكتروني (للرد)", ph_seu_email: "you@company.com",
         msg_btn: "📨 إرسال",
         alert_urna_nome: "يرجى إدخال الاسم الكامل.",
         alert_eleitoral_nome: "يرجى إدخال الاسم الكامل.",
@@ -3107,6 +3118,7 @@ const translations = {
         msg_sub: "Pendapat Anda penting. Kirim langsung melalui situs — tanpa email.",
         msg_nome: "Nama Anda",
         msg_texto: "Pesan",
+        msg_email: "Email Anda (untuk balasan)", ph_seu_email: "anda@perusahaan.com",
         msg_btn: "📨 Kirim Pesan",
         alert_urna_nome: "Masukkan nama lengkap.",
         alert_eleitoral_nome: "Masukkan nama lengkap.",
@@ -3381,6 +3393,7 @@ const translations = {
         msg_sub: "Görüşünüz önemli. E-posta olmadan doğrudan siteden gönderin.",
         msg_nome: "Adınız",
         msg_texto: "Mesaj",
+        msg_email: "E-postanız (yanıt için)", ph_seu_email: "siz@sirket.com",
         msg_btn: "📨 Mesaj Gönder",
         alert_urna_nome: "Tam adı girin.",
         alert_eleitoral_nome: "Tam adı girin.",
@@ -3655,6 +3668,7 @@ const translations = {
         msg_sub: "Ý kiến của bạn quan trọng. Gửi trực tiếp qua trang web — không cần email.",
         msg_nome: "Tên Bạn",
         msg_texto: "Tin Nhắn",
+        msg_email: "Email của bạn (để phản hồi)", ph_seu_email: "ban@congty.com",
         msg_btn: "📨 Gửi Tin Nhắn",
         alert_urna_nome: "Nhập họ tên đầy đủ.",
         alert_eleitoral_nome: "Nhập họ tên đầy đủ.",
@@ -3807,16 +3821,11 @@ const translations = {
       },  
     };
 
-PRODUTO_FAIXA = {
-    "express": 0, "vida": 0, "ia": 0, "completo": 1,
-    "urna": 2, "eleitoral": 2, "imovel": 2, "calendario": 2,
-    "artistico": 3, "bebe": 3, "assinatura": 3, "nome_ong": 3,
-    "negocio": 4, "casal": 4, "familia": 5, "compatibilidade_equipes": 5,
-    // --- 7 produtos novos (todos na faixa R$ 8, mesma do Mapa Express) ---
-    "nome_pet": 0, "nickname": 0, "nome_dominio": 0, "nome_canal": 0,
-    "nome_equipe": 0, "nome_projeto": 0, "nome_evento": 0
-    // coletivo: usa "Sob consulta" (data-i18n="sob_consulta") → sem faixa de preço fixa
-};
+/* PRODUTO_FAIXA removido daqui: unica declaracao em produtos.js.
+   Como este bloco nao usava var/const, ele virava window.PRODUTO_FAIXA
+   ANTES de produtos.js carregar, e o "||" de la mantinha ESTA versao
+   (23 chaves), descartando a de 24 (com coletivo). Bug de precedencia. */
+
 // ===== DESCRIÇÕES DAS ENERGIAS 1-9 (12 IDIOMAS) =====
 const ENERGIAS_DESC = {
     pt: { 1:"Iniciativa, coragem e pioneirismo. Quem nasce sob o 1 abre caminhos e inspira os outros a segui-lo.", 2:"Diplomacia, parceria e sensibilidade. O 2 une pessoas e harmoniza ambientes.", 3:"Expressão, comunicação e otimismo. O 3 transforma ideias em arte e inspira pela palavra.", 4:"Organização, disciplina e segurança. O 4 constrói bases sólidas e duradouras.", 5:"Aventura, adaptação e versatilidade. O 5 ama a mudança e vive em movimento.", 6:"Amor, responsabilidade e cuidado. O 6 protege a família e cultiva a beleza.", 7:"Introspecção, sabedoria e espiritualidade. O 7 busca o conhecimento profundo.", 8:"Realização, autoridade e abundância. O 8 domina o mundo material com determinação.", 9:"Compaixão, conclusão e humanitarismo. O 9 encerra ciclos e serve ao todo." },
@@ -3854,22 +3863,9 @@ const ENERGIAS_TRAD = {
 };
 
 // ===== PREÇOS POR IDIOMA (6 faixas) — com centavos, igual ao PDF =====
-const PRECO_DISPLAY = {
-    pt: ["R$ 8,00","R$ 17,00","R$ 26,00","R$ 35,00","R$ 44,00","R$ 98,00"],
-    en: ["US$ 1,50","US$ 3,50","US$ 5,00","US$ 7,00","US$ 9,00","US$ 20,00"],
-    es: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    it: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    fr: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    de: ["€ 1,50","€ 3,50","€ 5,00","€ 7,00","€ 9,00","€ 20,00"],
-    ja: ["¥ 250","¥ 550","¥ 800","¥ 1.100","¥ 1.400","¥ 3.000"],
-    zh: ["¥ 12","¥ 25","¥ 40","¥ 55","¥ 70","¥ 150"],
-    ru: ["₽ 130","₽ 280","₽ 430","₽ 580","₽ 730","₽ 1.600"],
-    id: ["Rp 24.000","Rp 56.000","Rp 80.000","Rp 112.000","Rp 144.000","Rp 320.000"],
-    tr: ["₺ 51","₺ 119","₺ 170","₺ 238","₺ 306","₺ 680"],
-    vi: ["₫ 38.000","₫ 88.000","₫ 125.000","₫ 175.000","₫ 225.000","₫ 500.000"],
-    he: ["₪ 5,00","₪ 13,00","₪ 19,00","₪ 26,00","₪ 33,00","₪ 73,00"],
-    ar: ["﷼ 6,00","﷼ 13,00","﷼ 19,00","﷼ 26,00","﷼ 33,00","﷼ 73,00"]
-};
+/* PRECO_DISPLAY removido: era const (nao cria window.PRECO_DISPLAY)
+   e era lido assim por produtos.js. A fonte e /api/precos (precos.py). */
+
 
 // ===== FEATURES DOS CARDS (12 IDIOMAS) =====
 const FEAT_TRAD = {

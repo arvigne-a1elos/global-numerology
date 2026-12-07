@@ -1,0 +1,248 @@
+# -*- coding: utf-8 -*-
+"""bonus.py — ciclo completo do código de bônus (A1ELOS).
+
+Por que existe: o sistema anterior gravava os códigos num arquivo JSON no
+disco (bonus_codes.json) e o webhook de pagamento NÃO gerava código nenhum.
+No Render o disco é apagado a cada deploy, então:
+
+  - todo código emitido sumia no deploy seguinte;
+  - quem comprava bônus não recebia nada;
+  - o mecanismo de publicidade em rede (empresário distribui códigos aos
+    clientes > clientes vêm ao site resgatar > veem outros produtos) nunca
+    fechava o ciclo.
+
+Este módulo resolve as três coisas:
+
+  1. Códigos no BANCO (tabela bonus_codes), não em arquivo.
+  2. Geração automática no webhook de pagamento confirmado.
+  3. Entrega por e-mail ao comprador, e resgate pelo cliente final.
+
+Formato do código: A1-XXXX-XXXC
+  X = alfabeto base-32 sem vogais e sem 0/O/1/I (evita erro de digitação)
+  C = dígito verificador (detecta código digitado errado antes de consultar)
+
+O resgate é o ponto comercial: quando o cliente final valida o código, ele
+recebe liberação para gerar o produto sem pagar, e o site mostra os demais
+produtos — que é a parte que vira publicidade.
+"""
+from __future__ import annotations
+
+import logging
+import secrets
+from datetime import datetime
+
+from sqlalchemy import (Boolean, Column, DateTime, Integer, String, Text,
+                        create_engine, func)
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+logger = logging.getLogger(__name__)
+
+Base = declarative_base()
+
+# alfabeto sem vogais e sem 0/O/1/I: o código é lido por telefone e digitado
+COD_ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+class BonusCode(Base):
+    """Um código de bônus. Uma linha por código, nunca um arquivo."""
+    __tablename__ = "bonus_codes"
+
+    codigo = Column(String(16), primary_key=True)
+    produto = Column(String(48), nullable=False)
+    # pedido que originou o código (id da sessão Stripe) — permite reenvio
+    pedido = Column(String(120), nullable=True, index=True)
+    lote = Column(String(32), nullable=True, index=True)
+    email_comprador = Column(String(160), nullable=True)
+    empresa = Column(String(160), nullable=True)
+
+    usado = Column(Boolean, default=False, nullable=False)
+    usado_em = Column(DateTime, nullable=True)
+    usado_por = Column(String(160), nullable=True)   # e-mail de quem resgatou
+
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    emitido_em = Column(DateTime, nullable=True)     # quando foi por e-mail
+    tentativas_envio = Column(Integer, default=0)
+
+
+_engine = None
+_Session = None
+
+
+def configurar(db_url: str) -> None:
+    """Liga o módulo ao mesmo banco do app. Chame 1x na inicialização."""
+    global _engine, _Session
+    if _engine is not None:
+        return
+    kwargs = {}
+    if db_url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+    _engine = create_engine(db_url, **kwargs)
+    _Session = sessionmaker(bind=_engine)
+    try:
+        Base.metadata.create_all(bind=_engine)
+        logger.info("bonus: tabela bonus_codes pronta")
+    except Exception as e:                        # noqa: BLE001
+        logger.error("bonus: nao consegui criar a tabela: %s", e)
+
+
+def _sessao():
+    if _Session is None:
+        raise RuntimeError("bonus.configurar() nao foi chamado")
+    return _Session()
+
+
+# ---------------------------------------------------------------- geração
+
+def _checksum(base: str) -> str:
+    soma = sum(COD_ALFABETO.index(ch) for ch in base)
+    return COD_ALFABETO[soma % len(COD_ALFABETO)]
+
+
+def gerar_codigo() -> str:
+    base = "".join(secrets.choice(COD_ALFABETO) for _ in range(7))
+    return f"A1-{base[:4]}-{base[4:]}{_checksum(base)}"
+
+
+def codigo_valido(codigo: str) -> bool:
+    """Valida o formato e o dígito ANTES de consultar o banco."""
+    c = "".join(ch for ch in (codigo or "").upper() if ch.isalnum())
+    if len(c) != 10 or not c.startswith("A1"):
+        return False
+    corpo = c[2:9]
+    if any(ch not in COD_ALFABETO for ch in corpo):
+        return False
+    return _checksum(corpo) == c[9]
+
+
+def emitir(itens, pedido="", email_comprador="", empresa="", db=None) -> list[dict]:
+    """Cria os códigos de um pedido pago.
+
+    itens: [{"id": "nome_pet", "qtd": 10}, ...]  (qtd = quantos códigos)
+    Devolve [{"codigo":..., "produto":...}, ...]
+
+    Idempotente por `pedido`: chamar duas vezes com o mesmo pedido devolve os
+    códigos já existentes em vez de criar duplicados. Isso protege contra o
+    Stripe reenviar o webhook (ele reenvia, é comportamento normal).
+    """
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        if pedido:
+            ja = (db.query(BonusCode)
+                    .filter(BonusCode.pedido == pedido)
+                    .all())
+            if ja:
+                logger.info("bonus: pedido %s ja tinha %d codigo(s)", pedido, len(ja))
+                return [{"codigo": c.codigo, "produto": c.produto} for c in ja]
+
+        criados = []
+        for item in itens or []:
+            pid = (item.get("id") or "").strip()
+            qtd = int(item.get("qtd") or 0)
+            if not pid or qtd <= 0:
+                continue
+            for _ in range(qtd):
+                # colisao é praticamente impossível (32^7), mas se acontecer
+                # o laço tenta outro em vez de estourar a chave primária
+                for _tentativa in range(8):
+                    cod = gerar_codigo()
+                    if not db.get(BonusCode, cod):
+                        break
+                db.add(BonusCode(codigo=cod, produto=pid, pedido=pedido or None,
+                                 email_comprador=email_comprador or None,
+                                 empresa=empresa or None))
+                criados.append({"codigo": cod, "produto": pid})
+        db.commit()
+        logger.info("bonus: %d codigo(s) emitido(s) para pedido %s", len(criados), pedido or "?")
+        return criados
+    finally:
+        if proprio:
+            db.close()
+
+
+# ---------------------------------------------------------------- resgate
+
+def consultar(codigo: str, db=None) -> dict | None:
+    """Devolve o código sem marcar uso. None se não existe."""
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        c = db.get(BonusCode, (codigo or "").strip().upper())
+        if not c:
+            return None
+        return {"codigo": c.codigo, "produto": c.produto, "usado": bool(c.usado),
+                "usado_em": c.usado_em.isoformat() if c.usado_em else None}
+    finally:
+        if proprio:
+            db.close()
+
+
+def resgatar(codigo: str, email: str = "", db=None) -> dict:
+    """Resgata o código para o cliente final.
+
+    Devolve {"ok": bool, "motivo": str, "produto": str, "liberacao": str}
+    `liberacao` diz ao front o que fazer: gerar o produto sem pagar.
+    """
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        cod = (codigo or "").strip().upper()
+        if not codigo_valido(cod):
+            return {"ok": False, "motivo": "formato"}
+        c = db.get(BonusCode, cod)
+        if not c:
+            return {"ok": False, "motivo": "nao_encontrado"}
+        # `com` evita corrida: dois cliques simultâneos não resgatam duas vezes
+        atualizadas = (db.query(BonusCode)
+                         .filter(BonusCode.codigo == cod, BonusCode.usado.is_(False))
+                         .update({"usado": True, "usado_em": datetime.utcnow(),
+                                  "usado_por": email or None},
+                                 synchronize_session=False))
+        db.commit()
+        if not atualizadas:
+            return {"ok": False, "motivo": "ja_usado"}
+        return {"ok": True, "motivo": "ok", "produto": c.produto, "liberacao": "gerar"}
+    finally:
+        if proprio:
+            db.close()
+
+
+# ---------------------------------------------------------------- reenvio
+
+def listar_por_pedido(pedido: str, db=None) -> list[dict]:
+    """Para o comprador que perdeu o e-mail: lista os códigos do pedido."""
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        rows = db.query(BonusCode).filter(BonusCode.pedido == pedido).all()
+        return [{"codigo": r.codigo, "produto": r.produto, "usado": bool(r.usado)}
+                for r in rows]
+    finally:
+        if proprio:
+            db.close()
+
+
+def marcar_emitido(codigos: list[str], db=None) -> None:
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        db.query(BonusCode).filter(BonusCode.codigo.in_(codigos)).update(
+            {"emitido_em": datetime.utcnow()}, synchronize_session=False)
+        db.commit()
+    finally:
+        if proprio:
+            db.close()
+
+
+def contar(db=None) -> dict:
+    """Números para o painel: total, usados, pendentes."""
+    proprio = db is None
+    db = db or _sessao()
+    try:
+        total = db.query(func.count(BonusCode.codigo)).scalar() or 0
+        usados = (db.query(func.count(BonusCode.codigo))
+                    .filter(BonusCode.usado.is_(True)).scalar() or 0)
+        return {"total": total, "usados": usados, "pendentes": total - usados}
+    finally:
+        if proprio:
+            db.close()
