@@ -14,6 +14,17 @@ try:
 except Exception:
     from semantica import obter_texto_energia
 
+# Bloco do Pet por energia, nos 14 idiomas (D-11: biologico e tecnico).
+# Fica aqui porque o Pet tem texto proprio — nao herda o generico, que fala
+# de desejo e paixao e nao descreve comportamento animal.
+try:
+    from referencia.pet_trad import PET_TRAD as _PET_TRAD, texto as _pet_texto
+except Exception:
+    try:
+        from pet_trad import PET_TRAD as _PET_TRAD, texto as _pet_texto
+    except Exception:
+        _PET_TRAD, _pet_texto = {}, None
+
 try:
     from nome_energia import energia_nome_dual
 except Exception:
@@ -212,7 +223,14 @@ def curto(numero, lang="pt", produto=""):
     idioma = _idioma(lang)
     tabela = CURTO.get(idioma) or CURTO[PADRAO]
 
-    # 1. texto proprio do produto
+    # 1. Pet: bloco proprio nos 14 idiomas. Vem ANTES do generico porque o
+    #    texto generico fala de desejo e paixao, inadequado para animal (D-11).
+    if produto == "nome_pet" and _pet_texto:
+        achado_pet = _pet_texto(idioma, n, "curto")
+        if achado_pet:
+            return achado_pet
+
+    # 2. texto proprio do produto
     if produto:
         propio = PRODUTO_CURTO.get(produto) or {}
         achado = (propio.get(idioma) or propio.get(PADRAO) or {}).get(n)
@@ -230,7 +248,7 @@ def curto(numero, lang="pt", produto=""):
         return tabela.get(base, "")
     return ""
 
-def longo(numero, lang="pt"):
+def longo(numero, lang="pt", produto=""):
     """Paragrafo da energia. Usada SO quando o nome atinge o alvo.
 
     Mestres: obter_texto_energia recebe o proprio 11/22/33 e devolve vazio
@@ -241,7 +259,13 @@ def longo(numero, lang="pt"):
     n = _numero(numero)
     if not n:
         return ""
-    texto = obter_texto_energia(n, _idioma(lang)) or ""
+    idioma = _idioma(lang)
+    # Pet: paragrafo proprio, coerente com comportamento animal
+    if produto == "nome_pet" and _pet_texto:
+        t_pet = _pet_texto(idioma, n, "longo")
+        if t_pet:
+            return t_pet
+    texto = obter_texto_energia(n, idioma) or ""
     if texto:
         return texto
     base = MESTRE_BASE.get(n)

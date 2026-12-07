@@ -565,7 +565,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     for _x in (ia.get("entradas") or []):
         _nome = str(_x.get("nome", "")).strip()
         if _x.get("bate"):
-            _t = _longo(_x.get("energia"), lang)
+            _t = _longo(_x.get("energia"), lang, produto)
             if not _t:
                 continue
             e.append(Spacer(1, 8))
@@ -581,7 +581,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             "<b>%s — %s</b> — %s" % (_nome, _energia_lbl(_x), _t),
             est(8, False, GRAY, TA_LEFT, 3)))
     if ia.get("sugestao"):
-        _t = _longo(alvo, lang)
+        _t = _longo(alvo, lang, produto)
         if _t:
             e.append(Spacer(1, 8))
             e.append(Paragraph(

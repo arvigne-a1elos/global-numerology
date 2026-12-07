@@ -898,6 +898,70 @@ def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     e.append(tbl)
+
+    # ---- TEXTO DAS ENERGIAS: curto para cada opcao, longo para a atingida ----
+    # Antes o PDF da ONG tinha so a tabela: o cliente pagava e recebia numeros
+    # sem nenhuma explicacao. Agora cada nome e cada sigla recebem uma linha
+    # curta, e o nome que ATINGE a energia alvo recebe o paragrafo completo.
+    try:
+        from referencia.textos_energia import (curto as _curto_ong,
+                                               longo as _longo_ong)
+        alvo_n = dados.get("energia_alvo", 6)
+        alvo_i = dados.get("energia_ideal", 6)
+
+        blocos = []
+        for it in (dados.get("nomes") or []):
+            nome = (it.get("nome") or "").strip()
+            en = it.get("energia_nome")
+            sg = (it.get("sigla") or "").strip()
+            en_sg = it.get("energia_sigla")
+            if nome:
+                if str(en) == str(alvo_n):
+                    t = _longo_ong(en, lang, "nome_ong")
+                    if t:
+                        blocos.append("<b>%s — %s</b><br/>%s" % (nome, en, t))
+                    else:
+                        c = _curto_ong(en, lang, "nome_ong")
+                        blocos.append("<b>%s — %s</b> — %s" % (nome, en, c))
+                else:
+                    c = _curto_ong(en, lang, "nome_ong")
+                    if c:
+                        blocos.append("<b>%s — %s</b> — %s" % (nome, en, c))
+            if sg:
+                c2 = _curto_ong(en_sg, lang, "nome_ong")
+                if c2:
+                    blocos.append("<b>Sigla %s — %s</b> — %s" % (sg, en_sg, c2))
+        for i, it in enumerate(dados.get("sugestoes") or [], 1):
+            nome = (it.get("nome") or "").strip()
+            en = it.get("energia_nome")
+            sg = (it.get("sigla") or "").strip()
+            if nome:
+                if str(en) == str(alvo_i):
+                    t = _longo_ong(en, lang, "nome_ong")
+                    if t:
+                        blocos.append("<b>Sugestão %d: %s — %s</b><br/>%s"
+                                      % (i, nome, en, t))
+                    else:
+                        c = _curto_ong(en, lang, "nome_ong")
+                        blocos.append("<b>Sugestão %d: %s — %s</b> — %s"
+                                      % (i, nome, en, c))
+                else:
+                    c = _curto_ong(en, lang, "nome_ong")
+                    if c:
+                        blocos.append("<b>Sugestão %d: %s — %s</b> — %s"
+                                      % (i, nome, en, c))
+            if sg:
+                c2 = _curto_ong(en_sg, lang, "nome_ong")
+                if c2:
+                    blocos.append("<b>Sigla %s — %s</b> — %s" % (sg, en_sg, c2))
+
+        if blocos:
+            e.append(Spacer(1, 10))
+            for b in blocos:
+                e.append(Paragraph(b, estilo(9, False, DARK, TA_LEFT, 0, 4)))
+    except Exception as _e_ong:
+        logger.error("ONG: texto das energias falhou: %s", _e_ong)
+
     if dados.get("recomendacao"):
         e.append(Spacer(1, 10))
         e.append(Paragraph("<b>Recomendação:</b> " + dados["recomendacao"],

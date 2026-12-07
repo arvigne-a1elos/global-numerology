@@ -120,13 +120,32 @@ MESTRE = {
  },
 }
 
-def descrever(energia, lang="pt"):
+# Bloco do Pet: texto proprio por energia nos 14 idiomas. Sem isto, o PDF do
+# Pet imprime o texto generico ("sentimento emocional, amor sexual, paixao,
+# desejo...") — inadequado para comportamento animal (D-11).
+try:
+    from referencia.pet_trad import texto as _pet_texto
+except Exception:
+    try:
+        from pet_trad import texto as _pet_texto
+    except Exception:
+        _pet_texto = None
+
+
+def descrever(energia, lang="pt", produto=""):
     """Explicacao de uma energia. Regra da Dualidade (REGRA-DUALIDADE.md):
-    11 -> explica 11 e 2; 22 -> 22 e 4; 33 -> 33 e 6; demais -> um numero so."""
+    11 -> explica 11 e 2; 22 -> 22 e 4; 33 -> 33 e 6; demais -> um numero so.
+
+    Com produto="nome_pet", usa o bloco do Pet (14 idiomas).
+    """
     try:
         n = int(energia)
     except Exception:
         return ""
+    if produto == "nome_pet" and _pet_texto:
+        t = _pet_texto(lang, n, "longo")
+        if t:
+            return t
     d = DESC.get(lang) or DESC["pt"]
     if n in d:
         return d[n]
