@@ -428,6 +428,8 @@ def graf_barras_v_agrupadas(lang, categorias, serie1, serie2, largura, alto,
     ch.valueAxis.gridStrokeWidth = 0.4
     ch.valueAxis.visibleGrid = True
     ch.valueAxis.valueMin = 0
+    # valores do eixo em forma curta (2M, 10M) em vez de 5000000
+    ch.valueAxis.labelTextFormat = lambda v: _fmt(v)
     ch.bars[0].fillColor = NAVY2
     ch.bars[1].fillColor = GOLD
     ch.bars[0].strokeColor = None
@@ -818,8 +820,11 @@ def _tabela_estilo(lang, dados, larguras=None, tam=7.6, alinha_num=True):
     for i, row in enumerate(dados):
         cels = []
         for j, v in enumerate(row):
+            # DEFEITO CORRIGIDO: o cabecalho ficava a esquerda e os numeros
+            # a direita, entao a coluna parecia vazia (o leitor via o titulo
+            # longe do valor). Cabecalho e dado agora usam o MESMO alinhamento.
             al = None
-            if i > 0 and alinha_num and j > 0:
+            if alinha_num and j > 0:
                 al = TA_RIGHT if not rtl else TA_LEFT
             cels.append(P(lang, esc(v), tam, BRANCO if i == 0 else TINTA,
                           i == 0, al, tam * 1.35))
