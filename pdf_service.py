@@ -572,7 +572,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 est(10, True, GOLD, TA_LEFT, 2)))
             e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
             continue
-        _t = _curto(_x.get("energia"), lang)
+        _t = _curto(_x.get("energia"), lang, produto)
         if not _t:
             continue
         e.append(Paragraph(
