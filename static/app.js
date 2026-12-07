@@ -688,7 +688,24 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? '🎁 Código ativado!' : 'Código inválido ou já usado.';
+    if (!res || !res.ok) {
+      if (st) st.textContent = (res && res.msg) ? res.msg : 'Código inválido ou já usado.';
+      return;
+    }
+    /* Ciclo fechado: o código libera o PRODUTO. Antes a tela só dizia
+       "ativado" e não levava a lugar nenhum. */
+    if (st) st.textContent = '🎁 ' + (res.nome_produto || res.produto || '') + ' liberado!';
+    var prod = res.produto;
+    window._bonusLiberado = prod;                   /* sem cobrança no envio */
+    setTimeout(function(){
+      if (window.PRODUTO_UI && window.PRODUTO_UI[prod] && typeof window.abrirColeta === 'function') {
+        window.abrirColeta(prod, { origem: 'bonus' });
+      } else if (res.target) {
+        var el = document.getElementById(res.target);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof toggleForm === 'function' && res.target.indexOf('form-') === 0) toggleForm(res.target);
+      }
+    }, 700);
   }).catch(function(){ if (st) st.textContent = 'Erro ao validar o código.'; });
 };
 

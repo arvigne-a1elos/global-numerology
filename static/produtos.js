@@ -1155,6 +1155,12 @@ window.enviarColeta = window.enviarColeta || function (produto) {
   if (c.sexo) qs += '&sexo=' + encodeURIComponent(c.sexo);
 
   fecharColeta();
+  /* Bônus resgatado: gera o produto sem passar pelo pagamento. */
+  if (window._bonusLiberado === produto) {
+    qs += '&bonus=' + encodeURIComponent(window._bonusCodigo || '');
+    window.location.href = '/bonus/gerar?' + qs;
+    return;
+  }
   window.location.href = '/criar-checkout?' + qs;
 };
 
