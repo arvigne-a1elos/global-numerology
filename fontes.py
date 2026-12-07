@@ -43,6 +43,16 @@ def _registrar_ttf(nome_fonte, nome_registro):
         try:
             if os.path.exists(p):
                 pdfmetrics.registerFont(TTFont(nome_registro, p, subfontIndex=0))
+                # ReportLab exige a FAMILIA registrada (nao so a fonte) para que
+                # Paragraph aceite o fontName. Sem esta linha, todo Paragraph em
+                # arabe/hebraico estoura "Can't map determine family/bold/italic"
+                # e o PDF sai vazio.
+                try:
+                    pdfmetrics.registerFontFamily(
+                        nome_registro, normal=nome_registro, bold=nome_registro,
+                        italic=nome_registro, boldItalic=nome_registro)
+                except Exception:
+                    pass
                 return True
         except Exception:
             continue

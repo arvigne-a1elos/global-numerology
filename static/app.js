@@ -668,16 +668,22 @@ function toggleForm(formId) {
 // ===== ENVIAR MENSAGEM / ATIVAR BÔNUS =====
 window.enviarMensagem = window.enviarMensagem || function(){
   var nome = (document.getElementById('msgNome') ? document.getElementById('msgNome').value : '').trim();
+  var email = (document.getElementById('msgEmail') ? document.getElementById('msgEmail').value : '').trim();
   var texto = (document.getElementById('msgTexto') ? document.getElementById('msgTexto').value : '').trim();
   var st = document.getElementById('msgStatus');
-  if (!nome || !texto) { if (st) st.textContent = t_preencha(); return; }
-  fetch('/sugestao', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nome: nome, email: '', mensagem: texto })
-  }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
-  }).catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
+  if (!nome || !texto || !email || email.indexOf('@') < 0) { if (st) st.textContent = t_preencha(); return; }
+  /* A rota /sugestao usa FastAPI Form(...), nao JSON: mandar JSON dava 422
+     sempre e a mensagem nunca chegava. Precisa ser FormData. */
+  var fd = new FormData();
+  fd.append('nome', nome);
+  fd.append('email', email);
+  fd.append('mensagem', texto);
+  fetch('/sugestao', { method: 'POST', body: fd })
+    .then(function(r){ return r.json().catch(function(){ return {ok: r.ok}; }); })
+    .then(function(res){
+      if (st) st.textContent = (res && (res.ok || res.sucesso)) ? 'Enviado com sucesso!' : 'Erro ao enviar.';
+    })
+    .catch(function(){ if (st) st.textContent = 'Erro ao enviar.'; });
 };
 window.ativarBonusInserido = window.ativarBonusInserido || function(){
   var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim();
