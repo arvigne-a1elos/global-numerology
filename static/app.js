@@ -694,13 +694,20 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ codigo: cod })
   }).then(function(r){ return r.json(); }).then(function(res){
+    var tt = (translations[getLang()] || translations.pt || {});
     if (!res || !res.ok) {
-      if (st) st.textContent = (res && res.msg) ? res.msg : 'Código inválido ou já usado.';
+      /* mensagens do servidor vem em portugues; usa a traducao do idioma */
+      var mapa = { formato: tt.bi_invalido, nao_encontrado: tt.bi_nao_encontrado,
+                   ja_usado: tt.bi_ja_usado };
+      if (st) st.textContent = mapa[res && res.motivo] || tt.bi_invalido
+                               || (res && res.msg) || 'Código inválido ou já usado.';
       return;
     }
     /* Ciclo fechado: o código libera o PRODUTO. Antes a tela só dizia
        "ativado" e não levava a lugar nenhum. */
-    if (st) st.textContent = '🎁 ' + (res.nome_produto || res.produto || '') + ' liberado!';
+    var tt2 = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = '🎁 ' + (tt2.bi_ativado || 'Código ativado') + ' — '
+                             + (res.nome_produto || res.produto || '');
     var prod = res.produto;
     window._bonusLiberado = prod;                   /* sem cobrança no envio */
     setTimeout(function(){
