@@ -991,7 +991,9 @@ window.enviarPedidoNegociacao = window.enviarPedidoNegociacao || function(){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ nome: nome, empresa: empresa, email: email, quantidade: qtd, mensagem: msg })
   }).then(function(r){ return r.json(); }).then(function(res){
-    if (st) st.textContent = (res && res.ok) ? '✅ Pedido enviado! Entraremos em contato.' : 'Erro ao enviar. Tente novamente.';
+    var tn = (translations[getLang()] || translations.pt || {});
+    if (st) st.textContent = (res && res.ok) ? (tn.neg_enviado || '✅ Pedido enviado! Entraremos em contato.')
+                                             : (tn.msg_erro || 'Erro ao enviar. Tente novamente.');
   }).catch(function(){
     var tc3 = (translations[getLang()] || translations.pt || {});
     if (st) st.textContent = tc3.msg_erro || 'Erro ao enviar. Tente novamente.';

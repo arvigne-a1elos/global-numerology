@@ -704,18 +704,18 @@
                 </ul>
                 <button class="btn btn-full" onclick="document.getElementById('corporativo').scrollIntoView({behavior:'smooth'})" data-i18n="know_more">Saiba Mais</button>
                 <!-- ===== NEGOCIAÇÃO SOB CONSULTA (pedidos acima de 2.000 unidades) ===== -->
-                <div id="bcAvisoConsulta" style="display:none;margin-top:12px;padding:10px 14px;border:1px solid #C9A94E;border-radius:10px;background:#1a1a1a;color:#f5f5f5;font-size:.9rem;">
-                  ⚡ Este pedido ultrapassa o desconto automático (10% a 50%). Preencha o formulário abaixo e receba uma proposta personalizada.
+                <div id="bcAvisoConsulta" style="display:none;margin-top:12px;padding:10px 14px;border:1px solid #C9A94E;border-radius:10px;background:#1a1a1a;color:#f5f5f5;font-size:.9rem;" data-i18n="bc_aviso_consulta">
+                  ⚡ Pedido acima de 2.000 unidades: preencha abaixo e receba uma proposta.
                 </div>
                 <div id="formNegociacao" style="display:none;margin-top:16px;padding:18px;border:1px solid #C9A94E;border-radius:12px;background:#111;">
-                    <h4 style="color:#C9A94E;margin:0 0 6px;">Desconto sob consulta</h4>
-                    <p style="color:#ccc;font-size:.85rem;margin:0 0 12px;">Grandes volumes merecem atenção especial. Fale conosco.</p>
-                    <input id="negNome" type="text" placeholder="Seu nome" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
-                    <input id="negEmpresa" type="text" placeholder="Empresa" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
-                    <input id="negEmail" type="email" placeholder="Seu e-mail" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
-                    <input id="negQtd" type="number" min="2001" placeholder="Quantidade estimada" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
-                    <textarea id="negMsg" rows="3" placeholder="Mensagem (opcional)" style="width:100%;margin-bottom:12px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;"></textarea>
-                    <button class="btn btn-full" onclick="enviarPedidoNegociacao()">Solicitar proposta</button>
+                    <h4 style="color:#C9A94E;margin:0 0 6px;" data-i18n="neg_titulo">Desconto sob consulta</h4>
+                    <p style="color:#ccc;font-size:.85rem;margin:0 0 12px;" data-i18n="neg_sub">Grandes volumes merecem atenção especial. Fale conosco.</p>
+                    <input id="negNome" type="text" placeholder="Seu nome" data-i18n-ph="neg_nome" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
+                    <input id="negEmpresa" type="text" placeholder="Empresa" data-i18n-ph="neg_empresa" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
+                    <input id="negEmail" type="email" placeholder="Seu e-mail" data-i18n-ph="neg_email" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
+                    <input id="negQtd" type="number" min="2001" placeholder="Quantidade estimada" data-i18n-ph="neg_qtd" style="width:100%;margin-bottom:8px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;">
+                    <textarea id="negMsg" rows="3" placeholder="Mensagem (opcional)" data-i18n-ph="neg_msg" style="width:100%;margin-bottom:12px;padding:8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;"></textarea>
+                    <button class="btn btn-full" onclick="enviarPedidoNegociacao()" data-i18n="neg_solicitar">Solicitar proposta</button>
                  <p id="negStatus" style="color:#C9A94E;font-size:.85rem;margin:8px 0 0;"></p>
                </div>
             </div>            

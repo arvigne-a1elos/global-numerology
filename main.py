@@ -2255,13 +2255,35 @@ async def painel_bonus(token: str = ""):
 
 
 @app.post("/api/negociacao")
-async def negociar_bonus(req: NegociacaoReq):
+async def negociar_bonus(req: NegociacaoReq, background: BackgroundTasks):
+    """Pedido de proposta para grandes volumes (acima de 2.000 unidades).
+
+    Esse era o unico caminho do empresario que nao deixava rastro nenhum:
+    dependia so do e-mail, e se o SMTP falhasse o pedido sumia. Agora grava
+    no banco primeiro (a mesma tabela de sugestoes, marcada pela origem) e
+    responde ok mesmo se o e-mail atrasar.
+    """
     corpo = (f"PEDIDO SOB CONSULTA — BÔNUS COLETIVO (desconto progressivo)\n\n"
              f"Nome: {req.nome}\nEmpresa: {req.empresa}\nE-mail: {req.email}\n"
              f"Quantidade estimada: {req.quantidade}\n\n"
              f"Mensagem: {req.mensagem or '-'}")
-    ok = _enviar_email_simples(ADMIN_EMAIL, "Novo pedido sob consulta - Bônus Coletivo A1ELOS", corpo)
-    return {"ok": ok}
+    logger.info("Negociacao coletivo: %s / %s / %s un.", req.nome, req.empresa, req.quantidade)
+    try:
+        _db = SessionLocal()
+        try:
+            _db.add(Sugestao(nome=("NEGOCIAÇÃO — " + (req.empresa or req.nome or ""))[:200],
+                             email=(req.email or "")[:200],
+                             mensagem=("[coletivo] %s unidades — %s | %s"
+                                       % (req.quantidade, req.empresa or "-",
+                                          req.mensagem or "-"))))
+            _db.commit()
+        finally:
+            _db.close()
+    except Exception as _e_neg:
+        logger.error("Negociacao nao gravada: %s", _e_neg)
+    background.add_task(_enviar_email_simples, ADMIN_EMAIL,
+                        "Novo pedido sob consulta - Bônus Coletivo A1ELOS", corpo)
+    return {"ok": True}
 
 # ===== SISTEMA DE PUBLICIDADE GEOLOCALIZADA (resgatado do main anterior) =====
 ARQ_BANNERS = "static/banners.json"
