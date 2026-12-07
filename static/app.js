@@ -314,6 +314,27 @@ function comprar(produto) {
   var lang = getLang();
   var t = translations[lang] || translations.pt;
 
+  /* Se a calculadora JA tem nome e nascimento, nao pede de novo: vai direto
+     ao pagamento. O Antonio pediu: "nao e preciso um novo espaco, so aceitar
+     o que esta na calculadora e confirmar para o pagamento". Antes o modal
+     abria mesmo com tudo preenchido, e o campo ainda vinha travado. */
+  var _ui = (window.PRODUTO_UI || {})[produto];
+  var _precisaNasc = _ui && _ui.nasc;
+  if (_precisaNasc) {
+    var _n = (document.getElementById("calcNome") ? document.getElementById("calcNome").value : "").trim();
+    var _d = converterData((document.getElementById("calcNasc") ? document.getElementById("calcNasc").value : "").trim());
+    if (_n && _d) {
+      var _q = 'lang=' + encodeURIComponent(lang) + '&produto=' + encodeURIComponent(produto)
+             + '&nome=' + encodeURIComponent(_n) + '&nascimento=' + encodeURIComponent(_d);
+      if (window._energiaPresel) {
+        _q += '&energia=' + encodeURIComponent(window._energiaPresel);
+        window._energiaPresel = null;
+      }
+      window.location.href = '/criar-checkout?' + _q;
+      return;
+    }
+  }
+
   /* PORTA ÚNICA: produto configurado usa o renderizador */
   if (window.PRODUTO_UI && window.PRODUTO_UI[produto] && typeof window.abrirColeta === 'function') {
     window.abrirColeta(produto, { origem: 'ia', energia: window._energiaPresel || null });

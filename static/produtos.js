@@ -981,7 +981,12 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
                     tr:'Doğum tarihi', vi:'Ngày sinh', he:'תאריך לידה', ar:'تاريخ الميلاد' };
     H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">'
          + (rotNasc[lang] || rotNasc.pt) + ':</p>');
-    H.push('<input id="coletaNasc" class="modal-input" type="date" '
+    /* type="text" com mascara, igual a calculadora principal. O type="date"
+       nativo aceita SO o formato ISO: quem digitava 15/03/1985 via o campo
+       apagar tudo e concluia que "nao se consegue escrever nada". */
+    H.push('<input id="coletaNasc" class="modal-input" type="text" '
+         + 'inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" '
+         + 'autocomplete="bday" '
          + 'style="width:100%;padding:10px;background:#111;color:#fff;'
          + 'border:1px solid #333;border-radius:6px">');
   }
@@ -1162,7 +1167,11 @@ window.enviarColeta = window.enviarColeta || function (produto) {
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
   var _nascV = document.getElementById('coletaNasc');
   if (_nascV && String(_nascV.value || '').trim()) {
-    qs += '&nascimento=' + encodeURIComponent(String(_nascV.value).trim());
+    /* o campo agora recebe dd/mm/aaaa (mascara); o servidor le ISO.
+       converterData ja faz essa troca e devolve "" se o formato estiver errado. */
+    var _nascTxt = String(_nascV.value).trim();
+    var _nascConv = (typeof converterData === 'function') ? converterData(_nascTxt) : _nascTxt;
+    qs += '&nascimento=' + encodeURIComponent(_nascConv || _nascTxt);
   }
 
   /* energia — o estado (_coleta) manda; o DOM é só reserva */
@@ -2276,7 +2285,17 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
     if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
     qs += '&nome=' + encodeURIComponent(nomes[0]);
     var _nascD = val(document.getElementById('coletaNasc'));
-    if (_nascD) qs += '&nascimento=' + encodeURIComponent(_nascD);
+    if (_nascD) {
+      /* o campo recebe dd/mm/aaaa; o servidor le ISO. Sem esta conversao o
+         checkout recebia '15/03/1985' e recusava a data. */
+      var _nascISO = (typeof converterData === 'function') ? converterData(_nascD) : _nascD;
+      if (!_nascISO) {
+        var t3 = (window.translations && translations[lang]) || {};
+        alert(t3.data_invalida || 'Data de nascimento inválida. Use DD/MM/AAAA.');
+        return;
+      }
+      qs += '&nascimento=' + encodeURIComponent(_nascISO);
+    }
     if (energia) qs += '&energia=' + encodeURIComponent(energia);
     if (tipo)    qs += '&tipo='    + encodeURIComponent(tipo);
     if (sexo)    qs += '&sexo='    + encodeURIComponent(sexo);
