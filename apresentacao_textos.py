@@ -163,6 +163,179 @@ def _montar(lang):
 CONTEUDO = {L: _montar(L) for L in IDIOMAS}
 
 
+# ===== 2b. MOEDA: projecao e investimento passam a ser CALCULADOS =====
+# Os PDFs antigos usavam um cambio fixo inventado de 1,55 e um fator por
+# idioma aplicado sobre valores JA EM MILHOES:
+#   R$ 3,5 mi  ->  US$ 5,4 mi      (o real e US$ 614 mil)
+#   R$ 3,50M   ->  RUB 192,5 mi    (o real e RUB 49,1 mi)
+# Agora tudo sai do valor em BRL pela cotacao real de 07/12/2026.
+#
+# PRECOS DE PRODUTO (portfolio_tabela, destaque_selo) NAO SAO TOCADOS:
+# decisao do Antonio em 07/12 — as capas foram feitas a mao no Stripe, elevaram
+# 4 dias de trabalho e seguem o criterio de Preco Consciente (faixa propria por
+# mercado, nao cambio). Converter pela cotacao quebraria a coerencia com as 336
+# artes e obrigaria a refazer todas.
+def _aplicar_moeda():
+    try:
+        import apresentacao_moeda as M
+    except Exception as e:
+        logger.error("moeda indisponivel (%s): tabelas mantidas como estao", e)
+        return
+    LBL = {
+        "pt": ("Ano", "Rodada Seed", "Valuation Pré-Money", "Até 20%"),
+        "en": ("Year", "Seed Round", "Pre-Money Valuation", "Up to 20%"),
+        "es": ("Año", "Ronda Seed", "Valoración Pre-Money", "Hasta 20%"),
+        "it": ("Anno", "Round Seed", "Valutazione Pre-Money", "Fino al 20%"),
+        "fr": ("Année", "Tour Seed", "Valorisation Pre-Money", "Jusqu'à 20%"),
+        "de": ("Jahr", "Seed-Runde", "Pre-Money-Bewertung", "Bis zu 20%"),
+        "ja": ("年", "シードラウンド", "プレマネー評価額", "最大20%"),
+        "zh": ("第", "种子轮", "投资前估值", "最高20%"),
+        "ru": ("Год", "Seed-раунд", "Оценка до инвестиций", "до 20%"),
+        "he": ("שנה", "סבב Seed", "הערכה לפני השקעה", "עד 20%"),
+        "ar": ("السنة", "جولة التأسيس", "التقييم قبل الاستثمار", "حتى 20%"),
+        "id": ("Tahun", "Ronde Seed", "Valuasi Pra-Modal", "Hingga 20%"),
+        "tr": ("Yıl", "Seed Turu", "Yatırım Öncesi Değerleme", "%20'ye kadar"),
+        "vi": ("Năm", "Vòng Seed", "Định giá trước gọi vốn", "Tối đa 20%"),
+    }
+    for L in IDIOMAS:
+        d = CONTEUDO[L]
+        lbl = LBL.get(L, LBL["pt"])
+
+        # 1) projecao financeira
+        linhas = []
+        for i, (rot, c, o) in enumerate(M.projecao(L), 1):
+            if L == "zh":
+                rot = "第%d年" % i
+            linhas.append([rot, c, o])
+        d["projecoes_curto_tabela"] = linhas
+        d["projecoes_tabela"] = linhas
+        d["projecoes"] = linhas
+
+        # 2) investimento (Seed e valuation sao valores de negocio, nao vitrine)
+        antigo = d.get("invest_dados") or []
+        equity_rot = "Equity"
+        if len(antigo) >= 3:
+            try:
+                equity_rot = antigo[2][1]
+            except Exception:
+                pass
+        d["invest_dados"] = [(M.seed(L), lbl[1]),
+                             (M.valuation(L), lbl[2]),
+                             (lbl[3], equity_rot)]
+        d["invest_metricas"] = d["invest_dados"]
+
+        # 3) patrocinio de banners
+        tab = M.banners(L)
+        existente = d.get("banners_tabela") or []
+        cab = list(existente[0]) if (existente and len(existente[0]) == 4) else ["Seg", "Fixo", "Temp", "Perfil"]
+        perfil = [r[3] if len(r) > 3 else "" for r in existente[1:]]
+        novo = [cab]
+        for i, r in enumerate(tab):
+            novo.append([r[0], r[1], r[2], perfil[i] if i < len(perfil) else ""])
+        d["banners_tabela"] = novo
+
+
+# ===== 2c. MENCAO AOS 3% REMOVIDA, PATAMAR MANTIDO =====
+# Decisao do Antonio (07/12): a conversao de 3% nao existe nesses numeros
+# (R$ 318 mil sobre 160 milhoes de pessoas = R$ 0,002 por pessoa) e qualquer
+# investidor faz essa conta em segundos. Sai a mencao; FICA o patamar — o preco
+# consciente calibrado por poder de compra regional, que e o que sustenta a
+# tese de ganhar todos os mercados com o mesmo valor relativo sem ficar caro
+# em nenhum.
+_PROJ_TEXTO = {
+ "pt": "Base: o patamar de preço consciente, calibrado por poder de compra regional — o mesmo valor relativo em cada mercado, sem ficar caro em nenhum. Resgate de bônus entre 70% e 90%. Ancorada em mercados verificados: HR Tech, Employer Branding e Corporate Wellness.",
+ "en": "Base: the conscious pricing tier, calibrated by regional purchasing power — the same relative value in every market, without becoming expensive in any. Bonus redemption between 70% and 90%. Anchored in verified markets: HR Tech, Employer Branding and Corporate Wellness.",
+ "es": "Base: el nivel de precio consciente, calibrado por poder adquisitivo regional — el mismo valor relativo en cada mercado, sin volverse caro en ninguno. Canje de bonos entre el 70% y el 90%. Anclada en mercados verificados: HR Tech, Employer Branding y Bienestar Corporativo.",
+ "it": "Base: il livello di prezzo consapevole, calibrato sul potere d'acquisto regionale — lo stesso valore relativo in ogni mercato, senza diventare caro in nessuno. Riscatto bonus tra il 70% e il 90%. Ancorata a mercati verificati: HR Tech, Employer Branding e Benessere Aziendale.",
+ "fr": "Base : le palier de prix conscient, calibré selon le pouvoir d'achat régional — la même valeur relative dans chaque marché, sans devenir cher dans aucun. Rachat de bonus entre 70% et 90%. Ancrée sur des marchés vérifiés : HR Tech, Employer Branding et Bien-être en Entreprise.",
+ "de": "Basis: die bewusste Preisstufe, kalibriert am regionalen Kaufkraftniveau — derselbe relative Wert in jedem Markt, ohne in einem teuer zu werden. Bonus-Einlösung zwischen 70% und 90%. Verankert an verifizierten Märkten: HR Tech, Employer Branding und Betriebliches Wohlbefinden.",
+ "ja": "基盤：地域の購買力に合わせて調整した意識的価格帯。どの市場でも同じ相対的価値を持ち、どこでも高くならない。ボーナス利用70%〜90%。検証済み市場に基づく：HRテック、雇用ブランディング、企業ウェルネス。",
+ "zh": "基础：按区域购买力校准的自觉价格档位——每个市场获得同等相对价值，在任何国家都不会显得昂贵。奖励兑换率70%至90%。依据已验证市场：HR科技、雇主品牌、企业健康。",
+ "ru": "Основа: осознанный ценовой уровень, откалиброванный по региональной покупательной способности — одинаковая относительная ценность на каждом рынке, без дороговизны в любом из них. Погашение бонусов от 70% до 90%. Опора на проверенные рынки: HR Tech, Employer Branding и Corporate Wellness.",
+ "he": "בסיס: מדרגת מחיר מודעת, מכוילת לפי כוח קנייה אזורי — אותו ערך יחסי בכל שוק, בלי להתייקר באף אחד מהם. מימוש בונוסים בין 70% ל-90%. מעוגן בשווקים מאומתים: HR Tech, Employer Branding ו-Corporate Wellness.",
+ "ar": "الأساس: مستوى تسعير واعٍ، معايَر حسب القوة الشرائية الإقليمية — القيمة النسبية نفسها في كل سوق، دون أن يصبح مكلفاً في أي منها. استرداد المكافآت بين 70% و90%. مرتكز على أسواق موثقة: HR Tech وEmployer Branding وCorporate Wellness.",
+ "id": "Dasar: tingkat harga sadar, dikalibrasi menurut daya beli regional — nilai relatif yang sama di setiap pasar, tanpa menjadi mahal di salah satunya. Penukaran bonus antara 70% dan 90%. Berpijak pada pasar terverifikasi: HR Tech, Employer Branding, dan Corporate Wellness.",
+ "tr": "Temel: bölgesel satın alma gücüne göre kalibre edilmiş bilinçli fiyat kademesi — her pazarda aynı göreli değer, hiçbirinde pahalılaşmadan. Bonus kullanımı %70 ile %90 arası. Doğrulanmış pazarlara dayanır: HR Tech, Employer Branding ve Corporate Wellness.",
+ "vi": "Cơ sở: bậc giá có ý thức, hiệu chỉnh theo sức mua khu vực — cùng một giá trị tương đối ở mọi thị trường, không trở nên đắt ở bất kỳ đâu. Đổi thưởng từ 70% đến 90%. Neo trên các thị trường đã kiểm chứng: HR Tech, Employer Branding và Corporate Wellness.",
+}
+
+# ===== 2d. PIX: o numero certo, do Banco Central =====
+# O documento dizia "76,4% da populacao usa Pix". O BC informa 148 milhoes de
+# pessoas que enviaram ou receberam Pix em dez/2025 — cerca de 69% da populacao
+# residente e 86% da adulta. 76,4% nao corresponde a nenhum dos dois.
+_PIX_KPI = {
+ "pt": ("148 mi", "pessoas usaram Pix em dez/2025"),
+ "en": ("148M", "people used Pix in Dec 2025"),
+ "es": ("148 mi", "personas usaron Pix en dic/2025"),
+ "it": ("148 mln", "persone hanno usato Pix a dic/2025"),
+ "fr": ("148 M", "personnes ont utilisé Pix en déc/2025"),
+ "de": ("148 Mio.", "Menschen nutzten Pix im Dez. 2025"),
+ "ja": ("1.48億人", "2025年12月にPixを利用"),
+ "zh": ("1.48亿", "2025年12月使用Pix的人数"),
+ "ru": ("148 млн", "человек пользовались Pix в дек. 2025"),
+ "he": ("148 מיליון", "אנשים השתמשו ב-Pix בדצמ׳ 2025"),
+ "ar": ("148 مليون", "استخدموا Pix في ديسمبر 2025"),
+ "id": ("148 juta", "orang menggunakan Pix pada Des 2025"),
+ "tr": ("148 milyon", "kişi Aralık 2025'te Pix kullandı"),
+ "vi": ("148 triệu", "người dùng Pix tháng 12/2025"),
+}
+
+
+def _subst_seed(frase, novo):
+    """Troca o valor antigo da seed pela cotacao real, dentro da frase."""
+    import re as _re
+    padrao = r"(R\$|US\$|€|£|¥|₽|₪|﷼|₺|₫|Rp)\s*[\d.,]+\s*(milh\w*|mi|M|m|k|K|百万|万|млн|מיליון|مليون|juta|milyon|tỷ)?"
+    return _re.sub(padrao, novo, frase, count=1)
+
+
+def _aplicar_correcoes():
+    import apresentacao_moeda as M
+    for L in IDIOMAS:
+        d = CONTEUDO[L]
+        if L in _PROJ_TEXTO:
+            d["projecoes_curto_texto"] = _PROJ_TEXTO[L]
+            d["projecoes_texto"] = _PROJ_TEXTO[L]
+        if L in _PIX_KPI:
+            novo_num, novo_rot = _PIX_KPI[L]
+            kpis = list(d.get("pix_kpis") or [])
+            for i, (n, r) in enumerate(kpis):
+                if "76" in str(n):
+                    kpis[i] = (novo_num, novo_rot)
+                    break
+            if kpis:
+                d["pix_kpis"] = kpis
+                d["pix_metricas"] = kpis
+
+        # 3) o sumario tambem citava a seed com o valor antigo.
+        # Reconstroi em vez de substituir por regex: o regex deixava sufixo
+        # duplicado ("¥ 98.61百万億", "Rp 11,3 miliarliar") porque casava o
+        # valor e nao o sufixo que vinha depois.
+        cards = list(d.get("sumario_cards") or d.get("sum_itens") or [])
+        mudou = False
+        SIMBOLOS = ("R$", "US$", "€", "£", "¥", "₽", "₪", "﷼", "₺", "₫", "Rp", "TL")
+        for i, c in enumerate(cards):
+            if len(c) < 3:
+                continue
+            terceiro = str(c[2])
+            pos = -1
+            for simb in SIMBOLOS:
+                k = terceiro.find(simb)
+                if k >= 0 and (pos < 0 or k < pos):
+                    pos = k
+            if pos < 0:
+                continue          # card sem valor monetario: nao mexer
+            prefixo = terceiro[:pos].rstrip(" ·—-")
+            cards[i] = (c[0], c[1], "%s · %s" % (prefixo, M.seed(L)))
+            mudou = True
+        if mudou:
+            d["sumario_cards"] = cards
+            d["sum_itens"] = cards
+
+
+_aplicar_moeda()
+_aplicar_correcoes()
+
+
 def texto(lang, *chaves, padrao=""):
     """Le uma chave com alternativas. Ordem: idioma -> pt -> padrao."""
     for ch in chaves:
