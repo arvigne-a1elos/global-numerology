@@ -817,7 +817,11 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
         with smtplib.SMTP(os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT", 587))) as s:
             s.starttls()
-            s.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASS"))
+            # Aceita os dois nomes: o Render do projeto foi configurado com
+            # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login falhava
+            # em silencio e nenhum e-mail saia.
+            _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
+            s.login(os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME"), _senha)
             s.send_message(msg)
         return True
     except Exception as e:
@@ -1652,7 +1656,61 @@ def config():
 
 @app.get("/api/health")
 def health_api():
-    return {"status": "ok", "stripe": bool(STRIPE_KEY)}
+    """Estado do servico em linguagem util, SEM expor nenhum segredo.
+
+    Nasceu de um problema real: o Render estava configurado com
+    SMTP_PASSWORD e o codigo lia SMTP_PASS, e nada indicava a falha.
+    Aqui cada dependencia aparece como pronta/pendente e, quando pendente,
+    o que falta. Nenhum valor de chave sai nesta resposta.
+    """
+    def _tem(*nomes):
+        return any(os.getenv(n) for n in nomes)
+
+    db_url = os.getenv("DATABASE_URL", "") or ""
+    if db_url.startswith("postgres"):
+        banco = {"tipo": "postgres", "persistente": True}
+    elif db_url.startswith("sqlite"):
+        banco = {"tipo": "sqlite", "persistente": False,
+                 "alerta": "SQLite em disco efemero: as vendas e os codigos de "
+                           "bonus somem a cada deploy. Configure DATABASE_URL."}
+    else:
+        banco = {"tipo": "padrao-sqlite", "persistente": False,
+                 "alerta": "Sem DATABASE_URL: usando SQLite local, que o Render "
+                           "apaga no deploy. Configure DATABASE_URL com um Postgres."}
+
+    smtp = {
+        "host": _tem("SMTP_HOST"),
+        "porta": _tem("SMTP_PORT"),
+        "usuario": _tem("SMTP_USER", "SMTP_USERNAME"),
+        "senha": _tem("SMTP_PASS", "SMTP_PASSWORD"),
+    }
+    smtp["pronto"] = all(smtp.values())
+    if not smtp["pronto"]:
+        falta = [k for k in ("host", "porta", "usuario", "senha") if not smtp[k]]
+        smtp["falta"] = falta
+
+    # bonus.py chega no PR #7; se ainda nao estiver no repo, nao quebra aqui
+    bonus = {}
+    try:
+        bonus = _bonus.contar()
+    except NameError:
+        bonus = {"disponivel": False,
+                 "nota": "modulo bonus ainda nao esta neste deploy"}
+    except Exception as e:
+        bonus = {"erro": str(e)[:80]}
+
+    return {
+        "status": "ok",
+        "stripe": bool(STRIPE_KEY),
+        "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test") else
+                        "producao" if (STRIPE_KEY or "").startswith("sk_live") else
+                        "nao_configurado"),
+        "webhook_assinatura": bool(os.getenv("STRIPE_WEBHOOK_SECRET")),
+        "banco": banco,
+        "smtp": smtp,
+        "base_url": BASE_URL,
+        "bonus": bonus,
+    }
 
 # ===== WEBHOOK STRIPE =====
 @app.post("/stripe_webhook")
