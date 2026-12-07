@@ -1156,7 +1156,14 @@ from apresentacao_slides_v2 import gerar_apresentacao_slides
 @app.get("/api/apresentacao-slides")
 async def apresentacao_slides(lang: str = "pt"):
     try:
-        caminho = gerar_apresentacao_slides(lang)
+        # A rota chamava o gerador antigo direto (17 paginas de tabela e
+        # paragrafo, 8,8 MB, 17s). Agora passa por apresentacao_textos, que
+        # entrega a versao visual em paisagem e cai no antigo so se falhar.
+        try:
+            import apresentacao_textos as _ap
+            caminho = _ap.gerar_pdf_slides(lang)
+        except Exception:
+            caminho = gerar_apresentacao_slides(lang)
         return FileResponse(caminho, media_type="application/pdf",
                             filename="apresentacao_slides_%s.pdf" % lang)
     except Exception as e:
