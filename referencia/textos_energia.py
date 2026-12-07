@@ -24,7 +24,76 @@ PADRAO = "pt"
 # Texto por produto x energia (D-02/D-06). Vazio ate a redacao: a cascata
 # cai no generico, que e o comportamento atual. Formato:
 #   {"nome_pet": {"pt": {5: "Afeto e carencia", ...}, "en": {...}}}
-PRODUTO_CURTO = {}
+PRODUTO_CURTO = {
+    "nome_pet": {
+        "pt": {
+            1: "Iniciativa e curiosidade",
+            2: "Vínculo e sensibilidade",
+            3: "Vivacidade e presença",
+            4: "Rotina e território",
+            5: "Afeto e carência",
+            6: "Cuidado e convivência",
+            7: "Observação e reserva",
+            8: "Território e proteção",
+            9: "Serenidade e companhia",
+            11: "Companheirismo e parceria",
+            22: "Guarda e estrutura",
+            33: "Proteção do grupo",
+        },
+    },
+    "nome_dominio": {
+        "pt": {
+            1: "Autoridade e pioneirismo",
+            2: "Confiança e parceria",
+            3: "Visibilidade e criatividade",
+            4: "Solidez e organização",
+            5: "Movimento e alcance",
+            6: "Comunidade e cuidado",
+            7: "Especialização e pesquisa",
+            8: "Poder e autoridade",
+            9: "Alcance global e propósito",
+            11: "Projeção internacional",
+            22: "Estrutura de longo prazo",
+            33: "Comunidade e serviço",
+        },
+    },
+    "nome_projeto": {
+        "pt": {
+            1: "Início e pioneirismo",
+            2: "Aliança e parceria",
+            3: "Comunicação e visibilidade",
+            4: "Método e cronograma",
+            5: "Expansão e alcance",
+            6: "Equipe e responsabilidade",
+            7: "Pesquisa e profundidade",
+            8: "Resultado e autoridade",
+            9: "Conclusão e legado",
+            11: "Propósito e inspiração",
+            22: "Construção em escala",
+            33: "Impacto coletivo",
+        },
+    },
+    "nome_evento": {
+        "pt": {
+            1: "Abertura e convocação",
+            2: "Recepção e encontro",
+            6: "Acolhimento e celebração",
+            11: "Encontro e inspiração",
+            22: "Estrutura e grande porte",
+            33: "Encontro coletivo",
+        },
+    },
+    "nome_canal": {
+        "pt": {
+            3: "Expressão e carisma",
+            8: "Autoridade e influência",
+            9: "Alcance e propósito",
+            11: "Inspiração e alcance",
+            22: "Estrutura de conteúdo",
+            33: "Comunidade e propósito",
+        },
+    },
+}
 
 # Regra da Dualidade: o mestre herda o texto do numero base.
 # 11 -> 2, 22 -> 4, 33 -> 6 (REGRA-DUALIDADE.md)
