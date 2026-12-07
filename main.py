@@ -843,7 +843,11 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
         with smtplib.SMTP(os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT", 587))) as s:
             s.starttls()
-            s.login(os.getenv("SMTP_USER"), os.getenv("SMTP_PASS"))
+            # Aceita os dois nomes: o Render do projeto foi configurado com
+            # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login falhava
+            # em silencio e nenhum e-mail saia.
+            _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
+            s.login(os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME"), _senha)
             s.send_message(msg)
         return True
     except Exception as e:
@@ -1678,24 +1682,58 @@ def config():
 
 @app.get("/api/health")
 def health_api():
-    """Estado sem expor segredo. Diz qual banco esta de pe e se caiu no fallback."""
-    db = _DB_ATIVO or ""
+    """Estado do servico em linguagem util, SEM expor nenhum segredo.
+
+    Une o diagnostico de SMTP/Stripe com o do banco. Nenhum valor de chave
+    sai nesta resposta — so pronto/pendente.
+    """
+    def _tem(*nomes):
+        return any(os.getenv(n) for n in nomes)
+
+    db_url = _DB_ATIVO or ""
     if _DB_AVISO:
         banco = {"tipo": "sqlite-fallback", "persistente": False,
                  "alerta": _DB_AVISO + " | SQLite local e apagado no deploy."}
-    elif db.startswith("postgres"):
+    elif db_url.startswith("postgres"):
         banco = {"tipo": "postgres", "persistente": True}
-    elif db.startswith("sqlite"):
+    elif db_url.startswith("sqlite"):
         banco = {"tipo": "sqlite", "persistente": False,
-                 "alerta": "SQLite em disco efemero: os dados somem no deploy."}
+                 "alerta": "SQLite em disco efemero: as vendas e os codigos de "
+                           "bonus somem a cada deploy. Configure DATABASE_URL."}
     else:
         banco = {"tipo": "desconhecido", "persistente": False}
-    return {"status": "ok", "stripe": bool(STRIPE_KEY),
-            "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test")
-                            else "producao" if (STRIPE_KEY or "").startswith("sk_live")
-                            else "nao_configurado"),
-            "banco": banco,
-            "driver_pg": bool(__import__("importlib").util.find_spec("psycopg"))}
+
+    smtp = {
+        "host": _tem("SMTP_HOST"),
+        "porta": _tem("SMTP_PORT"),
+        "usuario": _tem("SMTP_USER", "SMTP_USERNAME"),
+        "senha": _tem("SMTP_PASS", "SMTP_PASSWORD"),
+    }
+    smtp["pronto"] = all(smtp.values())
+    if not smtp["pronto"]:
+        smtp["falta"] = [k for k in ("host", "porta", "usuario", "senha") if not smtp[k]]
+
+    bonus = {}
+    try:
+        bonus = _bonus.contar()
+    except NameError:
+        bonus = {"disponivel": False, "nota": "modulo bonus ainda nao esta neste deploy"}
+    except Exception as e:
+        bonus = {"erro": str(e)[:80]}
+
+    return {
+        "status": "ok",
+        "stripe": bool(STRIPE_KEY),
+        "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test")
+                        else "producao" if (STRIPE_KEY or "").startswith("sk_live")
+                        else "nao_configurado"),
+        "webhook_assinatura": bool(os.getenv("STRIPE_WEBHOOK_SECRET")),
+        "banco": banco,
+        "driver_pg": bool(__import__("importlib").util.find_spec("psycopg")),
+        "smtp": smtp,
+        "base_url": BASE_URL,
+        "bonus": bonus,
+    }
 
 # ===== WEBHOOK STRIPE =====
 @app.post("/stripe_webhook")
