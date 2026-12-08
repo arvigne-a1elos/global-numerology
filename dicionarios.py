@@ -3835,6 +3835,32 @@ for _l, _v in MESTRE_LBL.items():
     TRAD.setdefault(_l, {})["mestre"] = _v
 
 
+# ===== ROTULOS DO LIVRO CISSAY (Antonio, 08/12) =====
+# Expressao do Ser = TODAS as letras | Impulso Espiritual = VOGAIS |
+# Eu Intimo = CONSOANTES | Caminho de Vida = data de nascimento.
+# O codigo calculava certo mas chamava de "Expressao" so o nome (que e
+# a Expressao do Ser) e "Motivacao"/"Personalidade" o que o livro
+# chama de Impulso Espiritual e Eu Intimo.
+ROTULOS_CISSAY = {
+    "ar": {"expressao": "تعبير الذات", "motivacao": "الدافع الروحي", "personalidade": "الذات الداخلية"},
+    "de": {"expressao": "Ausdruck des Seins", "motivacao": "Spiritueller Impuls", "personalidade": "Inneres Selbst"},
+    "en": {"expressao": "Expression of Being", "motivacao": "Spiritual Impulse", "personalidade": "Inner Self"},
+    "es": {"expressao": "Expresión del Ser", "motivacao": "Impulso Espiritual", "personalidade": "Yo Íntimo"},
+    "fr": {"expressao": "Expression de l'Être", "motivacao": "Impulsion Spirituelle", "personalidade": "Moi Intime"},
+    "he": {"expressao": "ביטוי ההוויה", "motivacao": "דחף רוחני", "personalidade": "העצמי הפנימי"},
+    "id": {"expressao": "Ekspresi Diri", "motivacao": "Dorongan Spiritual", "personalidade": "Diri Batin"},
+    "it": {"expressao": "Espressione dell'Essere", "motivacao": "Impulso Spirituale", "personalidade": "Io Intimo"},
+    "ja": {"expressao": "存在の表現", "motivacao": "精神的衝動", "personalidade": "内なる自己"},
+    "pt": {"expressao": "Expressão do Ser", "motivacao": "Impulso Espiritual", "personalidade": "Eu Íntimo"},
+    "ru": {"expressao": "Выражение Сущности", "motivacao": "Духовный Импульс", "personalidade": "Внутреннее Я"},
+    "tr": {"expressao": "Özün İfadesi", "motivacao": "Ruhsal Dürtü", "personalidade": "İç Benlik"},
+    "vi": {"expressao": "Biểu đạt Bản thể", "motivacao": "Xung lực Tinh thần", "personalidade": "Bản ngã Nội tâm"},
+    "zh": {"expressao": "存在表达", "motivacao": "精神冲动", "personalidade": "内在自我"},
+}
+
+for _l, _d in ROTULOS_CISSAY.items():
+    TRAD.setdefault(_l, {}).update(_d)
+
 def t(chave, lang):
     d = TRAD.get(lang, TRAD["pt"])
     return d.get(chave, TRAD["pt"].get(chave, chave))

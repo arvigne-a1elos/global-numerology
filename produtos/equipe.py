@@ -13,24 +13,23 @@ _DATA = re.compile(r"^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}$")
 
 
 def _mestre_do_membro(nome, nasc):
-    """Mestre que apareceu antes do numero final (regra do Antonio, 08/12).
+    """Mestre SO na etapa final (regra do Antonio, 08/12).
 
-    O numero final e sempre a resposta; se houve mestre no caminho (energia do
-    nome, energia da data ou a soma), o texto do mestre tambem e explicado.
+    "So na etapa final e que vale o mestre, quando so restarem dois numeros
+    para serem reduzidos a um. So o 6 da 33 no final, so o 4 da 22, so o 2 da
+    11. O 9 nunca da 33 no final."
+
+    Portanto: a soma de nome + data tem de PARAR em 11, 22 ou 33. Nao vale
+    mestre de passagem: se o total e 36 (que reduz a 9), nao ha mestre.
     """
     try:
-        en = _en(nome) or 0
-        ed = _ed(nasc) or 0
+        soma = (_en(nome) or 0) + (_ed(nasc) or 0)
     except Exception:
         return None
-    if not en and not ed:
+    if not soma:
         return None
-    for valor in (en, ed, en + ed):
-        if valor:
-            d = _dual(valor)
-            if d["mestre"]:
-                return d["numero"]
-    return None
+    d = _dual(soma)
+    return d["numero"] if d["mestre"] else None
 
 
 def _quebra(linha):

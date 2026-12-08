@@ -8,34 +8,27 @@ from dicionarios import get_compat
 
 
 def _mestre_de(nome, nasc):
-    """Devolve (numero_final, mestre) da pessoa.
+    """Devolve (numero_final, mestre) — mestre SO na etapa final.
 
-    REGRA DO ANTONIO (08/12): o numero final SEMPRE e a resposta, mas se antes
-    dele apareceu um mestre o texto do mestre tambem e explicado. O calculo de
-    compatibilidade continua pela tabela Cissay; isto e o TEXTO de apoio.
+    REGRA DO ANTONIO (08/12): "so na etapa final e que vale o mestre, quando so
+    restarem dois numeros para serem reduzidos a um e que aparece o mestre
+    realmente. So o 6 da 33 no final, so o 4 da 22, so o 2 da 11. O 9 nunca da
+    33 no final."
+
+    Ou seja: a soma total tem de parar EXATAMENTE em 11, 22 ou 33. Se o total
+    for 36 (que reduz a 9), NAO ha mestre — mesmo que o nome sozinho tenha
+    passado por um 33 no meio do caminho. O mestre e o ponto de parada da
+    reducao, nao uma passagem intermediaria.
     """
-    # O mestre pode aparecer em QUALQUER ponto antes do final:
-    #   - na energia do NOME  (Lucas = 11)
-    #   - na energia da DATA  (data que soma 11 ou 22)
-    #   - na soma das duas    (se nao reduzir)
-    # Se o mestre ficou intacto em algum desses pontos, o texto dele entra
-    # junto da explicacao do numero final.
     try:
-        en = _en(nome) or 0
-        ed = _ed(nasc) or 0
+        soma = (_en(nome) or 0) + (_ed(nasc) or 0)
     except Exception:
         return None, None
-    if not en and not ed:
+    if not soma:
         return None, None
-    mestres = []
-    for valor in (en, ed, en + ed):
-        if not valor:
-            continue
-        d = _dual(valor)
-        if d["mestre"] and d["numero"] not in mestres:
-            mestres.append(d["numero"])
-    final = _dual(en + ed)["numero"] if (en + ed) else None
-    return final, (mestres[0] if mestres else None)
+    d = _dual(soma)
+    # d["mestre"] ja e True apenas quando a soma para em 11/22/33
+    return d["numero"], (d["numero"] if d["mestre"] else None)
 
 
 def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="pt"):
