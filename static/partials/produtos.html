@@ -703,6 +703,15 @@
                     <li>✅ Códigos de presente</li>
                 </ul>
                 <button class="btn btn-full" onclick="document.getElementById('corporativo').scrollIntoView({behavior:'smooth'})" data-i18n="know_more">Saiba Mais</button>
+                <!-- LINK DIRETO PARA O PEDIDO PERSONALIZADO (Antonio, 08/12).
+                     Antes o formulario so aparecia acima de 2.000 unidades, e quem
+                     ja sabia que queria negociar nao tinha por onde comecar. -->
+                <a href="#formNegociacao" id="linkNegociacao"
+                   onclick="abrirNegociacao(event)"
+                   data-i18n="neg_link"
+                   style="display:block;text-align:center;margin-top:10px;color:#C9A94E;font-size:.88rem;text-decoration:underline;cursor:pointer;">
+                  💬 Pedido personalizado: negociar de 50% a 70%
+                </a>
                 <!-- ===== NEGOCIAÇÃO SOB CONSULTA (pedidos acima de 2.000 unidades) ===== -->
                 <div id="bcAvisoConsulta" style="display:none;margin-top:12px;padding:10px 14px;border:1px solid #C9A94E;border-radius:10px;background:#1a1a1a;color:#f5f5f5;font-size:.9rem;" data-i18n="bc_aviso_consulta">
                   ⚡ Pedido acima de 2.000 unidades: preencha abaixo e receba uma proposta.

@@ -998,6 +998,23 @@ function aplicarEstadoBC(qtdTotal) {
   }
 }
 
+/* LINK DIRETO DO PEDIDO PERSONALIZADO (Antonio, 08/12).
+   Abre o formulario de negociacao sem exigir que a pessoa simule uma
+   quantidade acima de 2.000 unidades. O aviso de consulta tambem sobe. */
+window.abrirNegociacao = window.abrirNegociacao || function (ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  var f = document.getElementById('formNegociacao');
+  var aviso = document.getElementById('bcAvisoConsulta');
+  if (aviso) aviso.style.display = 'block';
+  if (f) {
+    f.style.display = 'block';
+    f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    var campo = document.getElementById('negNome');
+    if (campo) setTimeout(function () { campo.focus(); }, 400);
+  }
+  return false;
+};
+
 window.enviarPedidoNegociacao = window.enviarPedidoNegociacao || function(){
   var nome = (document.getElementById('negNome') ? document.getElementById('negNome').value : '').trim();
   var empresa = (document.getElementById('negEmpresa') ? document.getElementById('negEmpresa').value : '').trim();
