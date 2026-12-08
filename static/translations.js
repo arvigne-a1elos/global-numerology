@@ -53,7 +53,11 @@ function setLanguage(lang) {
   };
   function _pega(lg, ch, fb) {
     var d = (typeof translations !== 'undefined' && translations[lg]) ? translations[lg] : {};
-    return d[ch] || (EXTRA_TRAD[lg] && EXTRA_TRAD[lg][ch]) || fb || ch;
+    // EXTRA_TRAD2 (08/12): rede de seguranca para chaves que faltavam nos 14
+    // idiomas — elec_mask, f_masculino, f_feminino, f_codigo_bonus.
+    var e2 = (typeof window !== 'undefined' && window.EXTRA_TRAD2 && window.EXTRA_TRAD2[lg])
+             ? window.EXTRA_TRAD2[lg] : null;
+    return d[ch] || (EXTRA_TRAD[lg] && EXTRA_TRAD[lg][ch]) || (e2 && e2[ch]) || fb || ch;
   }
   function fTrad(ch, fb) {
     var lg = (typeof getLang === 'function') ? getLang() : 'pt';
@@ -4517,12 +4521,23 @@ _langs14.forEach(function(l){
     tr:["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],
     vi:["Tháng 1","Tháng 2","Tháng 3","Tháng 4","Tháng 5","Tháng 6","Tháng 7","Tháng 8","Tháng 9","Tháng 10","Tháng 11","Tháng 12"]
   };
+  // DEFEITO CORRIGIDO (08/12): este bloco escrevia so em window.translations,
+  // mas o tradutor (_pega) e t() leem o `const translations` do topo do
+  // arquivo — DOIS objetos diferentes. As 22 chaves daqui (p_calendario,
+  // f_cal_data, f_cal_ano, f_cal_univ/pess/ano_emb e mes_01..12) nunca
+  // chegavam a tela: o card do Calendario mostrava "Data de nascimento" em
+  // PORTUGUES nos 13 idiomas. Agora grava nos dois.
   if (!window.translations) window.translations = {};
+  var _alvos = [window.translations];
+  if (typeof translations !== 'undefined') _alvos.push(translations);
   for (var l in TXT) {
-    if (!window.translations[l]) window.translations[l] = {};
-    for (var k in TXT[l]) window.translations[l][k] = TXT[l][k];
-    var m = MESES[l];
-    if (m) for (var i = 0; i < 12; i++) window.translations[l]["mes_" + ("0" + (i + 1)).slice(-2)] = m[i];
+    for (var _a = 0; _a < _alvos.length; _a++) {
+      var _tt = _alvos[_a];
+      if (!_tt[l]) _tt[l] = {};
+      for (var k in TXT[l]) _tt[l][k] = TXT[l][k];
+      var m = MESES[l];
+      if (m) for (var i = 0; i < 12; i++) _tt[l]["mes_" + ("0" + (i + 1)).slice(-2)] = m[i];
+    }
   }
 })();
 
@@ -4570,12 +4585,18 @@ _langs14.forEach(function(l){
     vi:{porta:"Cổng", p1:"Cổng 1", p2:"Cổng 2", p3:"Cổng 3"}
   };
   window.PORTAS_TRAD = TRAD;
+  // grava nos DOIS dicionarios (mesma causa do bloco do calendario)
+  var _al = [window.translations];
+  if (typeof translations !== 'undefined') _al.push(translations);
   for (var l in TRAD) {
-    if (!window.translations[l]) window.translations[l] = {};
-    window.translations[l].porta = TRAD[l].porta;
-    window.translations[l].porta1 = TRAD[l].p1;
-    window.translations[l].porta2 = TRAD[l].p2;
-    window.translations[l].porta3 = TRAD[l].p3;
+    for (var _i = 0; _i < _al.length; _i++) {
+      var _d = _al[_i];
+      if (!_d[l]) _d[l] = {};
+      _d[l].porta = TRAD[l].porta;
+      _d[l].porta1 = TRAD[l].p1;
+      _d[l].porta2 = TRAD[l].p2;
+      _d[l].porta3 = TRAD[l].p3;
+    }
   }
 })();
 
@@ -4603,3 +4624,21 @@ window.NEGOCIACAO_TRAD = window.NEGOCIACAO_TRAD || {
 if (typeof window.ENERGIAS_DESC === "undefined") {
   window.ENERGIAS_DESC = ENERGIAS_DESC;
 }
+
+// ===== EXTRA_TRAD2: chaves que faltavam nos 14 idiomas (08/12) =====
+window.EXTRA_TRAD2 = window.EXTRA_TRAD2 || {
+  "pt": {f_masculino:"Masculino", f_feminino:"Feminino", f_codigo_bonus:"Código de bônus", elec_mask:"Por lei eleitoral, números só podem ser divulgados publicamente no período legal."},
+  "en": {f_masculino:"Male", f_feminino:"Female", f_codigo_bonus:"Bonus code", elec_mask:"By electoral law, numbers may only be publicly released during the legal period."},
+  "es": {f_masculino:"Masculino", f_feminino:"Femenino", f_codigo_bonus:"Código de bono", elec_mask:"Por ley electoral, los números solo pueden divulgarse públicamente en el período legal."},
+  "it": {f_masculino:"Maschile", f_feminino:"Femminile", f_codigo_bonus:"Codice bonus", elec_mask:"Per legge elettorale, i numeri possono essere divulgati pubblicamente solo nel periodo legale."},
+  "fr": {f_masculino:"Masculin", f_feminino:"Féminin", f_codigo_bonus:"Code bonus", elec_mask:"Selon la loi électorale, les numéros ne peuvent être publiés qu au cours de la période légale."},
+  "de": {f_masculino:"Männlich", f_feminino:"Weiblich", f_codigo_bonus:"Bonuscode", elec_mask:"Nach dem Wahlgesetz dürfen Nummern nur im gesetzlichen Zeitraum öffentlich bekannt gegeben werden."},
+  "ja": {f_masculino:"男性", f_feminino:"女性", f_codigo_bonus:"ボーナスコード", elec_mask:"選挙法により、番号は法定期間中のみ公表できます。"},
+  "zh": {f_masculino:"男性", f_feminino:"女性", f_codigo_bonus:"奖励代码", elec_mask:"根据选举法，号码只能在法定期限内公开。"},
+  "ru": {f_masculino:"Мужской", f_feminino:"Женский", f_codigo_bonus:"Бонусный код", elec_mask:"По избирательному закону номера могут публиковаться только в установленный срок."},
+  "he": {f_masculino:"זכר", f_feminino:"נקבה", f_codigo_bonus:"קוד בונוס", elec_mask:"על פי חוק הבחירות, מספרים רשאים להתפרסם רק בתקופה החוקית."},
+  "ar": {f_masculino:"ذكر", f_feminino:"أنثى", f_codigo_bonus:"رمز المكافأة", elec_mask:"بموجب قانون الانتخابات، لا يجوز نشر الأرقام علنًا إلا خلال الفترة القانونية."},
+  "id": {f_masculino:"Laki-laki", f_feminino:"Perempuan", f_codigo_bonus:"Kode bonus", elec_mask:"Menurut undang-undang pemilu, nomor hanya boleh diumumkan pada periode yang sah."},
+  "tr": {f_masculino:"Erkek", f_feminino:"Kadın", f_codigo_bonus:"Bonus kodu", elec_mask:"Seçim kanununa göre numaralar yalnızca yasal dönemde kamuya açıklanabilir."},
+  "vi": {f_masculino:"Nam", f_feminino:"Nữ", f_codigo_bonus:"Mã thưởng", elec_mask:"Theo luật bầu cử, số chỉ được công bố công khai trong thời gian luật định."},
+};

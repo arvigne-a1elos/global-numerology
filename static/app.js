@@ -779,7 +779,7 @@ window.ativarBonusIA = window.ativarBonusIA || function(){
 
  /* ===== CARREGADOR DE PARTIALS ===== */
 function carregarPartials() {
-  fetch('/static/partials/produtos.html')
+  fetch('/static/partials/produtos.html?v=c356f736')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

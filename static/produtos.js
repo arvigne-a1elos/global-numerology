@@ -1428,9 +1428,27 @@ function traduzirTudo() {
   try {
     var lang = getLang();
     var t = translations[lang] || translations.pt;
+    /* DEFEITO CORRIGIDO (08/12): o loop abaixo so lia `translations`. Os
+       titulos das secoes (p_vida, p_ia, p_imovel, p_calendario, p_familia...)
+       moram em window.PRODUTOS_TRAD, nao em translations — entao o <h2> das
+       secoes ficava em PORTUGUES nos 13 idiomas, mesmo com o card logo abaixo
+       traduzido. Agora ha um resolvedor unico que consulta os dois. */
+    function _txt(k) {
+      if (t[k]) return t[k];
+      var d = window.PRODUTOS_TRAD && window.PRODUTOS_TRAD[lang];
+      if (d && d[k]) return d[k];
+      // Os titulos das secoes usam a chave p_vida, p_ia, p_imovel... mas o
+      // dicionario guarda o mesmo titulo SEM o prefixo (vida, ia, imovel...).
+      // Eram 16 titulos que ficavam em portugues em todos os idiomas.
+      if (d && k.indexOf('p_') === 0 && d[k.slice(2)]) return d[k.slice(2)];
+      var e2 = window.EXTRA_TRAD2 && window.EXTRA_TRAD2[lang];
+      if (e2 && e2[k]) return e2[k];
+      return null;
+    }
     document.querySelectorAll('[data-i18n]').forEach(function(el) {
       var k = el.getAttribute('data-i18n');
-      if (t[k]) el.innerText = t[k];
+      var v = _txt(k);
+      if (v) el.innerText = v;
     });
     if (typeof atualizarMesesData === "function") atualizarMesesData();
     if (typeof montarTabelaBC === "function") montarTabelaBC();
@@ -1441,7 +1459,7 @@ function traduzirTudo() {
     }
     document.querySelectorAll('[data-i18n-ph]').forEach(function(el) {
       var k = el.getAttribute('data-i18n-ph');
-      var v = t[k];
+      var v = _txt(k);
       if (v) el.placeholder = v;
     });
     document.querySelectorAll('.product-card[data-prod]').forEach(function(card) {
