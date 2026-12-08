@@ -30,21 +30,6 @@
   "ativo": true
  },
  {
-  "id": "topo-bordo",
-  "marca": "A1ELOS",
-  "url_anunciante": "https://a1elos.com.br",
-  "imagem_url": "https://global-numerology.onrender.com/static/topo-bordo.png",
-  "imagem_url_mobile": "https://global-numerology.onrender.com/static/topo-bordo.png",
-  "escopo": "mundo",
-  "pais": "",
-  "continente": "",
-  "posicao": "topo",
-  "tipo": "fixo",
-  "data_inicio": "",
-  "data_fim": "",
-  "ativo": true
- },
- {
   "id": "vis-topo",
   "marca": "VIS",
   "url_anunciante": "https://arvigne-a1elos.github.io/VIS/",
@@ -90,21 +75,6 @@
   "ativo": true
  },
  {
-  "id": "central-bordo",
-  "marca": "A1ELOS",
-  "url_anunciante": "https://a1elos.com.br",
-  "imagem_url": "https://global-numerology.onrender.com/static/central-bordo.png",
-  "imagem_url_mobile": "https://global-numerology.onrender.com/static/central-bordo.png",
-  "escopo": "mundo",
-  "pais": "",
-  "continente": "",
-  "posicao": "central",
-  "tipo": "fixo",
-  "data_inicio": "",
-  "data_fim": "",
-  "ativo": true
- },
- {
   "id": "vis-central",
   "marca": "VIS",
   "url_anunciante": "https://arvigne-a1elos.github.io/VIS/",
@@ -140,21 +110,6 @@
   "url_anunciante": "https://a1elos.com.br",
   "imagem_url": "https://global-numerology.onrender.com/static/base-amarelo.png",
   "imagem_url_mobile": "https://global-numerology.onrender.com/static/base-amarelo.png",
-  "escopo": "mundo",
-  "pais": "",
-  "continente": "",
-  "posicao": "base",
-  "tipo": "fixo",
-  "data_inicio": "",
-  "data_fim": "",
-  "ativo": true
- },
- {
-  "id": "base-bordo",
-  "marca": "A1ELOS",
-  "url_anunciante": "https://a1elos.com.br",
-  "imagem_url": "https://global-numerology.onrender.com/static/base-bordo.png",
-  "imagem_url_mobile": "https://global-numerology.onrender.com/static/base-bordo.png",
   "escopo": "mundo",
   "pais": "",
   "continente": "",
