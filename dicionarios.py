@@ -3837,6 +3837,35 @@ def t(chave, lang):
 
 # ===== Funções de acesso =====
 
+# ===== MESTRE 33 NO EXPRESS (08/12) =====
+# O Antonio decidiu: o 33 EXISTE so na leitura, nao na compatibilidade.
+# EXPRESS_TXT nao tinha o 33 e o PDF do Express imprimia
+# "Expressao 33 - Nenhum" — dizia que o mestre nao significava nada.
+# Preenchido SO com texto que ja existe: nome e missao vem do CAM_I18N
+# (14 idiomas); os campos de sombra/missao vem do SIG_I18N onde ele tem
+# o 33. Onde o SIG nao tem, o campo repete a missao — NADA foi escrito
+# de novo. Diferenca entre Express e Completo para o 33 fica so na
+# profundidade, que e o degrau do produto.
+EXPRESS_33 = {
+    "ar": ("""سيّد الحب الكوني""", """الحب غير المشروط والتعاطف الكوني والشفاء العاطفي. سيّد الحب والنور. يرفع من حوله جميعًا.""", """الحمل العاطفي المفرط والميل إلى الاستشهاد الذاتي. قد يمتص ألم الآخرين.""", """أحب دون تضحية بالنفس. اعتنِ بالجسد كما تعتني بالروح."""),
+    "de": ("""Liebevoller Meister""", """Deine Mission ist es, das Bewusstsein durch bedingungslose Liebe zu erheben. Du kamst, um Herzen zu heilen.""", """Deine Mission ist es, das Bewusstsein durch bedingungslose Liebe zu erheben. Du kamst, um Herzen zu heilen.""", """Deine Mission ist es, das Bewusstsein durch bedingungslose Liebe zu erheben. Du kamst, um Herzen zu heilen."""),
+    "en": ("""Loving Master""", """Your mission is to elevate consciousness through unconditional love. You came to heal hearts.""", """Your mission is to elevate consciousness through unconditional love. You came to heal hearts.""", """Your mission is to elevate consciousness through unconditional love. You came to heal hearts."""),
+    "es": ("""Maestro Amoroso""", """Tu misión es elevar la conciencia a través del amor incondicional. Viniste a sanar corazones.""", """Tu misión es elevar la conciencia a través del amor incondicional. Viniste a sanar corazones.""", """Tu misión es elevar la conciencia a través del amor incondicional. Viniste a sanar corazones."""),
+    "fr": ("""Maître Amoureux""", """Ta mission est d'élever la conscience à travers l'amour inconditionnel. Tu es venu pour guérir les cœurs.""", """Ta mission est d'élever la conscience à travers l'amour inconditionnel. Tu es venu pour guérir les cœurs.""", """Ta mission est d'élever la conscience à travers l'amour inconditionnel. Tu es venu pour guérir les cœurs."""),
+    "he": ("""אדון האהבה הקוסמית""", """אהבה בלתי מותנית, חמלה קוסמית, ריפוי רגשי. אדון האהבה והאור. מרים את כל הסובבים.""", """עומס רגשי, נטייה להקרבה עצמית. עלול לספוג את כאב האחרים.""", """אהוב בלי הקרבה עצמית. טפל בגוף כמו בנשמה."""),
+    "id": ("""Guru Cinta Kosmik""", """Cinta tanpa syarat, welas asih kosmik, penyembuhan emosional. Guru cinta dan cahaya. Mengangkat semua yang di sekitarnya.""", """Beban emosional berlebihan, kecenderungan berkorban diri. Dapat menyerap penderitaan orang lain.""", """Cintai tanpa mengorbankan diri. Rawat tubuh seperti merawat jiwa."""),
+    "it": ("""Maestro Amoroso""", """La tua missione è elevare la coscienza attraverso l'amore incondizionato. Sei venuto per guarire i cuori.""", """La tua missione è elevare la coscienza attraverso l'amore incondizionato. Sei venuto per guarire i cuori.""", """La tua missione è elevare la coscienza attraverso l'amore incondizionato. Sei venuto per guarire i cuori."""),
+    "ja": ("""愛のマスター""", """あなたの使命は、無条件の愛を通じて意識を高めること。心を癒すために生まれてきたのです。""", """あなたの使命は、無条件の愛を通じて意識を高めること。心を癒すために生まれてきたのです。""", """あなたの使命は、無条件の愛を通じて意識を高めること。心を癒すために生まれてきたのです。"""),
+    "pt": ("""Mestre Amoroso""", """Amor incondicional, compaixão universal, cura emocional. Mestre do amor e da luz. Eleva todos ao seu redor.""", """Sobrecarregado emocionalmente, mártir. Pode absorver dores alheias.""", """Amar sem se sacrificar. Cuidar do corpo tanto quanto do espírito."""),
+    "ru": ("""Мастер вселюбви""", """Безусловная любовь, всеобщее сострадание, эмоциональное исцеление. Мастер любви и света. Возвышает всех вокруг.""", """Эмоциональная перегрузка, склонность к самопожертвованию. Может впитывать чужую боль.""", """Любите, не жертвуя собой. Заботьтесь о теле так же, как о душе."""),
+    "tr": ("""Evrensel Sevgi Ustası""", """Koşulsuz sevgi, evrensel şefkat, duygusal şifa. Sevgi ve ışık ustası. Etrafındaki herkesi yükseltir.""", """Duygusal aşırı yükleme, kendini feda eğilimi. Başkalarının acısını emebilir.""", """Kendini feda etmeden sevin. Ruha baktığınız gibi bedene de bakın."""),
+    "vi": ("""Bậc thầy Tình yêu Vũ trụ""", """Tình yêu vô điều kiện, lòng trắc ẩn vũ trụ, chữa lành cảm xúc. Bậc thầy của tình yêu và ánh sáng. Nâng đỡ tất cả những người xung quanh.""", """Quá tải cảm xúc, xu hướng tự hy sinh. Có thể hấp thụ nỗi đau của người khác.""", """Yêu mà không tự hy sinh. Chăm sóc thể xác như chăm sóc tâm hồn."""),
+    "zh": ("""大爱大师""", """无条件的爱、普世的同情、情感的疗愈。爱与光的大师。提升身边的所有人。""", """情感上不堪重负、殉道者倾向。可能吸收他人的痛苦。""", """爱而不自我牺牲。照顾身体，如同照顾灵魂。"""),
+}
+
+for _l, _v in EXPRESS_33.items():
+    EXPRESS_TXT.setdefault(_l, {})[33] = _v
+
 def get_sig(n, lang="pt"):
     """Express: 4 campos curtos, sem aprofundamento."""
     d = EXPRESS_TXT.get(lang) or EXPRESS_TXT["pt"]

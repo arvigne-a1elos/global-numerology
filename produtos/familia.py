@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 # produtos/familia.py — Mapa Família Premium
+# REGRA CONFIRMADA (Antonio, 08/12): TODOS os pares, inclusive membro x membro.
+# O cabeçalho antigo dizia "principal x cada membro. NUNCA membro x membro",
+# mas o Antonio decidiu manter o cruzamento completo — com 3 pessoas sao 3
+# pares (principal x cada um, e cada um com cada um).
 import unicodedata
 from .mapa import reduzir, _LETRAS, calc_mapa
 from referencia.cissay import compatibilidade

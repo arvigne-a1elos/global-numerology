@@ -1169,6 +1169,29 @@ def obter_texto_vida(numero, lang="pt"):
     """Retorna a narrativa existencial e espiritual da vida associada (1 a 9)."""
     return _registro(VIDAS_SEMANTICA, numero, lang)
 
+# MESTRE 33 (Antonio, 08/12: "existe so na leitura, nao na compatibilidade")
+# LP_DESC_MASTER so tinha 11 e 22. Sem isto o PDF do casal/equipe/familia
+# detectava o mestre 33 e imprimia o rotulo SEM o texto.
+# O nome vem do CAM_I18N, que ja tinha o 33 nos 14 idiomas — nada novo.
+MESTRE_33_TXT = {
+    "pt": "Mestre Amoroso",
+    "en": "Loving Master",
+    "es": "Maestro Amoroso",
+    "it": "Maestro Amoroso",
+    "fr": "Maître Amoureux",
+    "de": "Liebevoller Meister",
+    "ja": "愛のマスター",
+    "zh": "大爱大师",
+    "ru": "Мастер вселюбви",
+    "he": "אדון האהבה הקוסמית",
+    "ar": "سيّد الحب الكوني",
+    "id": "Guru Cinta Kosmik",
+    "tr": "Evrensel Sevgi Ustası",
+    "vi": "Bậc thầy Tình yêu Vũ trụ",
+}
+for _l, _t in MESTRE_33_TXT.items():
+    LP_DESC_MASTER.setdefault(_l, {})[33] = _t
+
 def obter_descricao_mestre(numero, lang="pt"):
     """Retorna o texto de síntese para números-mestre (11, 22, 33)."""
     try:
