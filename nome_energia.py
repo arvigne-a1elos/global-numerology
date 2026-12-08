@@ -388,8 +388,12 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
             escolhido = x["nome"]
             break
 
+    # PET NAO SUGERE NOME (Antonio, 08/12): "pet nao sugere nomes mais, retire,
+    # deixe o cliente escolher, so faca a medicao". A sugestao continua nos
+    # outros produtos de nome; no Pet o PDF mede as grafias que o cliente
+    # digitou e para ai.
     sug = None
-    if not escolhido and alvo:
+    if not escolhido and alvo and (tipo or "").lower() != "pet":
         sug = sugerir_nome(tipo, alvo, lang, [x["nome"] for x in entradas], sx)
 
     return {
@@ -505,14 +509,61 @@ def _avaliar_nomes_antigo(nomes, tipo, energia_alvo, lang="pt"):
 
 TIPOS_SEMENTE = ("cao", "gato", "passaro", "reptil", "outro")
 TIPOS_REAIS = ("nome_pet", "nickname", "nome_dominio", "nome_canal",
-               "nome_equipe", "nome_projeto", "nome_evento")
+               "nome_equipe", "nome_projeto", "nome_evento",
+               "bebe", "artistico", "assinatura", "negocio")
 TIPOS_BANCO = tuple(TIPOS_SEMENTE) + tuple(TIPOS_REAIS)
 
 _ORIGEM_TIPO = {
     "nome_pet": "cao", "nickname": "outro", "nome_dominio": "outro",
     "nome_canal": "outro", "nome_equipe": "outro",
     "nome_projeto": "outro", "nome_evento": "outro",
+    "bebe": "outro", "artistico": "outro",
+    "assinatura": "outro", "negocio": "outro",
 }
+
+# ===== BANCOS PROPRIOS (08/12) =====
+# Nomes curados por PRODUTO, 1 por energia (1-9, 11, 22, 33) e por sexo.
+# Antes, bebe/artistico/assinatura/negocio herdavam o banco "outro", que e
+# feito de nomes de pet: o cliente do Bebe recebia "Meg"/"Thor" como sugestao.
+BANCOS_PROPRIOS = {
+ "pt": {
+  "bebe": {"f": {1:"Alice",2:"Helena",3:"Cecília",4:"Laura",5:"Isabela",6:"Manuela",
+                 7:"Clara",8:"Valentina",9:"Heloísa",11:"Lívia",22:"Vitória",33:"Sofia"},
+           "m": {1:"Davi",2:"Gabriel",3:"Miguel",4:"Arthur",5:"Heitor",6:"Bernardo",
+                 7:"Samuel",8:"Lorenzo",9:"Théo",11:"Enzo",22:"Vicente",33:"Benicio"}},
+  "artistico": {"f": {1:"Lua",2:"Vênus",3:"Aurora",4:"Íris",5:"Ariana",6:"Nina",
+                     7:"Sol",8:"Estela",9:"Ísis",11:"Luna",22:"Ayla",33:"Alma"},
+                "m": {1:"Atlas",2:"Áris",3:"Orfeu",4:"Ícaro",5:"Kai",6:"Nilo",
+                     7:"Zeus",8:"Apolo",9:"Ravi",11:"Ariel",22:"Orion",33:"Ares"}},
+  "assinatura": {"f": {1:"Clara",2:"Bela",3:"Celeste",4:"Lia",5:"Vera",6:"Ema",
+                      7:"Alma",8:"Eva",9:"Nara",11:"Aura",22:"Estela",33:"Íris"},
+                 "m": {1:"Léo",2:"Caio",3:"Eno",4:"Rui",5:"Kai",6:"Davi",
+                      7:"Artur",8:"Gil",9:"Ravi",11:"Áris",22:"Nilo",33:"Atlas"}},
+  "negocio": {"f": {1:"Alfa",2:"Bela",3:"Nova",4:"Vera",5:"Viva",6:"Aura",
+                   7:"Lume",8:"Prisma",9:"Íris",11:"Aurora",22:"Vértice",33:"Ápice"},
+              "m": {1:"Prime",2:"Nexo",3:"Core",4:"Orbe",5:"Flow",6:"Senda",
+                   7:"Vetta",8:"Zenit",9:"Ápice",11:"Aurum",22:"Vertex",33:"Magno"}},
+ },
+ "en": {
+  "bebe": {"f": {1:"Alice",2:"Helena",3:"Cecilia",4:"Laura",5:"Isabella",6:"Emma",
+                 7:"Clara",8:"Valentina",9:"Eloise",11:"Olivia",22:"Victoria",33:"Sophia"},
+           "m": {1:"David",2:"Gabriel",3:"Michael",4:"Arthur",5:"Hector",6:"Bernard",
+                 7:"Samuel",8:"Lorenzo",9:"Theo",11:"Ethan",22:"Vincent",33:"Benjamin"}},
+  "artistico": {"f": {1:"Lua",2:"Venus",3:"Aurora",4:"Iris",5:"Ariana",6:"Nina",
+                     7:"Sol",8:"Stella",9:"Isis",11:"Luna",22:"Ayla",33:"Alma"},
+                "m": {1:"Atlas",2:"Aris",3:"Orpheus",4:"Icarus",5:"Kai",6:"Nilo",
+                     7:"Zeus",8:"Apollo",9:"Ravi",11:"Ariel",22:"Orion",33:"Ares"}},
+  "assinatura": {"f": {1:"Clara",2:"Bella",3:"Celeste",4:"Lia",5:"Vera",6:"Emma",
+                      7:"Alma",8:"Eva",9:"Nara",11:"Aura",22:"Stella",33:"Iris"},
+                 "m": {1:"Leo",2:"Kai",3:"Eno",4:"Ray",5:"Kai",6:"David",
+                      7:"Arthur",8:"Gil",9:"Ravi",11:"Aris",22:"Nilo",33:"Atlas"}},
+  "negocio": {"f": {1:"Alpha",2:"Bella",3:"Nova",4:"Vera",5:"Viva",6:"Aura",
+                   7:"Lume",8:"Prism",9:"Iris",11:"Aurora",22:"Vertex",33:"Apex"},
+              "m": {1:"Prime",2:"Nexo",3:"Core",4:"Orb",5:"Flow",6:"Path",
+                   7:"Vetta",8:"Zenith",9:"Apex",11:"Aurum",22:"Vertex",33:"Magnus"}},
+ },
+}
+
 
 _ALIAS_TIPO = {
     "cachorro": "cao", "cao": "cao", "gato": "gato",
@@ -528,6 +579,14 @@ _ALIAS_TIPO = {
     "blog": "nome_dominio", "portfolio": "nome_dominio",
     "gamer": "nickname", "profissional": "nickname",
     "criador": "nickname", "artista": "nickname",
+    # DEFEITO (08/12): bebe, artistico, assinatura e negocio NAO tinham alias e
+    # caíam em "outro" — o banco do "outro" é feito de nomes de pet (Meg, Thor,
+    # Simba, Rex). O cliente do Bebê recebia "Meg" como sugestão de nome de
+    # criança. Agora cada um aponta para o seu próprio banco.
+    "bebe": "bebe", "baby": "bebe", "crianca": "bebe",
+    "artistico": "artistico", "artistic": "artistico", "palco": "artistico",
+    "assinatura": "assinatura", "signature": "assinatura",
+    "negocio": "negocio", "business": "negocio",
 }
 
 _SUF_F = ("a", "ia", "ina", "ela", "ana", "ora", "ita")
@@ -593,3 +652,11 @@ def _mesclar_banco(gerado, manual):
 
 _BANCO_SEXO_MANUAL = BANCO_SEXO
 BANCO_SEXO = _mesclar_banco(_construir_banco_sexo(), _BANCO_SEXO_MANUAL)
+
+# sobrepoe os bancos proprios de bebe/artistico/assinatura/negocio
+for _l, _tipos in BANCOS_PROPRIOS.items():
+    _alvo = BANCO_SEXO.setdefault(_l, {})
+    for _t, _sx in _tipos.items():
+        _alvo.setdefault(_t, {})
+        for _s, _mapa in _sx.items():
+            _alvo[_t].setdefault(_s, {}).update(_mapa)

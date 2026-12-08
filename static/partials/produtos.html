@@ -39,7 +39,7 @@
                     <label data-i18n-form="calc_nome">Nome completo</label>
                     <input id="vidaNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
                     <label data-i18n-form="calc_nasc">Data de nascimento</label>
-                    <input id="vidaNasc" type="date">
+                    <input id="vidaNasc" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                     <button class="btn btn-full" onclick="pagarVida()" data-i18n-form="pesquisar_btn">Pesquisar</button>
                 </form>
             </div>
@@ -612,9 +612,9 @@
                     <label data-i18n-form="f_pessoa2">Nome da segunda pessoa</label>
                     <input id="casalNome2" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
                     <label data-i18n-form="f_nasc1">Data de nascimento da primeira pessoa</label>
-                    <input id="casalNasc1" type="date">
+                    <input id="casalNasc1" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                     <label data-i18n-form="f_nasc2">Data de nascimento da segunda pessoa</label>
-                    <input id="casalNasc2" type="date">
+                    <input id="casalNasc2" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                     <label data-i18n-form="f_apelido1">Como a primeira pessoa é chamada?</label>
                     <input id="casalApelido1" type="text" maxlength="30" placeholder="Apelido ou nome de uso (ex.: Tonho, Dr. Tonho)">
                     <label data-i18n-form="f_apelido2">Como a segunda pessoa é chamada?</label>
@@ -641,17 +641,17 @@
                 <form id="form-familia" class="hidden" onsubmit="return false">
                     <label class="lbl-pessoa" data-i18n-form="f_principal">Pessoa principal</label>
                     <input id="familiaPrincipalNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                    <input id="familiaPrincipalNasc" type="date">
+                    <input id="familiaPrincipalNasc" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                     <input id="familiaPrincipalApelido" type="text" maxlength="30" placeholder="Como é chamado(a) em família? Ex.: Tio Tonho, Seu Antônio">
                     <label class="lbl-pessoa" data-i18n-form="f_membros">Membros da família</label>
                     <div class="bloco-membro">
                         <input id="familiaMembroNome1" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                        <input id="familiaMembroNasc1" type="date">
+                        <input id="familiaMembroNasc1" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                         <input id="familiaMembroApelido1" type="text" maxlength="30" placeholder="Como é chamado(a) em família?">                         
                     </div>
                      <div class="bloco-membro">
                         <input id="familiaMembroNome2" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                        <input id="familiaMembroNasc2" type="date">
+                        <input id="familiaMembroNasc2" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                         <input id="familiaMembroApelido2" type="text" maxlength="30" placeholder="Como é chamado(a) em família?"> 
                     </div>
                     <button class="btn btn-full" onclick="pagarFamilia()" data-i18n-form="pesquisar_btn">Pesquisar</button>
@@ -674,17 +674,17 @@
 <form id="form-compatibilidade_equipes" class="hidden" onsubmit="return false">
     <label class="lbl-pessoa" data-i18n-form="f_principal_rh">Chefe / Gestor</label>
     <input id="equipePrincipalNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-    <input id="equipePrincipalNasc" type="date">
+    <input id="equipePrincipalNasc" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
     <input id="equipePrincipalApelido" type="text" maxlength="30" placeholder="Como é chamado no trabalho? Inclua o tratamento: Dr., Sr., Seu…">
     <label class="lbl-pessoa" data-i18n-form="f_membros_rh">Colaboradores</label>
     <div class="bloco-membro">
         <input id="equipeMembroNome1" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-        <input id="equipeMembroNasc1" type="date">
+        <input id="equipeMembroNasc1" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
         <input id="equipeMembroApelido1" type="text" maxlength="30" placeholder="Como é chamado no trabalho?">
     </div>
     <div class="bloco-membro">
         <input id="equipeMembroNome2" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-        <input id="equipeMembroNasc2" type="date">
+        <input id="equipeMembroNasc2" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
         <input id="equipeMembroApelido2" type="text" maxlength="30" placeholder="Como é chamado no trabalho?">
     </div>
     <button class="btn btn-full" onclick="pagarCompatibilidade()" data-i18n-form="pesquisar_btn">Pesquisar</button>

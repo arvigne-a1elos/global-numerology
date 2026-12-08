@@ -904,6 +904,26 @@ function aplicarMascarasData() {
     });
 }
 
+/* MASCARA DE DATA (08/12): os campos eram type="date", que so aceita o
+   formato do sistema (AAAA-MM-DD). Quem digitava 15/03/1985 via o campo
+   apagar. Agora o campo aceita DD/MM/AAAA e o envio converte com
+   converterData(). data-mask-data="1" marca os campos. */
+function aplicarMascaraData(el) {
+  if (!el || el.dataset.maskDataAplicada) return;
+  el.dataset.maskDataAplicada = "1";
+  el.addEventListener("input", function () {
+    var v = this.value.replace(/\D/g, "").slice(0, 8);
+    if (v.length >= 5) v = v.slice(0, 2) + "/" + v.slice(2, 4) + "/" + v.slice(4);
+    else if (v.length >= 3) v = v.slice(0, 2) + "/" + v.slice(2);
+    this.value = v;
+  });
+}
+function ligarMascarasData(raiz) {
+  (raiz || document).querySelectorAll('[data-mask-data="1"]').forEach(aplicarMascaraData);
+}
+document.addEventListener("DOMContentLoaded", function () { ligarMascarasData(); });
+if (document.readyState !== "loading") ligarMascarasData();
+
 function converterData(v) {
     var p = (v || "").split("/");
     if (p.length === 3 && p[0].length === 2) {

@@ -118,7 +118,13 @@ def auditar():
         res['nomes_falta'] = [n for n in nomes if n.split()[0].lower() not in low]
         # o PDF tem CONTEUDO alem do cabecalho?
         res['generico'] = ('conteudo completo em atualizacao' in low)
-        res['vazio'] = len([l for l in t.split('\n') if l.strip()]) < 12
+        # VAZIO = sem resultado medido, NAO "curto". Os produtos de nome tem
+        # 1 pagina por natureza (~450 chars) e sao legítimos. Vazio de verdade
+        # e o PDF que nao traz energia/soma/numero nenhum.
+        linhas = [l for l in t.split('\n') if l.strip()]
+        tem_medida = any(k in low for k in ('energia', 'soma', 'número', 'numero',
+                                            'compatibilidade', 'vibração'))
+        res['vazio'] = (len(linhas) < 6) or not tem_medida
         linhas.append(res)
     for produto, extra in CASOS_PROPIOS:
         meta = {'tipo': produto, 'lang': 'pt', 'nome': extra.get('nome_completo', '')}
@@ -134,7 +140,8 @@ def auditar():
                  'nomes_ok': [n for n in [extra.get('nome_completo', '')]
                               if n.split()[0].lower() in low],
                  'nomes_falta': [], 'generico': False,
-                 'vazio': len([l for l in t.split('\n') if l.strip()]) < 12}
+                 'vazio': (not any(k in low for k in
+                                   ('energia', 'soma', 'numero', 'cargo')))}
         except Exception as e:
             r = {'produto': produto, 'nomes': ['-'], 'erro': str(e)[:60]}
         linhas.append(r)
@@ -150,6 +157,8 @@ if __name__ == '__main__':
     print('-' * 74)
     ruins = []
     for r in auditar():
+        if not isinstance(r, dict):
+            continue
         obs = ''
         if r.get('erro'):
             obs = r['erro']

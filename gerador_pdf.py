@@ -132,9 +132,15 @@ def pagina_sucesso(pdf_path, nome, prod_nome, lang="pt"):
     
 # ===== FUNÇÃO ÚNICA DO ORQUESTRADOR =====
 # ===== PRODUTOS DA IA DE NOMES (7 cards) =====
+# PRODUTOS QUE "MEDEM NOME + SUGEREM" (template de 3 nomes)
+# DEFEITO (08/12): bebe, artistico, assinatura e negocio ficavam FORA deste
+# conjunto, mas seus cards prometem "Sugestoes de nomes / Su gestoes de palco /
+# Variacoes sugeridas / Sugestoes empresariais". Caiam num template generico
+# que ignorava a sugestao — o cliente pagava e nao recebia o que o card diz.
 IA_NOMES = {
     "nome_pet", "nickname", "nome_dominio", "nome_canal",
     "nome_equipe", "nome_projeto", "nome_evento",
+    "bebe", "artistico", "assinatura", "negocio",
 }
 
 # Produtos que somam o endereco como ele e usado (digito e @)
@@ -177,11 +183,15 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
 
         if avaliar_nomes:
             try:
-                res = avaliar_nomes(nomes, tipo or "outro", energia, lang, sexo,
+                # O PRODUTO manda o tipo (08/12). Antes caia em "outro" e o
+                # banco do "outro" e de nomes de pet — o Bebe recebia "Thor".
+                # Agora o tipo default e o proprio produto, que tem alias e
+                # banco curado em nome_energia (_ALIAS_TIPO / BANCOS_PROPRIOS).
+                res = avaliar_nomes(nomes, tipo or produto, energia, lang, sexo,
                                     web=(produto in PRODUTOS_WEB))
             except TypeError:
                 # funcao antiga ainda ativa: cai para a assinatura de 4 argumentos
-                res = avaliar_nomes(nomes, tipo or "outro", energia, lang)
+                res = avaliar_nomes(nomes, tipo or produto, energia, lang)
         else:
             # fallback: entrega os nomes sem calculo, marcando a falha
             res = {"energia_alvo": energia, "tipo": tipo, "idioma": lang,
@@ -190,6 +200,17 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
                    "escolhido": nomes[0] if nomes else "",
                    "sugestao": None, "sugestao_idioma": None,
                    "sugestao_real": None, "total_opcoes": len(nomes)}
+
+        # PET NAO SUGERE NOME (Antonio, 08/12): "deixe o cliente escolher, so
+        # faca a medicao". Aqui `tipo` e a especie (cachorro/gato), nao o
+        # produto — por isso a checagem e pelo nome do produto.
+        if produto == "nome_pet":
+            for _k in ("sugestao", "sugestao_idioma", "sugestao_real",
+                       "sugestao_sexo"):
+                res[_k] = None
+            res["total_opcoes"] = len(res.get("entradas") or [])
+            if not res.get("escolhido") and res.get("entradas"):
+                res["escolhido"] = res["entradas"][0]["nome"]
 
         dados["ia_nomes"] = res
         dados["tipo"] = tipo

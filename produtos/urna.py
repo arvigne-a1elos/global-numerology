@@ -178,9 +178,35 @@ def validar_nomes_urna(nomes, cargo_key, lang="pt", genero="masculino", nome_bas
     if not ideal and base:
         c, a, at = _formas(cargo_key, lang, genero)
         cand = [f"{c} {base}", f"{a} {base}", f"{at} {base}", f"{base} - {c}"]
+        _vistos = set()
         for txt in cand:
             g = _energia_grafia(txt)
+            # as duas abreviacoes do cargo costumam ser a MESMA string
+            # ("Ver." e "Ver." no portugues): sem dedupe a urna mostrava a
+            # mesma grafia duas vezes entre as 3 sugestoes.
+            if g["forma"].lower() in _vistos:
+                continue
+            _vistos.add(g["forma"].lower())
             sugs.append({"nome": g["forma"], "energia": g["energia"], "eh_ideal": g["eh_ideal"]})
+            if len(sugs) >= 3:
+                break
+        sugs.sort(key=lambda s: (not s["eh_ideal"], s["energia"]))
+        # Antonio (08/12): nivelar por TRES grafias. Antes o corte podia
+        # entregar menos que isso quando a base do nome nao rendia candidatos.
+        sugs = sugs[:3]
+    # garante 3 sugestoes sempre que houver base (nivelar por 3 grafias)
+    if not ideal and base and len(sugs) < 3:
+        c, a, at = _formas(cargo_key, lang, genero)
+        extras = [f"{base} {c}", f"{base} {a}", f"{base} {at}",
+                  f"{base} ({c})", f"{base} - {at}"]
+        vistos = {s["nome"].lower() for s in sugs}
+        for txt in extras:
+            g = _energia_grafia(txt)
+            if g["forma"].lower() in vistos:
+                continue
+            vistos.add(g["forma"].lower())
+            sugs.append({"nome": g["forma"], "energia": g["energia"],
+                         "eh_ideal": g["eh_ideal"]})
             if len(sugs) >= 3:
                 break
         sugs.sort(key=lambda s: (not s["eh_ideal"], s["energia"]))

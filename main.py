@@ -1473,7 +1473,10 @@ def regenerar_pdf_por_meta(meta):
         if alvo:
             res["energia_desejada"] = alvo
             res["match"] = any(d.get("match") for d in detalhe)
-        res["sugestao_ia"] = gerar_sugestao_ia(prod, alvo, lang)
+        # PET NAO SUGERE NOME (Antonio, 08/12): "deixe o cliente escolher, so
+        # faca a medicao". Nos outros produtos de nome a sugestao continua.
+        if prod != "nome_pet":
+            res["sugestao_ia"] = gerar_sugestao_ia(prod, alvo, lang)
         return res
 
     def _analisar_casal_com_datas():
