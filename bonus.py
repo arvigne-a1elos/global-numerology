@@ -191,7 +191,11 @@ def consultar(codigo: str, db=None) -> dict | None:
     proprio = db is None
     db = db or _sessao()
     try:
-        c = db.get(BonusCode, (codigo or "").strip().upper())
+        # DEFEITO CORRIGIDO (08/12): aqui fazia .upper(). O codigo novo DIFERE
+        # maiuscula de minuscula (12 caracteres do alfabeto misto), entao
+        # subir a caixa fazia um codigo valido nao ser encontrado — quem
+        # resgatava recebia "nao encontrado". normalizar() preserva a caixa.
+        c = db.get(BonusCode, normalizar(codigo))
         if not c:
             return None
         return {"codigo": c.codigo, "produto": c.produto, "usado": bool(c.usado),
@@ -210,7 +214,7 @@ def resgatar(codigo: str, email: str = "", db=None) -> dict:
     proprio = db is None
     db = db or _sessao()
     try:
-        cod = (codigo or "").strip().upper()
+        cod = normalizar(codigo)
         if not codigo_valido(cod):
             return {"ok": False, "motivo": "formato"}
         c = db.get(BonusCode, cod)

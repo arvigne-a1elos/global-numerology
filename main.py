@@ -2264,7 +2264,9 @@ async def bonus_gerar(lang: str = "pt", produto: str = "", bonus: str = "",
     que corresponde ao produto pedido — a marcação de uso já aconteceu, e
     repetir o resgate é recusado (senão um código viraria infinitos PDFs).
     """
-    cod = (bonus or "").strip().upper()
+    # DEFEITO CORRIGIDO (08/12): .upper() destruia o codigo, que diferencia
+    # maiuscula de minuscula. Toda entrega por bonus caia em "nao encontrado".
+    cod = _bonus.normalizar(bonus or "")
     if not _bonus.codigo_valido(cod):
         raise HTTPException(400, "Codigo invalido")
     info = _bonus.consultar(cod)
