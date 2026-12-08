@@ -94,8 +94,15 @@ FONTE_POR_IDIOMA = {
     "tr": ("DejaVu", "DejaVu-Bold"),
     "ru": ("DejaVu", "DejaVu-Bold"),
     "vi": ("NotoSansVi", "NotoSansVi-Bold"),       # cai em DejaVu se Noto não existir
-    "he": ("NotoSansHebrew", "NotoSansHebrew"),
-    "ar": ("NotoNaskhArabic", "NotoNaskhArabic"),
+    # ARABE E HEBRAICO USAM DEJAVU (08/12)
+    # Motivo medido: NotoNaskhArabic e NotoSansHebrew NAO tem glifos latinos
+    # (cmap sem 'A', sem 'a'), entao "Maria Silva" saia em branco, e o shaping
+    # do proprio ReportLab ja renderiza o arabe corretamente. DejaVu cobre
+    # latino + arabe + hebraico no mesmo paragrafo, sem preparacao manual.
+    # A preparacao (reshaper+bidi) continua existindo, mas NAO e aplicada
+    # aqui: aplicar por cima do shaping do ReportLab inverte o texto.
+    "he": ("DejaVu", "DejaVu-Bold"),
+    "ar": ("DejaVu", "DejaVu-Bold"),
     "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
     "zh": ("STSong-Light", "STSong-Light"),
 }
@@ -120,11 +127,37 @@ try:
 except Exception:
     _BIDI_OK = False
 
+FONTE_LATINA = "DejaVu"
+
+
+def latinizar_para_rtl(texto, lang):
+    """Envolve trechos latinos em <font> para nao sumirem no PDF arabe/hebraico.
+
+    DEFEITO (08/12): NotoNaskhArabic e NotoSansHebrew NAO tem glifos latinos
+    (verificado: 'A' e 'a' ausentes do cmap). Num PDF em arabe, "Maria Silva"
+    era impresso em branco — o cliente via a compatibilidade sem os nomes.
+    Aqui cada sequencia latina recebe a fonte DejaVu; o resto fica na arabe.
+    """
+    if not texto or lang not in IDIOMAS_RTL:
+        return texto
+    import re as _re
+    def _troca(m):
+        return '<font name="%s">%s</font>' % (FONTE_LATINA, m.group(0))
+    # sequencias com letras latinas (com acento), digitos e pontuacao de nome
+    return _re.sub(r"[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F0-9 .,'\-]*",
+                   _troca, str(texto))
+
+
 def preparar_texto(texto, lang):
-    """Texto para desenhar no PDF. Árabe/hebraico recebem reshaping + bidi."""
-    if not texto or lang not in IDIOMAS_RTL or not _BIDI_OK:
-        return texto
-    try:
-        return get_display(arabic_reshaper.reshape(str(texto)))
-    except Exception:
-        return texto
+    """IDENTIDADE — nao transforma nada.
+
+    DEFEITO HISTORICO (corrigido 08/12): esta funcao aplicava
+    arabic_reshaper + bidi ANTES de o ReportLab desenhar. Como o ReportLab ja
+    faz o shaping correto para fonte TTF, a preparacao manual invertia o texto
+    ('توافق الفريق' virava 'ﻖﻳﺮﻔﻟﺍ ﻖﻓﺍﻮﺗ') e, aplicada duas vezes, desfazia a si
+    mesma. Medido: fonte DejaVu SEM preparacao imprime o arabe certo, com nome
+    latino e acento no meio.
+
+    Mantida como identidade para nao quebrar as chamadas existentes.
+    """
+    return texto

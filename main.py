@@ -70,7 +70,11 @@ except Exception:
 MOEDA = {
     "pt": "brl", "en": "usd", "es": "eur", "it": "eur", "fr": "eur", "de": "eur",
     "ja": "jpy", "zh": "cny", "ru": "rub", "id": "idr", "tr": "try",
-    "vi": "vnd", "he": "ils", "ar": "sar"
+    "vi": "vnd", "he": "ils",
+    # Argelino: decisao do Antonio (08/12) — a capa do arabe diz AED (dirham
+    # dos Emirados), entao a cobranca passa a ser AED. Antes era "sar"
+    # (rial saudita): divergencia real de pais, nao de codigo.
+    "ar": "aed"
 }
 
 # ===== APP (OBRIGATÓRIO ANTES DE QUALQUER ROTA) =====
@@ -1484,9 +1488,21 @@ def regenerar_pdf_por_meta(meta):
         a2 = partes[1].split(";")[1] if len(partes) > 1 and ";" in partes[1] else ""
         return analisar_casal(n1, d1, n2, d2, apelido1=a1, apelido2=a2, lang=lang)
         
-    def _analisar_multi_com_datas(fn, dado, detalhe, nome):
-        nomes = [x.strip() for x in (dado or nome).split("|")]
-        nomes = [n for n in nomes if n][:3]
+    def _analisar_multi_com_datas(fn, dado, detalhe, nome, d2="", d3=""):
+        """Monta as linhas de N membros para familia e equipe.
+
+        DEFEITO CORRIGIDO (08/12): a funcao so olhava `dado`. O front manda
+        3 nomes em dado/dado2/dado3, entao equipe e familia recebiam UM nome so
+        — e o PDF saia sem resultado: 1 membro, 0 pares, nenhuma compatibilidade.
+        Agora junta os tres, e usa o `detalhe` (datas) quando existir.
+        """
+        nomes = [x.strip() for x in (dado or "").split("|")]
+        nomes += [x.strip() for x in (d2 or "").split("|")]
+        nomes += [x.strip() for x in (d3 or "").split("|")]
+        nomes = [n for n in nomes if n]
+        if not nomes and nome:
+            nomes = [nome.strip()]
+        nomes = nomes[:3]
         datas = [x.strip() for x in (detalhe or "").split("|")]
         datas = [d for d in datas if d][:3]
         linhas = []
@@ -1498,8 +1514,8 @@ def regenerar_pdf_por_meta(meta):
     CALC_ESPECIFICO = {
         "imovel": lambda: analisar_imovel(dado, dado2, dado3, lang),
         "casal":     lambda: _analisar_casal_com_datas(),
-        "familia": lambda: _analisar_multi_com_datas(analisar_familia, dado, meta.get("detalhe",""), nome),
-        "compatibilidade_equipes": lambda: _analisar_multi_com_datas(analisar_equipe, dado, meta.get("detalhe",""), nome),
+        "familia": lambda: _analisar_multi_com_datas(analisar_familia, dado, meta.get("detalhe",""), nome, dado2, dado3),
+        "compatibilidade_equipes": lambda: _analisar_multi_com_datas(analisar_equipe, dado, meta.get("detalhe",""), nome, dado2, dado3),
         "nome_pet":  _analisar_nome_duplo,
         "nickname":  _analisar_nome_duplo,
         "nome_dominio": _analisar_nome_duplo,

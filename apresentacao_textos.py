@@ -306,24 +306,31 @@ def _aplicar_correcoes():
                 d["pix_kpis"] = kpis
                 d["pix_metricas"] = kpis
 
-        # 3) o sumario tambem citava a seed com o valor antigo.
-        # Reconstroi em vez de substituir por regex: o regex deixava sufixo
-        # duplicado ("¥ 98.61百万億", "Rp 11,3 miliarliar") porque casava o
-        # valor e nao o sufixo que vinha depois.
+        # 3) o sumario citava a seed com o valor antigo.
+        # DEFEITO CORRIGIDO (08/12): a primeira versao reescrevia QUALQUER card
+        # com simbolo de moeda — e trocava o card "Bem-estar global US$ 6,8 tri"
+        # pelo valor da seed ("R$ 3,5 mi"). Agora so o card cuja frase fala de
+        # seed/rodada/investimento e reescrito.
         cards = list(d.get("sumario_cards") or d.get("sum_itens") or [])
         mudou = False
-        SIMBOLOS = ("R$", "US$", "€", "£", "¥", "₽", "₪", "﷼", "₺", "₫", "Rp", "TL")
+        SIMBOLOS = ("R$", "US$", "€", "£", "¥", "₽", "₪", "﷼", "AED", "₺", "₫", "Rp", "TL")
+        CHAVES_SEED = ("seed", "rodada", "ronda", "semente", "raund", "round",
+                       "tur", "turu", "vòng", "جولة", "种子", "シード", "סבב",
+                       "раунд", "ronde", "투자")
         for i, c in enumerate(cards):
             if len(c) < 3:
                 continue
             terceiro = str(c[2])
+            junto = (" ".join(str(x) for x in c)).lower()
+            if not any(k in junto for k in CHAVES_SEED):
+                continue                      # nao e o card da seed
             pos = -1
             for simb in SIMBOLOS:
                 k = terceiro.find(simb)
                 if k >= 0 and (pos < 0 or k < pos):
                     pos = k
             if pos < 0:
-                continue          # card sem valor monetario: nao mexer
+                continue
             prefixo = terceiro[:pos].rstrip(" ·—-")
             cards[i] = (c[0], c[1], "%s · %s" % (prefixo, M.seed(L)))
             mudou = True

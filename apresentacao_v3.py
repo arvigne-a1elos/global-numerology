@@ -525,20 +525,48 @@ class Doc(BaseDocTemplate):
         c.saveState()
         rtl = _fontes(self.lang)[2]
         reg, bld, _ = _fontes(self.lang)
-        y = 10 * mm
+        y = 9 * mm
         c.setStrokeColor(CINZA_L)
         c.setLineWidth(0.6)
-        c.line(MARGEM, y + 5 * mm, LARG - MARGEM, y + 5 * mm)
-        c.setFont(reg, 6.6)
+        c.line(MARGEM, y + 7 * mm, LARG - MARGEM, y + 7 * mm)
+
+        # --- linha 1: marca a esquerda, LOGO DO SITE a direita ---
+        marca = T(self.lang, "capa_titulo", "titulo", padrao="A1ELOS Global Numerology")
+        c.setFont(reg, 6.8)
         c.setFillColor(CINZA)
-        txt = T(self.lang, "capa_titulo", "titulo", padrao="A1ELOS Global Numerology")
         duns = "DUNS 942242668 · CONFIDENCIAL · 2026"
         if rtl:
-            c.drawRightString(LARG - MARGEM, y, "%s · %d" % (duns, doc.page))
-            c.drawString(MARGEM, y, txt)
+            c.drawRightString(LARG - MARGEM, y + 8.4 * mm, duns)
+            c.drawString(MARGEM, y + 8.4 * mm, marca)
         else:
-            c.drawString(MARGEM, y, "%s · %s" % (txt, duns))
-            c.drawRightString(LARG - MARGEM, y, "%d" % doc.page)
+            c.drawString(MARGEM, y + 8.4 * mm, "%s · %s" % (marca, duns))
+            c.drawRightString(LARG - MARGEM, y + 8.4 * mm, "")
+
+        # --- linha 2: CONTATOS (voltaram em 08/12; estavam no rodape antigo) ---
+        contato = "a1elos.consultoria@gmail.com · contato@a1elos.com · www.a1elos.com"
+        c.setFont(reg, 6.2)
+        c.setFillColor(CINZA)
+        c.drawCentredString(LARG / 2.0, y + 3.4 * mm, contato)
+
+        # --- linha 3: numeracao FOLHA-TOTAL (Antonio, 08/12: "01-13") ---
+        total = getattr(doc, "_total_paginas", None) or doc.page
+        c.setFont(bld, 7)
+        c.setFillColor(GOLD)
+        c.drawRightString(LARG - MARGEM, y, "%02d-%02d" % (doc.page, total))
+        c.setFont(reg, 6.2)
+        c.setFillColor(CINZA)
+        c.drawString(MARGEM, y, marca)
+
+        # segunda marca (do site) no canto direito da linha 1
+        p2 = os.path.join(RAIZ, "static", "A1ELOS.png")
+        p2 = os.path.join(RAIZ, "static", "A1ELOS-logo-pequeno.png") if os.path.exists(
+            os.path.join(RAIZ, "static", "A1ELOS-logo-pequeno.png")) else p2
+        if os.path.exists(p2):
+            try:
+                c.drawImage(p2, LARG - MARGEM - 9 * mm, y + 2.2 * mm,
+                            width=9 * mm, height=9 * mm, mask="auto")
+            except Exception:
+                pass
         c.restoreState()
 
 
@@ -555,6 +583,28 @@ def _logo(largura):
         return Image(p, width=largura, height=largura)
     except Exception:
         return Spacer(1, 1)
+
+
+def _fio(lang, espaco=5):
+    """Linha fina de separacao entre blocos.
+
+    Antonio (08/12): "aproximar as informacoes com algum tipo de linha de
+    separacao". Em vez de empurrar cada bloco para uma folha nova, os blocos
+    afins ficam na mesma folha, separados por este fio.
+    """
+    from reportlab.platypus import Flowable
+
+    class _Fio(Flowable):
+        def wrap(self, aw, ah):
+            self.aw = aw
+            return aw, espaco * 2 + 0.6
+
+        def draw(self):
+            self.canv.setStrokeColor(colors.HexColor("#D8DBE2"))
+            self.canv.setLineWidth(0.5)
+            self.canv.line(0, espaco, self.aw, espaco)
+
+    return _Fio()
 
 
 def _capa(lang):
@@ -925,8 +975,13 @@ def _negocio(lang):
     f.append(Spacer(1, 6))
     cols = T(lang, "negocio_colunas", "modelo_itens") or []
     if cols:
-        larg = (LARG - 2 * MARGEM - 86)
-        esqu = graf_pizza(lang, [(str(a), str(b)) for a, b in cols], 86, 52)
+        # Antonio (08/12): a pizza deve ocupar espaco similar ao das tabelas,
+        # para ressaltar os dados. Antes eram 86x52pt num canto.
+        _larg_pizza = (LARG - 2 * MARGEM) * 0.46
+        _alt_pizza = _larg_pizza * 0.72
+        larg = (LARG - 2 * MARGEM) - _larg_pizza - 8
+        esqu = graf_pizza(lang, [(str(a), str(b)) for a, b in cols],
+                          _larg_pizza, _alt_pizza)
         cel = []
         for _c in cols:
             _cl = (list(_c) + ["", ""])
@@ -940,7 +995,7 @@ def _negocio(lang):
                                   ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                   ("RIGHTPADDING", (0, 0), (-1, -1), 0),
                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
-        t = Table([[esqu, dir_]], colWidths=[90, larg])
+        t = Table([[esqu, dir_]], colWidths=[_larg_pizza, larg])
         t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
                                ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
@@ -1232,70 +1287,79 @@ def gerar_documento(lang="pt", caminho=None, paisagem=False):
                                       "apresentacao_%s_%s.pdf" % (sufixo, lang))
     ant = _paisagem(paisagem)
     try:
-        return _montar_pdf(lang, caminho)
+        # DUAS PASSADAS para saber o TOTAL de folhas: a numeracao pedida e
+        # "01-13 / 02-13", e o total so existe depois de montar o documento.
+        # A primeira passada conta, a segunda grava o PDF final.
+        n = 0
+        try:
+            n = _montar_pdf(lang, caminho, apenas_contar=True) or 0
+        except Exception as _e:
+            logger.warning("contagem de paginas falhou: %s", _e)
+        return _montar_pdf(lang, caminho, total=n)
     finally:
         _restaurar(ant)
 
 
-def _montar_pdf(lang, caminho):
+def _montar_pdf(lang, caminho, total=0, apenas_contar=False):
     doc = Doc(caminho, lang)
+    doc._total_paginas = total
 
     fluxo = []
     fluxo += _capa(lang)
     fluxo.append(PageBreak())
 
     fluxo += _sumario(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _sobre(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(PageBreak())
+
     fluxo += _mercado(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _problema(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(PageBreak())
+
     fluxo += _solucao(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _alcance(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(PageBreak())
+
     fluxo += _novos_mercados(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _preco(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(PageBreak())
+
     fluxo += _portfolio(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _rh_destaque(lang)
-    fluxo.append(PageBreak())
-
+    fluxo.append(_fio(lang))
     fluxo += _projecoes(lang)
     fluxo.append(PageBreak())
 
     fluxo += _tracao(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(_fio(lang))
     fluxo += _roteiro(lang)
     fluxo.append(PageBreak())
 
     fluxo += _negocio(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(_fio(lang))
     fluxo += _banners(lang)
     fluxo.append(PageBreak())
 
     fluxo += _b2b(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(_fio(lang))
     fluxo += _invest(lang)
     fluxo.append(PageBreak())
 
     fluxo += _pix(lang)
-    fluxo.append(Spacer(1, 10))
+    fluxo.append(_fio(lang))
     fluxo += _referencias(lang)
     fluxo.append(PageBreak())
 
     fluxo += _final(lang)
 
     doc.build(fluxo)
+    if apenas_contar:
+        return doc.page          # numero de paginas da ultima folha
     return caminho
 
 

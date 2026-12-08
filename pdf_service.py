@@ -1279,13 +1279,28 @@ except Exception:
     _escape_xml = lambda v: str(v)
 
 
+# idioma corrente do documento sendo montado (definido por _pdf_relacao)
+_LANG_ATUAL = {"lang": "pt"}
+
+
 def _rel_escape(v):
     """Escapa para XML e blinda contra bool, None e números.
 
     xml.sax.saxutils.escape() chama .replace() no argumento; um booleano
     derruba o PDF inteiro com "'bool' object has no attribute 'replace'".
+
+    Em arabe/hebraico, envolve trechos latinos na fonte DejaVu: NotoNaskhArabic
+    e NotoSansHebrew nao tem glifos latinos e "Maria Silva" saia em branco.
     """
-    return _escape_xml("" if v is None else str(v))
+    txt = _escape_xml("" if v is None else str(v))
+    lang = _LANG_ATUAL.get("lang", "pt")
+    if lang in ("ar", "he") and txt.strip():
+        try:
+            from fontes import latinizar_para_rtl
+            txt = latinizar_para_rtl(txt, lang)
+        except Exception:
+            pass
+    return txt
     
 REL_TXT = {
     "pt": {"grau1": "Dissonância", "grau2": "Média — Acordo/Desacordo",
@@ -1446,11 +1461,18 @@ class _NumCanvas(_rl_canvas.Canvas):
 
     def save(self):
         total = len(self._estados)
+        # DEFEITO (08/12): a numeracao saia "1 2 من" em arabe e "1 2 de 2" no
+        # portugues quando havia 2 folhas — o texto era desenhado em ordem
+        # invertida pelo shaping e sem o separador. Agora usa o formato
+        # "01-02" (folha atual e total), que o Antonio pediu para as
+        # apresentacoes e que tambem protege contra folha extraviada aqui.
+        _fr, _fb = fonte_para(_LANG_PAG)
         for st in self._estados:
             self.__dict__.update(st)
-            self.setFont(FONTE, 7)
+            self.setFont(_fr, 7)
             self.setFillColor(GOLD)
-            self.drawRightString(A4[0] - 50, 22, "%d %s %d" % (self._pageNumber, _PAG_DE.get(_LANG_PAG, "de"), total))
+            self.drawRightString(A4[0] - 50, 22,
+                                 "%02d-%02d" % (self._pageNumber, total))
             _rl_canvas.Canvas.showPage(self)
         _rl_canvas.Canvas.save(self)
 
@@ -1829,6 +1851,7 @@ ABERTURA_RELACAO = {
 # ---------- FAMÍLIA / EQUIPES ----------
 def _pdf_relacao(produto, dados, lang, contexto, tag):
     lang = lang or "pt"
+    _LANG_ATUAL["lang"] = lang
     dados = dict(dados or {})
     L = _rel(lang)
     _b_nome, _b_apel, _b_sint, _lbl_apel = _L_BLOCO.get(lang) or _L_BLOCO["pt"]
@@ -1914,16 +1937,34 @@ def _pdf_relacao(produto, dados, lang, contexto, tag):
             larguras = [265, 85, 145]
         e.append(_rel_tabela(linhas, larguras, fr))
         e.append(Spacer(1, LINHA))
+
+    # ===== BLOCO 3 — COMPATIBILIDADE ENTRE PARES =====
+    # Estava DENTRO do if de apelido: sem apelido o PDF saia sem
+    # compatibilidade nenhuma, que e o produto inteiro.
+    if pares:
         for p in pares:
-            ap1 = (p.get("apelido1") or "").strip()
-            ap2 = (p.get("apelido2") or "").strip()
-            if not (ap1 and ap2):
+            # DEFEITO (08/12): usava SÓ o apelido e, sem ele, pulava o par com
+            # `continue` — o cliente recebia o PDF sem nenhuma compatibilidade.
+            # Agora cai no nome completo e, quando não há apelido, explica pela
+            # compatibilidade do NOME COMPLETO.
+            tem_apelido = bool((p.get("apelido1") or "").strip() and
+                               (p.get("apelido2") or "").strip())
+            if tem_apelido:
+                ap1 = (p.get("apelido1") or "").strip()
+                ap2 = (p.get("apelido2") or "").strip()
+                comp_a = p.get("compatibilidade_apelido")
+                rotulo_energia = L.get("energia_apelido") or L["energia"]
+            else:
+                ap1 = (p.get("membro1") or "").strip()
+                ap2 = (p.get("membro2") or "").strip()
+                comp_a = p.get("compatibilidade")
+                rotulo_energia = L["energia"]
+            if not (ap1 and ap2) or comp_a is None:
                 continue
-            comp_a = p.get("compatibilidade_apelido")
             e.append(Paragraph("<b>%s × %s</b>" % (_rel_escape(ap1), _rel_escape(ap2)),
                                _estilo("A1", fb, 11, DARK, TA_LEFT, sa=2)))
             e.append(Paragraph("%s: <b>%s</b> — %s" % (
-                L["compat"], comp_a if comp_a is not None else "—",
+                L["compat"], comp_a,
                 _rel_escape(_rel_grau(comp_a, lang) if comp_a is not None else "")),
                 _estilo("A2", fr, 10, DARK, TA_LEFT, sa=2)))
             if comp_a == 1:

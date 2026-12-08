@@ -47,6 +47,7 @@ POR_USD = {
     "TRY": 50.965,
     "ILS": 3.10,
     "SAR": 3.75,
+    "AED": 3.6725,   # xe.com, 07/12/2026
     "RUB": 80.0,
 }
 
@@ -62,7 +63,9 @@ MOEDA = {
     "zh": ("CNY", "¥",    0, ".", ","),
     "ru": ("RUB", "₽",    0, ",", " "),
     "he": ("ILS", "₪",    0, ".", ","),
-    "ar": ("SAR", "﷼",    0, ".", ","),
+    # AED (dirham dos Emirados) — decisao do Antonio em 08/12, para casar com
+    # a capa do arabe. Antes era SAR e o PDF cobrava/mostrava moeda diferente.
+    "ar": ("AED", "AED",  0, ".", ","),
     "id": ("IDR", "Rp",   0, ",", "."),
     "tr": ("TRY", "₺",    0, ",", "."),
     "vi": ("VND", "₫",    0, ",", "."),

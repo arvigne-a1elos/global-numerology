@@ -21,7 +21,10 @@ IDIOMAS = ["pt", "en", "es", "it", "fr", "de", "ja", "zh",
 SIMBOLO = {
     "pt": "R$", "en": "US$", "es": "€", "it": "€", "fr": "€", "de": "€",
     "ja": "¥", "zh": "¥", "ru": "₽", "id": "Rp", "tr": "TL", "vi": "₫",
-    "he": "₪", "ar": "﷼",
+    "he": "₪",
+    # Antonio (08/12): a capa do arabe diz AED (dirham). O simbolo da moeda
+    # dos Emirados e "د.إ"; mantemos "AED" por ser o que a capa desenha.
+    "ar": "AED",
 }
 
 # Valores em UNIDADES MENORES (centavos) — o que o Stripe cobra.
