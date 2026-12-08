@@ -39,7 +39,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT, TA_JUSTIFY
 import qrcode
 import dateutil.parser as dp
 import smtplib
@@ -213,25 +213,24 @@ def _fonte_do_idioma(lang):
     return fonte_para(lang)
 
 
-FONTE_POR_IDIOMA = {
-    # Latinos
-    'pt': ('DejaVu', 'DejaVu-Bold'),
-    'en': ('DejaVu', 'DejaVu-Bold'),
-    'es': ('DejaVu', 'DejaVu-Bold'),
-    'fr': ('DejaVu', 'DejaVu-Bold'),
-    'de': ('DejaVu', 'DejaVu-Bold'),
-    'it': ('DejaVu', 'DejaVu-Bold'),
-    'id': ('DejaVu', 'DejaVu-Bold'),
-    'ru': ('DejaVu', 'DejaVu-Bold'),
-    'tr': ('DejaVu', 'DejaVu-Bold'),
-    'vi': ('DejaVu', 'DejaVu-Bold'),
-    # RTL
-    'he': ('NotoSansHebrew', 'NotoSansHebrew-Bold'),
-    'ar': ('NotoNaskhArabic', 'NotoNaskhArabic-Bold'),
-    # CJK — TTF real
-    'ja': ('HeiseiKakuGo-W5', 'HeiseiKakuGo-W5'),
-    'zh': ('STSong-Light', 'STSong-Light'),
-}
+# FONTE_POR_IDIOMA delega para fontes.fonte_para (fonte ÚNICA desde 08/12).
+# Antes havia TRES mapas de fonte no projeto: fontes.py, pdf_service._ia_fonte
+# e este — e eles divergiram. O de hebraico mandava para "NotoSansHebrew-Bold",
+# que nunca e registrada, e todo Paragraph estourava (PDF com \x00 ou vazio).
+FONTE_POR_IDIOMA = {}
+
+
+def _fonte_do_idioma(lang):
+    """(regular, negrito) do idioma, sempre da fonte unica."""
+    if lang not in FONTE_POR_IDIOMA:
+        from fontes import fonte_para as _fp
+        try:
+            FONTE_POR_IDIOMA[lang] = _fp(lang)
+        except Exception:
+            FONTE_POR_IDIOMA[lang] = ("DejaVu", "DejaVu-Bold")
+    return FONTE_POR_IDIOMA[lang]
+
+
 
 IDIOMAS_RTL = {'he', 'ar'}
 
@@ -511,7 +510,7 @@ FONTE = "Helvetica"
 FN = "Helvetica-Bold"
 
 def estilo(tam, bold, cor, alinh=TA_LEFT, antes=0, depois=0, fonte=None, lang="pt"):
-    regular, negrito = FONTE_POR_IDIOMA.get(lang, ("Helvetica", "Helvetica-Bold"))
+    regular, negrito = _fonte_do_idioma(lang)
     fn = fonte or (negrito if bold else regular)
     if lang in IDIOMAS_RTL and alinh == TA_LEFT:
         alinh = TA_RIGHT
@@ -890,21 +889,70 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         logger.error(f"SMTP: {e}")
         return False
 
+# ONG em 14 idiomas (08/12). Antes o PDF inteiro saia em PORTUGUES em
+# qualquer idioma: "VALIDACAO DE NOME DE ENTIDADE", "Natureza:", "Recomendacao:".
+ONG_TXT = {
+ "pt": {"t": "VALIDAÇÃO DE NOME DE ENTIDADE", "nat": "Natureza", "tip": "Tipo",
+        "esc": "Escopo", "en": "Energia pesquisada", "rec": "Recomendação",
+        "item": "Item", "nome": "Nome", "sigla": "Sigla", "melhor": "Melhor"},
+ "en": {"t": "ENTITY NAME VALIDATION", "nat": "Nature", "tip": "Type",
+        "esc": "Scope", "en": "Researched energy", "rec": "Recommendation",
+        "item": "Item", "nome": "Name", "sigla": "Acronym", "melhor": "Best"},
+ "es": {"t": "VALIDACIÓN DE NOMBRE DE ENTIDAD", "nat": "Naturaleza", "tip": "Tipo",
+        "esc": "Alcance", "en": "Energía investigada", "rec": "Recomendación",
+        "item": "Ítem", "nome": "Nombre", "sigla": "Sigla", "melhor": "Mejor"},
+ "it": {"t": "VALIDAZIONE NOME DELL'ENTE", "nat": "Natura", "tip": "Tipo",
+        "esc": "Ambito", "en": "Energia ricercata", "rec": "Raccomandazione",
+        "item": "Voce", "nome": "Nome", "sigla": "Sigla", "melhor": "Migliore"},
+ "fr": {"t": "VALIDATION DU NOM DE L'ENTITÉ", "nat": "Nature", "tip": "Type",
+        "esc": "Portée", "en": "Énergie recherchée", "rec": "Recommandation",
+        "item": "Élément", "nome": "Nom", "sigla": "Sigle", "melhor": "Meilleur"},
+ "de": {"t": "VALIDIERUNG DES ORGANISATIONSNNAMENS", "nat": "Art", "tip": "Typ",
+        "esc": "Umfang", "en": "Untersuchte Energie", "rec": "Empfehlung",
+        "item": "Eintrag", "nome": "Name", "sigla": "Kürzel", "melhor": "Beste"},
+ "ja": {"t": "団体名の検証", "nat": "性質", "tip": "種類", "esc": "範囲",
+        "en": "調査エネルギー", "rec": "推奨", "item": "項目", "nome": "名前",
+        "sigla": "略称", "melhor": "最適"},
+ "zh": {"t": "机构名称验证", "nat": "性质", "tip": "类型", "esc": "范围",
+        "en": "研究能量", "rec": "建议", "item": "项目", "nome": "名称",
+        "sigla": "简称", "melhor": "最佳"},
+ "ru": {"t": "ПРОВЕРКА НАЗВАНИЯ ОРГАНИЗАЦИИ", "nat": "Характер", "tip": "Тип",
+        "esc": "Масштаб", "en": "Исследуемая энергия", "rec": "Рекомендация",
+        "item": "Пункт", "nome": "Название", "sigla": "Аббревиатура", "melhor": "Лучший"},
+ "he": {"t": "אימות שם הארגון", "nat": "אופי", "tip": "סוג", "esc": "היקף",
+        "en": "אנרגיה נחקרת", "rec": "המלצה", "item": "פריט", "nome": "שם",
+        "sigla": "ראשי תיבות", "melhor": "הטוב ביותר"},
+ "ar": {"t": "التحقق من اسم المؤسسة", "nat": "الطبيعة", "tip": "النوع",
+        "esc": "النطاق", "en": "الطاقة المدروسة", "rec": "التوصية",
+        "item": "البند", "nome": "الاسم", "sigla": "الاختصار", "melhor": "الأفضل"},
+ "id": {"t": "VALIDASI NAMA ENTITAS", "nat": "Sifat", "tip": "Jenis",
+        "esc": "Cakupan", "en": "Energi yang diteliti", "rec": "Rekomendasi",
+        "item": "Butir", "nome": "Nama", "sigla": "Singkatan", "melhor": "Terbaik"},
+ "tr": {"t": "KURUM ADI DOĞRULAMA", "nat": "Niteli", "tip": "Tür",
+        "esc": "Kapsam", "en": "Araştırılan enerji", "rec": "Öneri",
+        "item": "Öğe", "nome": "Ad", "sigla": "Kısaltma", "melhor": "En iyi"},
+ "vi": {"t": "XÁC THỰC TÊN TỔ CHỨC", "nat": "Bản chất", "tip": "Loại",
+        "esc": "Phạm vi", "en": "Năng lượng nghiên cứu", "rec": "Khuyến nghị",
+        "item": "Mục", "nome": "Tên", "sigla": "Viết tắt", "melhor": "Tốt nhất"},
+}
+
+
 def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
     path = os.path.join(tempfile.gettempdir(), f"p_ong_{uuid.uuid4().hex[:8]}.pdf")
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=40, bottomMargin=30)
     e = []
     e.append(Spacer(1, 15))
-    e.append(Paragraph("VALIDAÇÃO DE NOME DE ENTIDADE", estilo(16, True, GOLD, TA_CENTER, 0, 6)))
+    _o = ONG_TXT.get(lang) or ONG_TXT["pt"]
+    e.append(Paragraph(_o["t"], estilo(16, True, GOLD, TA_CENTER, 0, 6, lang=lang)))
     nat = (dados.get("natureza") or "ong").upper()
     tip = (dados.get("tipo") or "").replace("_", " ").upper()
     esc = (dados.get("escopo") or "nacional").upper()
-    e.append(Paragraph(f"Natureza: {nat}  |  Tipo: {tip}  |  Escopo: {esc}",
-                       estilo(9, False, GRAY, TA_CENTER, 0, 4)))
-    e.append(Paragraph(f"Energia pesquisada: {dados.get('energia_alvo', 6)}  |  "
+    e.append(Paragraph(f"{_o['nat']}: {nat}  |  {_o['tip']}: {tip}  |  {_o['esc']}: {esc}",
+                       estilo(9, False, GRAY, TA_CENTER, 0, 4, lang=lang)))
+    e.append(Paragraph(f"{_o['en']}: {dados.get('energia_alvo', 6)}  |  "
                        f"Ideal do produto: {dados.get('energia_ideal', 6)} ★",
-                       estilo(10, True, DARK, TA_CENTER, 0, 10)))
+                       estilo(10, True, DARK, TA_CENTER, 0, 10, lang=lang)))
     linhas = [["Item", "Nome", "E. Nome", "Sigla", "E. Sigla", "Melhor"]]
     for i, it in enumerate(dados.get("nomes", []), 1):
         linhas.append([
@@ -994,16 +1042,16 @@ def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
         if blocos:
             e.append(Spacer(1, 10))
             for b in blocos:
-                e.append(Paragraph(b, estilo(9, False, DARK, TA_LEFT, 0, 4)))
+                e.append(Paragraph(b, estilo(9, False, DARK, TA_LEFT, 0, 4, lang=lang)))
     except Exception as _e_ong:
         logger.error("ONG: texto das energias falhou: %s", _e_ong)
 
     if dados.get("recomendacao"):
         e.append(Spacer(1, 10))
-        e.append(Paragraph("<b>Recomendação:</b> " + dados["recomendacao"],
-                           estilo(10, False, DARK)))
+        e.append(Paragraph("<b>%s:</b> " % _o["rec"] + dados["recomendacao"],
+                           estilo(10, False, DARK, lang=lang)))
     e.append(Spacer(1, 10))
-    e.append(Paragraph("(c) A1ELOS", estilo(7, False, GRAY, TA_CENTER)))
+    e.append(Paragraph("(c) A1ELOS", estilo(7, False, GRAY, TA_CENTER, lang=lang)))
     doc.build(e)
     return path
 

@@ -230,10 +230,17 @@ def curto(numero, lang="pt", produto=""):
         if achado_pet:
             return achado_pet
 
-    # 2. texto proprio do produto
+    # 2. texto proprio do produto — MAS SO NO IDIOMA PEDIDO.
+    # DEFEITO CORRIGIDO (08/12): a cascata caia em PADRAO (portugues) antes de
+    # tentar o generico traduzido. Como PRODUTO_CURTO so tem "pt" nos 5
+    # produtos (nome_pet, nome_dominio, nome_projeto, nome_evento, nome_canal),
+    # o cliente em INGLES, ARABE, JAPONES lia portugues no PDF — "Expressão e
+    # carisma" aparecia no relatorio em ingles.
+    # Agora: texto do produto SO se existir no idioma; senao cai no generico,
+    # que tem os 14 idiomas. O pt continua igual.
     if produto:
         propio = PRODUTO_CURTO.get(produto) or {}
-        achado = (propio.get(idioma) or propio.get(PADRAO) or {}).get(n)
+        achado = (propio.get(idioma) or {}).get(n)
         if achado:
             return achado
 

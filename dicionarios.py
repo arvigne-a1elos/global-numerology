@@ -3861,6 +3861,29 @@ ROTULOS_CISSAY = {
 for _l, _d in ROTULOS_CISSAY.items():
     TRAD.setdefault(_l, {}).update(_d)
 
+# CABECALHOS DE TABELA (08/12): numero/valor nunca foram traduzidos,
+# entao as tabelas do PDF saiam com "numero valor" em portugues nos 14
+# idiomas. Aqui vao os dois rotulos em cada um.
+TABELA_LBL = {
+    "ar": {"numero": "الرقم", "valor": "القيمة"},
+    "de": {"numero": "Nummer", "valor": "Wert"},
+    "en": {"numero": "Number", "valor": "Value"},
+    "es": {"numero": "Número", "valor": "Valor"},
+    "fr": {"numero": "Numéro", "valor": "Valeur"},
+    "he": {"numero": "מספר", "valor": "ערך"},
+    "id": {"numero": "Angka", "valor": "Nilai"},
+    "it": {"numero": "Numero", "valor": "Valore"},
+    "ja": {"numero": "番号", "valor": "値"},
+    "pt": {"numero": "Número", "valor": "Valor"},
+    "ru": {"numero": "Число", "valor": "Значение"},
+    "tr": {"numero": "Sayı", "valor": "Değer"},
+    "vi": {"numero": "Số", "valor": "Giá trị"},
+    "zh": {"numero": "数字", "valor": "数值"},
+}
+
+for _l, _d in TABELA_LBL.items():
+    TRAD.setdefault(_l, {}).update(_d)
+
 def t(chave, lang):
     d = TRAD.get(lang, TRAD["pt"])
     return d.get(chave, TRAD["pt"].get(chave, chave))

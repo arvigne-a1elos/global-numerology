@@ -394,6 +394,11 @@ def pdf17(data, nome, bd_str, lang="pt"):
 # ═══════════════════════════════════════════
 def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
+    # FONTE DO IDIOMA (08/12): usava FONTE/FN globais (DejaVu), entao japones e
+    # chines saiam com caracteres nulos. Agora pega do fonte_para(lang).
+    _fr, _fb = fonte_para(lang)
+    global FONTE, FN
+    FONTE, FN = _fr, _fb
     S = PDF_SECOES.get(lang, PDF_SECOES["pt"])
     E = ENERGIA_LBL.get(lang, "Energia")
     path = os.path.join(TMP, f"e_{uuid.uuid4().hex[:8]}.pdf")
@@ -521,19 +526,81 @@ SEXO_NOME = {
 def _ia_fonte(lang):
     """Fonte (regular, bold) para o idioma; cai em Helvetica se indisponivel."""
     try:
+        # he/ar sao DejaVu desde 08/12: NotoNaskhArabic e NotoSansHebrew nao
+        # tem glifos latinos e o nome do cliente saia em branco. Aqui ficava
+        # uma copia antiga do mapa, apontando para as fontes antigas — os
+        # produtos de nome em hebraico saiam com caracteres nulos (\x00).
+        # Agora delega para fontes.fonte_para, que e a fonte unica.
         mapa = {
             "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
             "zh": ("STSong-Light", "STSong-Light"),
-            # he/ar: so existe o Regular no repo; apontar para "-Bold" (que nunca
-            # e registrada) fazia todo Paragraph estourar e o PDF sair vazio.
-            "he": ("NotoSansHebrew", "NotoSansHebrew"),
-            "ar": ("NotoNaskhArabic", "NotoNaskhArabic"),
         }
         if lang in mapa:
             return mapa[lang]
         return ("DejaVu", "DejaVu-Bold")
     except Exception:
         return ("Helvetica", "Helvetica-Bold")
+
+# TIPOS DE PRODUTO (08/12): TIPO_NOME so tinha os tipos de PET (cao, gato...).
+# Nos produtos de nome o "tipo" e o proprio produto (nome_canal, nome_equipe),
+# e o PDF imprimia o CODIGO CRU — o cliente em japones lia "nome_equipe".
+# Aqui o rotulo humano, nos 14 idiomas.
+TIPO_PRODUTO = {
+    "nome_canal": {"pt": "Canal", "en": "Channel", "es": "Canal", "it": "Canale",
+                   "fr": "Chaîne", "de": "Kanal", "ja": "チャンネル", "zh": "频道",
+                   "ru": "Канал", "he": "ערוץ", "ar": "قناة", "id": "Kanal",
+                   "tr": "Kanal", "vi": "Kênh"},
+    "nome_equipe": {"pt": "Equipe", "en": "Team", "es": "Equipo", "it": "Squadra",
+                    "fr": "Équipe", "de": "Team", "ja": "チーム", "zh": "团队",
+                    "ru": "Команда", "he": "צוות", "ar": "فريق", "id": "Tim",
+                    "tr": "Takım", "vi": "Đội"},
+    "nome_projeto": {"pt": "Projeto", "en": "Project", "es": "Proyecto", "it": "Progetto",
+                     "fr": "Projet", "de": "Projekt", "ja": "プロジェクト", "zh": "项目",
+                     "ru": "Проект", "he": "פרויקט", "ar": "مشروع", "id": "Proyek",
+                     "tr": "Proje", "vi": "Dự án"},
+    "nome_evento": {"pt": "Evento", "en": "Event", "es": "Evento", "it": "Evento",
+                    "fr": "Événement", "de": "Veranstaltung", "ja": "イベント", "zh": "活动",
+                    "ru": "Событие", "he": "אירוע", "ar": "حدث", "id": "Acara",
+                    "tr": "Etkinlik", "vi": "Sự kiện"},
+    "nome_dominio": {"pt": "Domínio", "en": "Domain", "es": "Dominio", "it": "Dominio",
+                     "fr": "Domaine", "de": "Domain", "ja": "ドメイン", "zh": "域名",
+                     "ru": "Домен", "he": "דומיין", "ar": "نطاق", "id": "Domain",
+                     "tr": "Alan adı", "vi": "Tên miền"},
+    "nickname": {"pt": "Apelido digital", "en": "Digital nickname", "es": "Apodo digital",
+                 "it": "Nickname digitale", "fr": "Pseudo numérique", "de": "Digitaler Spitzname",
+                 "ja": "デジタル名", "zh": "数字昵称", "ru": "Цифровое имя",
+                 "he": "כינוי דיגיטלי", "ar": "اسم رقمي", "id": "Nama digital",
+                 "tr": "Dijital ad", "vi": "Biệt danh số"},
+    "bebe": {"pt": "Bebê", "en": "Baby", "es": "Bebé", "it": "Bambino", "fr": "Bébé",
+             "de": "Baby", "ja": "赤ちゃん", "zh": "宝宝", "ru": "Малыш", "he": "תינוק",
+             "ar": "طفل", "id": "Bayi", "tr": "Bebek", "vi": "Em bé"},
+    "artistico": {"pt": "Artístico", "en": "Artistic", "es": "Artístico", "it": "Artistico",
+                  "fr": "Artistique", "de": "Künstlername", "ja": "芸名", "zh": "艺名",
+                  "ru": "Сценическое имя", "he": "שם במה", "ar": "اسم فني",
+                  "id": "Nama panggung", "tr": "Sahne adı", "vi": "Nghệ danh"},
+    "assinatura": {"pt": "Assinatura", "en": "Signature", "es": "Firma", "it": "Firma",
+                   "fr": "Signature", "de": "Unterschrift", "ja": "署名", "zh": "签名",
+                   "ru": "Подпись", "he": "חתימה", "ar": "توقيع", "id": "Tanda tangan",
+                   "tr": "İmza", "vi": "Chữ ký"},
+    "negocio": {"pt": "Negócio", "en": "Business", "es": "Negocio", "it": "Attività",
+                "fr": "Entreprise", "de": "Unternehmen", "ja": "事業", "zh": "企业",
+                "ru": "Бизнес", "he": "עסק", "ar": "عمل تجاري", "id": "Usaha",
+                "tr": "İşletme", "vi": "Doanh nghiệp"},
+}
+
+
+def _tipo_lbl(tipo_id, lang):
+    """Rótulo do tipo: pet (cao/gato) ou produto (nome_equipe/...)."""
+    if not tipo_id:
+        return ""
+    d = TIPO_NOME.get(tipo_id)
+    if d:
+        return d.get(lang) or d.get("pt") or tipo_id
+    d2 = TIPO_PRODUTO.get(tipo_id)
+    if d2:
+        return d2.get(lang) or d2.get("pt") or tipo_id
+    return str(tipo_id).replace("_", " ")
+
 
 def _energia_lbl(x):
     """Numero da energia com o mestre entre parenteses.
@@ -573,7 +640,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                               leading=tam * 1.45)
 
     tipo_id = ia.get("tipo") or dados.get("tipo") or ""
-    tipo_lbl = (TIPO_NOME.get(tipo_id) or {}).get(lang) or tipo_id
+    tipo_lbl = _tipo_lbl(tipo_id, lang)
     sexo = ia.get("sexo") or dados.get("sexo") or ""
     sexo_lbl = (SEXO_NOME.get(lang) or SEXO_NOME["pt"]).get(sexo, "")
     alvo = ia.get("energia_alvo", "")
@@ -587,7 +654,18 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                or (TITULOS_EXTRA.get(lang) or TITULOS_EXTRA.get("pt") or {}).get(produto)
                or T["t"])
     e.append(Paragraph(_titulo.upper(), est(17, True, GOLD, TA_CENTER, 4)))
-    e.append(Paragraph(str(ia.get("escolhido") or ""), est(14, True, DARK, TA_CENTER, 2)))
+    # CABECALHO: mostra o que a PESSOA DIGITOU, nao a sugestao.
+    # DEFEITO (08/12): 'escolhido' e o nome que BATE com a energia e, quando
+    # nenhum bate, o sistema preenche com a sugestao — o cliente via "Thor"
+    # (ou "Yosef") como se fosse o nome que ele pediu. Agora usa o primeiro
+    # nome de entrada; a sugestao continua na tabela, como 4a opcao.
+    _entrada1 = ""
+    for _x in (ia.get("entradas") or []):
+        if str(_x.get("nome") or "").strip():
+            _entrada1 = str(_x["nome"]).strip()
+            break
+    e.append(Paragraph(str(_entrada1 or ia.get("escolhido") or ""),
+                       est(14, True, DARK, TA_CENTER, 2)))
 
     linha = "%s: %s" % (T["ea"], alvo)
     if tipo_lbl:
