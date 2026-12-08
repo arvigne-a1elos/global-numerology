@@ -78,6 +78,10 @@ MOEDA = {
 }
 
 # ===== APP (OBRIGATÓRIO ANTES DE QUALQUER ROTA) =====
+# ATENCAO ao limpar: calc_service.py e numerologia_core.py PARECEM mortos
+# num grep simples, mas sao usados na primeira linha de pdf_service.py e
+# gerador_pdf.py (import de modulo inteiro). Eu quase os removi em 08/12 e o
+# PDF saiu em branco. O mapa confiavel esta em deps.py.
 app = FastAPI(title="Global Numerology")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
@@ -579,58 +583,64 @@ ENERGIA_FIXA = {
 
 # ===== GERADOR DE PDF (usa gerador_pdf.py se existir; senão fallback interno) =====
 def _gerar_pdf_local(prod, data, lang, nome, bd, dado=""):
-    path = os.path.join(tempfile.gettempdir(), f"p_{prod}_{uuid.uuid4().hex[:8]}.pdf")
-    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=40, bottomMargin=30)
-    e = []
-    titulo = PRODUTOS.get(lang, PRODUTOS["pt"]).get(prod, prod).upper()
-    e.append(Spacer(1, 15))
-    e.append(Paragraph(titulo, estilo(18, True, GOLD, TA_CENTER, 0, 6)))
-    e.append(Paragraph(nome.upper(), estilo(12, True, DARK, TA_CENTER, 0, 2)))
-    e.append(Paragraph(bd or dado, estilo(9, False, GRAY, TA_CENTER, 0, 10)))
-    if isinstance(data, dict):
-        r = ROTULOS_PDF.get(lang, ROTULOS_PDF["pt"])
-        td = [[r["numero"], r["valor"]]]
-        rotulos = [("life_path", r["life_path"]), ("expression", r["expression"]),
-                   ("soul_urge", r["soul_urge"]), ("personality", r["personality"]),
-                   ("destiny", r["destiny"])]
-        for k, l in rotulos:
-            if k in data:
-                td.append([l, str(data[k])])
-        if len(td) > 1:
-            tbl = Table(td, colWidths=[200, 100])
-            tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), GOLD),
-                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                ("FONTSIZE", (0, 0), (-1, -1), 9),
-                ("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
-                ("BACKGROUND", (0, 1), (-1, -1), LGRAY),
-            ]))
-            e.append(tbl)
+    """Último recurso: PDF mínimo, SEM texto inventado.
 
-        # Descrição do Caminho de Vida (semântica em 14 idiomas)
-        if SEMANTICA_OK and data.get("life_path"):
-            valor = data["life_path"]
-            if valor in (11, 22, 33):
-                desc = obter_descricao_mestre(valor, lang)
-            else:
-                desc = obter_texto_energia(valor, lang)
-            if desc:
-                e.append(Spacer(1, 6))
-                e.append(Paragraph(
-                    f"<b>{rotulos[0][1]} {valor}:</b> {desc}",
-                    estilo(10, False, DARK)))
-        # Forma e Cor da energia pessoal (camada FORMAS_CORES)
-        if SEMANTICA_OK and data.get("life_path"):
-            fc = renderizar_forma_cor(data["life_path"], lang)
-            if fc.get("forma") and fc.get("cor"):
-                e.append(Paragraph(
-                    f"<b>Forma:</b> {fc['forma']}<br/><b>Cor:</b> {fc['cor']}<br/><b>Sentido:</b> {fc['texto']}",
-                    estilo(9, False, GRAY)))
-    e.append(Spacer(1, 10))
-    e.append(Paragraph("(c) A1ELOS", estilo(7, False, GRAY, TA_CENTER)))
-    doc.build(e)
-    return path
+    RUÍDO REMOVIDO (08/12): esta função montava um PDF paralelo com rótulos
+    fixos em PORTUGUÊS ("Forma:", "Cor:", "Sentido:", "(c) A1ELOS") e uma
+    tabela própria. Se o gerador principal falhasse, o cliente em árabe ou
+    japonês recebia um documento meio em português — e com um layout que não
+    é o do produto. Agora tenta o caminho real (pdf_service) e, se nem isso
+    existir, entrega um aviso curto no idioma certo, sem fingir ser o relatório.
+    """
+    # 1) tenta o gerador canônico de produtos
+    try:
+        import pdf_service as _ps
+        _fn = getattr(_ps, "pdf_produto", None)
+        if _fn:
+            _p = _fn(prod, data or {}, nome or "", bd or "", lang or "pt", dado or "")
+            if _p and os.path.exists(_p):
+                return _p
+    except Exception as _e:
+        logger.error("fallback pdf_service (%s): %s", prod, _e)
+
+    # 2) aviso mínimo, no idioma, sem inventar conteúdo de produto
+    from reportlab.pdfgen import canvas as _cv
+    from reportlab.lib.pagesizes import A4 as _A4
+    from fontes import fonte_para as _fp
+    _path = os.path.join(tempfile.gettempdir(),
+                         "aviso_%s_%s.pdf" % (prod, uuid.uuid4().hex[:8]))
+    _aviso = {
+        "pt": "Não foi possível gerar este relatório agora. Fale com o suporte informando o código abaixo.",
+        "en": "We could not generate this report right now. Please contact support with the code below.",
+        "es": "No fue posible generar este informe ahora. Contacte al soporte con el código de abajo.",
+        "it": "Non è stato possibile generare questo rapporto ora. Contatti il supporto con il codice sotto.",
+        "fr": "Impossible de générer ce rapport maintenant. Contactez le support avec le code ci-dessous.",
+        "de": "Dieser Bericht konnte gerade nicht erstellt werden. Kontaktieren Sie den Support mit dem Code unten.",
+        "ja": "現在このレポートを生成できませんでした。下のコードを添えてサポートにご連絡ください。",
+        "zh": "目前无法生成此报告。请携带下方代码联系支持。",
+        "ru": "Не удалось создать отчёт. Обратитесь в поддержку, указав код ниже.",
+        "he": "לא ניתן היה להפיק את הדוח כעת. פנו לתמיכה עם הקוד שלמטה.",
+        "ar": "تعذر إنشاء هذا التقرير الآن. يرجى التواصل مع الدعم مع الرمز أدناه.",
+        "id": "Laporan ini tidak dapat dibuat sekarang. Hubungi dukungan dengan kode di bawah.",
+        "tr": "Bu rapor şu anda oluşturulamadı. Aşağıdaki kodla destek ekibine ulaşın.",
+        "vi": "Không thể tạo báo cáo này ngay bây giờ. Vui lòng liên hệ hỗ trợ với mã bên dưới.",
+    }
+    _txt = _aviso.get(lang or "pt", _aviso["pt"])
+    _fr, _fb = _fp(lang or "pt")
+    c = _cv.Canvas(_path, pagesize=_A4)
+    c.setFont(_fb, 14)
+    c.drawString(50, _A4[1] - 80, "A1ELOS")
+    c.setFont(_fr, 10)
+    _y = _A4[1] - 120
+    for _linha in _txt.split(". "):
+        c.drawString(50, _y, _linha.strip()[:96])
+        _y -= 16
+    c.setFont(_fr, 8)
+    c.drawString(50, 60, "ref: %s" % uuid.uuid4().hex[:10].upper())
+    c.showPage()
+    c.save()
+    return _path
+
 
 # ===== DISPATCHER GERAR_PDF (restaurado 07/11/2026 — era perdido na edicao) =====
 def gerar_pdf(prod, data, lang, nome, bd, dado="",
