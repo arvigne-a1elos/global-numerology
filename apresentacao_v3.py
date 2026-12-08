@@ -515,58 +515,84 @@ class Doc(BaseDocTemplate):
     def __init__(self, caminho, lang, **kw):
         self.lang = lang
         # usa LARG/ALT do modulo, que _paisagem() troca para os slides
+        # topo maior: faixa com as DUAS logos (A1ELOS a esquerda, Global
+        # Numerology a direita). Antonio, 08/12: a logo do site tem de estar
+        # no topo dos PDFs empresariais, a direita do titulo.
         BaseDocTemplate.__init__(self, caminho, pagesize=(LARG, ALT),
                                  leftMargin=MARGEM, rightMargin=MARGEM,
-                                 topMargin=22 * mm, bottomMargin=16 * mm, **kw)
-        f = Frame(MARGEM, 16 * mm, LARG - 2 * MARGEM, ALT - 22 * mm - 16 * mm, id="f")
-        self.addPageTemplates([PageTemplate(id="p", frames=[f], onPage=self._rodape)])
+                                 topMargin=30 * mm, bottomMargin=16 * mm, **kw)
+        f = Frame(MARGEM, 16 * mm, LARG - 2 * MARGEM, ALT - 30 * mm - 16 * mm, id="f")
+        self.addPageTemplates([PageTemplate(id="p", frames=[f], onPage=self._pagina)])
 
-    def _rodape(self, c, doc):
+    def _pagina(self, c, doc):
+        self._topo(c, doc)
+        self._rodape(c, doc)
+
+    def _topo(self, c, doc):
+        """Faixa do topo: A1ELOS a esquerda, Global Numerology a direita."""
+        if doc.page == 1:
+            return                      # a capa ja traz a marca grande
         c.saveState()
-        rtl = _fontes(self.lang)[2]
-        reg, bld, _ = _fontes(self.lang)
-        y = 9 * mm
-        c.setStrokeColor(CINZA_L)
-        c.setLineWidth(0.6)
-        c.line(MARGEM, y + 7 * mm, LARG - MARGEM, y + 7 * mm)
+        _reg, _bld, _rtl = _fontes(self.lang)
+        y = ALT - 20 * mm
+        alt_logo = 13 * mm
 
-        # --- linha 1: marca a esquerda, LOGO DO SITE a direita ---
-        marca = T(self.lang, "capa_titulo", "titulo", padrao="A1ELOS Global Numerology")
-        c.setFont(reg, 6.8)
-        c.setFillColor(CINZA)
-        duns = "DUNS 942242668 · CONFIDENCIAL · 2026"
-        if rtl:
-            c.drawRightString(LARG - MARGEM, y + 8.4 * mm, duns)
-            c.drawString(MARGEM, y + 8.4 * mm, marca)
-        else:
-            c.drawString(MARGEM, y + 8.4 * mm, "%s · %s" % (marca, duns))
-            c.drawRightString(LARG - MARGEM, y + 8.4 * mm, "")
-
-        # --- linha 2: CONTATOS (voltaram em 08/12; estavam no rodape antigo) ---
-        contato = "a1elos.consultoria@gmail.com · contato@a1elos.com · www.a1elos.com"
-        c.setFont(reg, 6.2)
-        c.setFillColor(CINZA)
-        c.drawCentredString(LARG / 2.0, y + 3.4 * mm, contato)
-
-        # --- linha 3: numeracao FOLHA-TOTAL (Antonio, 08/12: "01-13") ---
-        total = getattr(doc, "_total_paginas", None) or doc.page
-        c.setFont(bld, 7)
-        c.setFillColor(GOLD)
-        c.drawRightString(LARG - MARGEM, y, "%02d-%02d" % (doc.page, total))
-        c.setFont(reg, 6.2)
-        c.setFillColor(CINZA)
-        c.drawString(MARGEM, y, marca)
-
-        # segunda marca (do site) no canto direito da linha 1
-        p2 = os.path.join(RAIZ, "static", "A1ELOS.png")
-        p2 = os.path.join(RAIZ, "static", "A1ELOS-logo-pequeno.png") if os.path.exists(
-            os.path.join(RAIZ, "static", "A1ELOS-logo-pequeno.png")) else p2
-        if os.path.exists(p2):
+        # A1ELOS (esquerda)
+        pa = os.path.join(RAIZ, "static", "A1ELOS-logo-pequeno.png")
+        if os.path.exists(pa):
             try:
-                c.drawImage(p2, LARG - MARGEM - 9 * mm, y + 2.2 * mm,
-                            width=9 * mm, height=9 * mm, mask="auto")
+                c.drawImage(pa, MARGEM, y - 3.4 * mm, width=alt_logo,
+                            height=alt_logo, mask="auto")
             except Exception:
                 pass
+
+        # Global Numerology (direita) — a logo que faltava
+        pg = os.path.join(RAIZ, "static", "gn-logo-pequeno.png")
+        if os.path.exists(pg):
+            try:
+                c.drawImage(pg, LARG - MARGEM - alt_logo, y - 3.4 * mm,
+                            width=alt_logo, height=alt_logo, mask="auto")
+            except Exception:
+                pass
+
+        # nomes discretos ao lado de cada logo
+        c.setFont(_reg, 6.4)
+        c.setFillColor(CINZA)
+        c.drawString(MARGEM + alt_logo + 2.5 * mm, y + 1.2 * mm, "A1ELOS")
+        c.drawRightString(LARG - MARGEM - alt_logo - 2.5 * mm, y + 1.2 * mm,
+                          "Global Numerology")
+        c.setStrokeColor(CINZA_L)
+        c.setLineWidth(0.5)
+        c.line(MARGEM, ALT - 25 * mm, LARG - MARGEM, ALT - 25 * mm)
+        c.restoreState()
+
+    def _rodape(self, c, doc):
+        """Rodape enxuto: fio, contatos a esquerda, numeracao a direita.
+
+        As DUAS marcas ficam no topo (A1ELOS a esquerda, Global Numerology a
+        direita). Repetir a marca aqui embaixo era ruido.
+        """
+        c.saveState()
+        reg, bld, _ = _fontes(self.lang)
+        y = 10 * mm
+        c.setStrokeColor(CINZA_L)
+        c.setLineWidth(0.6)
+        c.line(MARGEM, y + 4.5 * mm, LARG - MARGEM, y + 4.5 * mm)
+
+        contato = "a1elos.consultoria@gmail.com · contato@a1elos.com · www.a1elos.com"
+        c.setFont(reg, 6.4)
+        c.setFillColor(CINZA)
+        c.drawString(MARGEM, y, contato)
+
+        total = getattr(doc, "_total_paginas", None) or doc.page
+        c.setFont(bld, 7.2)
+        c.setFillColor(GOLD)
+        c.drawRightString(LARG - MARGEM, y, "%02d-%02d" % (doc.page, total))
+
+        duns = "DUNS 942242668 · CONFIDENCIAL · 2026"
+        c.setFont(reg, 5.6)
+        c.setFillColor(CINZA)
+        c.drawCentredString(LARG / 2.0, y, duns)
         c.restoreState()
 
 
@@ -1304,58 +1330,34 @@ def _montar_pdf(lang, caminho, total=0, apenas_contar=False):
     doc = Doc(caminho, lang)
     doc._total_paginas = total
 
+    # EMPACOTAMENTO POR DENSIDADE (Antonio, 08/12: "corte o espaco em branco,
+    # reduza o numero de paginas"). Antes cada bloco tinha PageBreak depois de
+    # si e cada folha usava ~55% da altura, sobrando 340-500pt. Agora os blocos
+    # correm um atras do outro com fio de separacao, e a quebra acontece pelo
+    # espaco que sobra: a primeira folha carrega quantos blocos couberem.
     fluxo = []
     fluxo += _capa(lang)
     fluxo.append(PageBreak())
 
-    fluxo += _sumario(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _sobre(lang)
-    fluxo.append(PageBreak())
+    def _blocos(lista):
+        saida = []
+        for k, b in enumerate(lista):
+            saida += b
+            if k < len(lista) - 1:
+                saida.append(_fio(lang, 7))
+        return saida
 
-    fluxo += _mercado(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _problema(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _solucao(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _alcance(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _novos_mercados(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _preco(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _portfolio(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _rh_destaque(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _projecoes(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _tracao(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _roteiro(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _negocio(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _banners(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _b2b(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _invest(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _pix(lang)
-    fluxo.append(_fio(lang))
-    fluxo += _referencias(lang)
-    fluxo.append(PageBreak())
-
-    fluxo += _final(lang)
+    fluxo += _blocos([_sumario(lang), _sobre(lang)])
+    fluxo += _blocos([_mercado(lang), _problema(lang)])
+    fluxo += _blocos([_solucao(lang), _alcance(lang)])
+    fluxo += _blocos([_novos_mercados(lang), _preco(lang)])
+    fluxo += _blocos([_portfolio(lang)])
+    fluxo += _blocos([_rh_destaque(lang), _projecoes(lang)])
+    fluxo += _blocos([_tracao(lang), _roteiro(lang)])
+    fluxo += _blocos([_negocio(lang), _banners(lang)])
+    fluxo += _blocos([_b2b(lang), _invest(lang)])
+    fluxo += _blocos([_pix(lang), _referencias(lang)])
+    fluxo += _blocos([_final(lang)])
 
     doc.build(fluxo)
     if apenas_contar:

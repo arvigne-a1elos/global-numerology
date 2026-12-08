@@ -1651,7 +1651,19 @@ def pdf_casal(dados, lang="pt"):
     comp_a = dados.get("compatibilidade_apelido")
     ap1 = (dados.get("apelido1") or "").strip()
     ap2 = (dados.get("apelido2") or "").strip()
-    if comp_a is not None and ap1 and ap2:
+    # APELIDO E OPCIONAL (Antonio, 08/12). Se so UM dos dois preencheu, o
+    # bloco de apelido mostra as DUAS pessoas — quem nao Tem apelido entra com
+    # o nome completo e a energia do nome. Antes exigia os dois, e o apelido de
+    # uma pessoa sumia do PDF.
+    if comp_a is not None and (ap1 or ap2):
+        _n1 = ap1 or str(dados.get("nome1") or "")
+        _n2 = ap2 or str(dados.get("nome2") or "")
+        _e1 = dados.get("numero1_apelido")
+        _e2 = dados.get("numero2_apelido")
+        if not ap1:
+            _e1 = dados.get("energia1", dados.get("numero1"))
+        if not ap2:
+            _e2 = dados.get("energia2", dados.get("numero2"))
         _bn, _ba, _bs, _la = _L_BLOCO.get(lang) or _L_BLOCO["pt"]
         _rel_separador(e, _ba, fb)
         if comp_a == 1:
@@ -1660,8 +1672,8 @@ def pdf_casal(dados, lang="pt"):
                                        TA_JUSTIFY, sa=LINHA * 0.4)))
         linhas = [[_la, L["energia"], L["nasc"]]]
         for nm, en, ns in (
-            (ap1, dados.get("numero1_apelido"), dados.get("nasc1")),
-            (ap2, dados.get("numero2_apelido"), dados.get("nasc2")),
+            (_n1, _e1, dados.get("nasc1")),
+            (_n2, _e2, dados.get("nasc2")),
         ):
             linhas.append([_rel_escape(nm), str(en or "—"), _rel_escape(str(ns or ""))])
         e.append(_rel_tabela(linhas, [235, 80, 180], fr))

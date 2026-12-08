@@ -14,8 +14,14 @@ def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="p
     comp = compatibilidade(n1, n2)
     g = comp["grau"]
 
-    a1 = numero_pessoa(apelido1, nasc1) if (apelido1 or "").strip() else None
-    a2 = numero_pessoa(apelido2, nasc2) if (apelido2 or "").strip() else None
+    # APELIDO E OPCIONAL (Antonio, 08/12): quem nao preenche apelido nao pode
+    # ficar sem o que pagou. A compatibilidade pelo NOME (ga_nome, abaixo) e a
+    # que vale; a do apelido e um complemento. Antes, sem apelido, o PDF saia
+    # com "Compatibilidade: —" e sem explicacao explicita do par.
+    _ap1 = (apelido1 or "").strip()
+    _ap2 = (apelido2 or "").strip()
+    a1 = numero_pessoa(_ap1, nasc1) if _ap1 else None
+    a2 = numero_pessoa(_ap2, nasc2) if _ap2 else None
     ca = compatibilidade(a1, a2) if (a1 is not None and a2 is not None) else None
     ga = ca["grau"] if ca else None
 
@@ -29,10 +35,12 @@ def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="p
         "dual": comp.get("dual", False),
         "alerta_dualidade": comp.get("alerta_dualidade"),
         "leitura": get_compat(g, "casal", lang) if g is not None else comp["rotulo"],
-        "apelido1": apelido1, "apelido2": apelido2,
+        # quando falta apelido, a compatibilidade "de apelido" repete a do
+        # nome: o PDF sempre tem numero, rotulo e explicacao para mostrar.
+        "apelido1": _ap1, "apelido2": _ap2,
+        "compatibilidade_apelido": ga if ga is not None else g,
         "numero1_apelido": a1, "numero2_apelido": a2,
-        "compatibilidade_apelido": ga,
-        "rotulo_apelido": ca["rotulo"] if ca else "",
+        "rotulo_apelido": (ca["rotulo"] if ca else comp["rotulo"]),
         "dual_apelido": ca.get("dual", False) if ca else False,
         "alerta_dualidade_apelido": ca.get("alerta_dualidade") if ca else None,
     }

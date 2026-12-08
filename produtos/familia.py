@@ -85,6 +85,11 @@ def analisar_familia(texto, separador="|"):
    
     def _par(x, y):
         c = compatibilidade(x["energia_combinada"], y["energia_combinada"])
+        # APELIDO E OPCIONAL (Antonio, 08/12). A compatibilidade do par vale
+        # sempre, pela energia do NOME. Se os DOIS tem apelido, calcula tambem
+        # a do apelido; se nao, cai na do nome para o PDF nunca sair sem
+        # numero nem explicacao — quem nao poe apelido nao pode ficar sem o
+        # que pagou.
         ca = None
         if x.get("energia_combinada_apelido") and y.get("energia_combinada_apelido"):
             ca = compatibilidade(x["energia_combinada_apelido"],
@@ -99,8 +104,8 @@ def analisar_familia(texto, separador="|"):
             "dual": c["dual"], "alerta_dualidade": c["alerta_dualidade"],
             "energia1_apelido": x.get("energia_combinada_apelido"),
             "energia2_apelido": y.get("energia_combinada_apelido"),
-            "compatibilidade_apelido": ca["grau"] if ca else None,
-            "rotulo_apelido": ca["rotulo"] if ca else "",
+            "compatibilidade_apelido": ca["grau"] if ca else c["grau"],
+            "rotulo_apelido": ca["rotulo"] if ca else c["rotulo"],
             "dual_apelido": ca["dual"] if ca else "",
             "alerta_dualidade_apelido": ca["alerta_dualidade"] if ca else "",
         }

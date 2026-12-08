@@ -1576,6 +1576,61 @@ def regenerar_pdf_por_meta(meta):
         pf = gerar_pdf_ong(data, lang, nome_exib)
     elif prod == "casal":
         pf = gerar_pdf(prod, data, lang, nome_exib, bd, dado=dado)
+    # ===== URNA E ELEITORAL =====
+    # DEFEITO (08/12): estas duas nao tinham tratamento aqui. Quem PAGAVA por
+    # urna recebia um PDF de 21 caracteres (so o nome) e por eleitoral um PDF
+    # com "Cargo: | Numero:" vazios. A rota do BONUS ja tratava; a do pagamento
+    # nao. Agora usa o mesmo caminho.
+    elif prod == "urna":
+        try:
+            _nc = meta.get("nome_completo") or nome or dado or ""
+            _nomes = [str(meta.get(k) or "").strip()
+                      for k in ("nome1", "nome2", "nome3", "nome4", "nome5")]
+            _nomes = [n for n in _nomes if n] or ([_nc] if _nc else [])
+            if not _nomes:
+                raise ValueError("sem nomes para validar")
+            _cargo = meta.get("cargo") or "vereador"
+            from produtos.urna import validar_nomes_urna as _vnu
+            res, ideal, sugs = _vnu(_nomes, _cargo, lang=lang,
+                                    genero=(sexo or "masculino"),
+                                    nome_base=_nc or nome_exib)
+            cl = CARGO_INFO.get(_cargo, {}).get("label", _cargo)
+            pf = gerar_pdf("urna", {"nome_completo": _nc or nome_exib,
+                                    "cargo_label": cl, "resultados": res,
+                                    "sugestoes": sugs, "ideal": ideal},
+                           lang, _nc or nome_exib, bd)
+        except Exception as _e:
+            logger.error("pdf urna: %s", _e)
+            pf = None
+
+    elif prod == "eleitoral":
+        try:
+            from produtos.eleitoral import gerar_numeros as _gn, reduzir as _red
+            _sigla = str(meta.get("sigla") or meta.get("numero") or "").strip()
+            _cargo = str(meta.get("cargo") or "vereador").strip()
+            _exist = str(meta.get("numero_existente") or "").strip()
+            if not _sigla:
+                raise ValueError("sem sigla")
+            _sg = int("".join(ch for ch in _sigla if ch.isdigit()) or "0")
+            _cl_map = {"vereador": "Vereador", "dep_estadual": "Dep. Estadual",
+                       "dep_federal": "Dep. Federal", "senador": "Senador"}
+            _cl2 = _cl_map.get(_cargo, _cargo)
+            _sugs = _gn(_sg, _cargo)
+            _ni = None
+            if _exist and len(_exist) >= 3:
+                try:
+                    _ni = {"numero": _exist,
+                           "energia": _red(sum(int(d) for d in _exist))}
+                except Exception:
+                    pass
+            pf = gerar_pdf("eleitoral",
+                           {"sigla": str(_sg).zfill(2), "cargo_label": _cl2,
+                            "sugestoes": _sugs, "numero_existente": _ni},
+                           lang, "Candidato %s" % _cl2, "")
+        except Exception as _e:
+            logger.error("pdf eleitoral: %s", _e)
+            pf = None
+
     elif prod in ("familia", "compatibilidade_equipes"):
         pf = None
         try:
