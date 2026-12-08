@@ -3823,6 +3823,18 @@ for _lang_sem_bloco in ():
 
 # ===== Funções de acesso =====
 
+# Rotulo do numero mestre no texto (08/12). O final e o fundamental; o mestre
+# complementa. A notacao e "energia (6/33)".
+MESTRE_LBL = {
+    "pt": "mestre", "en": "master", "es": "maestro", "it": "maestro",
+    "fr": "maître", "de": "Meister", "ja": "マスター", "zh": "大师数",
+    "ru": "мастер", "he": "מאסטר", "ar": "الماستر", "id": "master",
+    "tr": "usta", "vi": "bậc thầy",
+}
+for _l, _v in MESTRE_LBL.items():
+    TRAD.setdefault(_l, {})["mestre"] = _v
+
+
 def t(chave, lang):
     d = TRAD.get(lang, TRAD["pt"])
     return d.get(chave, TRAD["pt"].get(chave, chave))

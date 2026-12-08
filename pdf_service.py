@@ -56,6 +56,29 @@ def _estilo(nome, fonte, tam, cor, alinhamento, sa=0, sb=0):
                           alignment=alinhamento, spaceAfter=sa, spaceBefore=sb,
                           leading=tam * 1.4)
 
+def _num_energia(data, chave):
+    """Numero para exibir: "6/33" quando ha mestre, senao so o final.
+
+    REGRA DO ANTONIO (08/12): o numero de reducao final e o FUNDAMENTAL — e a
+    energia final da pessoa. O mestre vem como explicacao COMPLEMENTAR, porque
+    havera casos em que ele esta em destaque e presente, mas nao sempre.
+    Por isso a notacao e "energia (6/33)": o final na frente, o mestre depois.
+    Sem mestre, sai so o final (nao polui o caso comum).
+    """
+    if not isinstance(data, dict):
+        return str(data)
+    final = data.get(chave)
+    base = data.get(chave + "_base")
+    mestre = data.get(chave + "_mestre")
+    if mestre and base is not None and str(mestre) != str(base):
+        return "%s/%s" % (base, mestre)
+    if mestre:
+        return "%s/%s" % (final, mestre)
+    if final is None:
+        return "0"
+    return str(final)
+
+
 def _cabecalho_pagina(canvas, doc):
     """Marca d'água A1ELOS (15%) + rodapé institucional em todas as páginas."""
     canvas.saveState()
@@ -98,8 +121,18 @@ def pdf8(data, nome, bd, lang="pt"):
     linhas = [[t("numero", lang), t("valor", lang), t("significado", lang)]]
     for k, lbl in chaves:
         v = data.get(k, 0)
-        sig = get_sig(v, lang)
-        linhas.append([t(lbl, lang), str(v), sig[0]])
+        # o numero exibido e o FINAL, com o mestre quando houver ("6/33").
+        # O SIGNIFICADO principal e o do final (6 = Familia); o mestre entra
+        # como complemento entre parenteses, nunca no lugar do final.
+        _v_txt = _num_energia(data, k)
+        _base = data.get(k + "_base")
+        if "/" in _v_txt and _base is not None:
+            _sig_b = get_sig(_base, lang)
+            _sig_m = get_sig(v, lang)
+            _signif = "%s · %s %s: %s" % (_sig_b[0], t("mestre", lang), v, _sig_m[0])
+        else:
+            _signif = get_sig(v, lang)[0]
+        linhas.append([t(lbl, lang), _v_txt, _signif])
     tbl = Table(linhas, colWidths=[180, 60, 220])  # 460pt <= 495pt
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
@@ -113,9 +146,21 @@ def pdf8(data, nome, bd, lang="pt"):
     e.append(Spacer(1, LINHA))
     for k, lbl in chaves:
         v = data.get(k, 0)
-        sig = get_sig(v, lang)
-        e.append(Paragraph(f"<b>{_prep(t(lbl, lang), lang)}:</b> {v} — {_prep(sig[0], lang)}",
-                           _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=3)))
+        _v_txt = _num_energia(data, k)
+        _base = data.get(k + "_base")
+        # com mestre, uma linha so: "Expressao: 6/33 — Familia · mestre 33:
+        # Mestre Amoroso". O final vem primeiro porque e a energia final.
+        if "/" in _v_txt and _base is not None:
+            _txt = "<b>%s:</b> %s — %s · <i>%s %s:</i> %s" % (
+                _prep(t(lbl, lang), lang), _v_txt,
+                _prep(get_sig(_base, lang)[0], lang),
+                _prep(t("mestre", lang), lang), v,
+                _prep(get_sig(v, lang)[0], lang))
+        else:
+            _txt = "<b>%s:</b> %s — %s" % (
+                _prep(t(lbl, lang), lang), _v_txt,
+                _prep(get_sig(v, lang)[0], lang))
+        e.append(Paragraph(_txt, _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=3)))
     e.append(Spacer(1, LINHA))
     e.append(Paragraph(T.get("entrega", ""), _estilo("J", FONTE, 8, GRAY, TA_CENTER, sa=6)))
     e.append(Paragraph("© A1ELOS Assessoria e Consultoria",
@@ -164,8 +209,15 @@ def pdf17(data, nome, bd_str, lang="pt"):
     linhas = [[t("numero", lang), t("significado", lang), t("valor", lang)]]
     for k, lbl in chaves:
         v = data.get(k, 0)
-        sig = get_sig(v, lang)        
-        linhas.append([t(lbl, lang), sig[0], str(v)])
+        # FINAL na frente, mestre entre parenteses: "6/33"
+        _v_txt = _num_energia(data, k)
+        _b = data.get(k + "_base")
+        if "/" in _v_txt and _b is not None:
+            _signif = "%s · %s %s: %s" % (get_sig(_b, lang)[0], t("mestre", lang),
+                                          v, get_sig(v, lang)[0])
+        else:
+            _signif = get_sig(v, lang)[0]
+        linhas.append([t(lbl, lang), _signif, _v_txt])
     tbl = Table(linhas, colWidths=[180, 220, 80])  # 480pt <= 495pt
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
@@ -181,8 +233,32 @@ def pdf17(data, nome, bd_str, lang="pt"):
     e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
     for k, lbl in chaves:
         v = data.get(k, 0)
+        _v_txt = _num_energia(data, k)
+        _b = data.get(k + "_base")
+        # com mestre: o FINAL primeiro (e a energia final da pessoa) e o
+        # mestre em seguida, como explicacao complementar
+        if "/" in _v_txt and _b is not None:
+            _nm_b, _p_b, _n_b, _l_b = get_sig_full(_b, lang)
+            _nm_m, _p_m, _n_m, _l_m = get_sig_full(v, lang)
+            e.append(Paragraph(f"<b>{t(lbl, lang)} {_b} — {_nm_b}</b>",
+                               _estilo("BL", FN, 10, DARK, TA_LEFT, sa=3)))
+            for _rot, _txt in ((t('positivo', lang), _p_b), (t('negativo', lang), _n_b),
+                              (t('licao', lang), _l_b)):
+                if _txt:
+                    e.append(Paragraph(f"<b>{_rot}:</b> {_txt}",
+                                       _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            e.append(Paragraph(
+                f"<b>{_prep(t('mestre', lang), lang)} {v} — {_nm_m}</b>",
+                _estilo("BLM", FN, 9, GOLD, TA_LEFT, sb=4, sa=3)))
+            for _rot, _txt in ((t('positivo', lang), _p_m), (t('negativo', lang), _n_m),
+                              (t('licao', lang), _l_m)):
+                if _txt:
+                    e.append(Paragraph(f"<b>{_rot}:</b> {_txt}",
+                                       _estilo("JPM", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            e.append(Spacer(1, LINHA * 0.6))
+            continue
         nm, pos, neg, licao = get_sig_full(v, lang)
-        e.append(Paragraph(f"<b>{t(lbl, lang)} {v} — {nm}</b>",
+        e.append(Paragraph(f"<b>{t(lbl, lang)} {_v_txt} — {nm}</b>",
                            _estilo("BL", FN, 10, DARK, TA_LEFT, sa=3)))
         if pos:
             e.append(Paragraph(f"<b>{t('positivo', lang)}:</b> {pos}",
@@ -456,10 +532,16 @@ def _ia_fonte(lang):
         return ("Helvetica", "Helvetica-Bold")
 
 def _energia_lbl(x):
+    """Numero da energia com o mestre entre parenteses.
+
+    REGRA DO ANTONIO (08/12): o final e o fundamental, o mestre complementa.
+    A notacao e "6 (33)" — final na frente. Antes saia "33 (6)", invertido:
+    punha o mestre em destaque e o final como se fosse acessorio.
+    """
     e = x.get("energia", "")
     b = x.get("energia_base")
     if x.get("mestre") and b and b != e:
-        return "%s (%s)" % (e, b)
+        return "%s (%s)" % (b, e)
     return str(e)
 
 def _pdf_ia_nomes(produto, dados, lang, ia):
@@ -1531,20 +1613,20 @@ def _rel_separador(e, titulo, fb):
 # a frase em portugues ("MESTRE 11: passagem pelo numero 11...") — texto
 # vazando idioma, o mesmo defeito que o Antonio ja apontou em outros lugares.
 MESTRE_FMT = {
-    "pt": "MESTRE %s: passagem pelo número %s antes do resultado final.",
-    "en": "MASTER %s: passage through number %s before the final result.",
-    "es": "MAESTRO %s: paso por el número %s antes del resultado final.",
-    "it": "MAESTRO %s: passaggio dal numero %s prima del risultato finale.",
-    "fr": "MAÎTRE %s : passage par le nombre %s avant le résultat final.",
-    "de": "MEISTER %s: Durchgang durch die Zahl %s vor dem Endergebnis.",
-    "ja": "マスター%s：最終結果の前に数字%sを通過。",
-    "zh": "大师数 %s：在最终结果之前经过数字 %s。",
-    "ru": "МАСТЕР %s: прохождение через число %s до итогового результата.",
-    "he": "מאסטר %s: מעבר במספר %s לפני התוצאה הסופית.",
-    "ar": "الرقم الماستر %s: مرور بالرقم %s قبل النتيجة النهائية.",
-    "id": "MASTER %s: melewati angka %s antes do resultado final.",
-    "tr": "USTA %s: nihai sonuçtan önce %s sayısından geçiş.",
-    "vi": "BẬC THẦY %s: đi qua số %s trước kết quả cuối cùng.",
+    "pt": "Energia %s/%s: o resultado final é %s, com passagem pelo mestre %s.",
+    "en": "Energy %s/%s: the final result is %s, passing through master %s.",
+    "es": "Energía %s/%s: el resultado final es %s, con paso por el maestro %s.",
+    "it": "Energia %s/%s: il risultato finale è %s, con passaggio dal maestro %s.",
+    "fr": "Énergie %s/%s : le résultat final est %s, avec passage par le maître %s.",
+    "de": "Energie %s/%s: das Endergebnis ist %s, mit Durchgang durch den Meister %s.",
+    "ja": "エネルギー%s/%s：最終結果は%s、マスター%sを通過。",
+    "zh": "能量 %s/%s：最终结果是 %s，经过大师数 %s。",
+    "ru": "Энергия %s/%s: итоговый результат — %s, с прохождением через мастера %s.",
+    "he": "אנרגיה %s/%s: התוצאה הסופית היא %s, עם מעבר במאסטר %s.",
+    "ar": "الطاقة %s/%s: النتيجة النهائية هي %s، مع المرور بالماستر %s.",
+    "id": "Energi %s/%s: hasil akhirnya %s, melewati master %s.",
+    "tr": "Enerji %s/%s: nihai sonuç %s, usta %s üzerinden geçiş.",
+    "vi": "Năng lượng %s/%s: kết quả cuối cùng là %s, đi qua bậc thầy %s.",
 }
 
 
@@ -1614,13 +1696,24 @@ def pdf_casal(dados, lang="pt"):
 
     linhas = [[L["titular"], L["energia"], L["nasc"]]]
     energias = []
+    # notacao "final/mestre" quando houver mestre (Antonio, 08/12):
+    # o numero final e o fundamental, o mestre complementa
+    _mst_por_nome = {}
+    for _n, _m in ((dados.get("nome1"), dados.get("mestre1")),
+                   (dados.get("nome2"), dados.get("mestre2"))):
+        if _n and _m:
+            _mst_por_nome[_n] = _m
     for nm, en, ns in (
         (dados.get("nome1"), dados.get("energia_nome1", dados.get("energia1", "")), dados.get("nasc1", "")),
         (dados.get("nome2"), dados.get("energia_nome2", dados.get("energia2", "")), dados.get("nasc2", "")),
     ):
         if not (nm or en or ns):
             continue
-        linhas.append([_rel_escape(str(nm or "").upper()), str(en or ""), _rel_escape(ns or "")])
+        _en_txt = str(en or "")
+        _mst = _mst_por_nome.get(nm)
+        if _mst and str(_mst) != _en_txt:
+            _en_txt = "%s/%s" % (_en_txt, _mst)
+        linhas.append([_rel_escape(str(nm or "").upper()), _en_txt, _rel_escape(ns or "")])
         if en:
             energias.append(str(en).strip())
 
@@ -1641,9 +1734,12 @@ def pdf_casal(dados, lang="pt"):
             _txt = ""
         if not _txt:
             continue
-        _rot = MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]
+        _fin = dados.get("numero_final1") if _n == dados.get("nome1") else dados.get("numero_final2")
+        _rot = (MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]) % (
+            _fin if _fin is not None else "—", _mst,
+            _fin if _fin is not None else "—", _mst)
         e.append(Spacer(1, LINHA * 0.6))
-        e.append(Paragraph(_rel_escape(_rot % (_mst, _mst)),
+        e.append(Paragraph(_rel_escape(_rot),
                            _estilo("MST", fb, 10, GOLD, TA_LEFT, sa=LINHA * 0.3)))
         e.append(Paragraph(_rel_escape(_txt),
                            _estilo("MSTT", fr, 9, DARK, TA_JUSTIFY, sa=LINHA * 0.5)))
@@ -1983,7 +2079,9 @@ def _pdf_relacao(produto, dados, lang, contexto, tag):
                 _txt = ""
             if not _txt:
                 continue
-            _rot2 = (MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]) % (_mst, _mst)
+            _fin2 = m.get("energia", "")
+            _rot2 = (MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]) % (
+                _fin2, _mst, _fin2, _mst)
             e.append(Paragraph(_rel_escape(_rot2),
                                _estilo("MST2", fb, 10, GOLD, TA_LEFT, sa=LINHA * 0.3)))
             e.append(Paragraph(_rel_escape(_txt),
