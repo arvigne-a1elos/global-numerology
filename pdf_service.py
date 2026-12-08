@@ -1527,6 +1527,27 @@ def _rel_separador(e, titulo, fb):
     e.append(Paragraph(_rel_escape(titulo),
                        _estilo("BLK", fb, 13, GOLD, TA_LEFT, sa=LINHA * 0.5)))
     
+# Rotulo do mestre, 14 idiomas. Sem isto o PDF em arabe/im ingles mostrava
+# a frase em portugues ("MESTRE 11: passagem pelo numero 11...") — texto
+# vazando idioma, o mesmo defeito que o Antonio ja apontou em outros lugares.
+MESTRE_FMT = {
+    "pt": "MESTRE %s: passagem pelo número %s antes do resultado final.",
+    "en": "MASTER %s: passage through number %s before the final result.",
+    "es": "MAESTRO %s: paso por el número %s antes del resultado final.",
+    "it": "MAESTRO %s: passaggio dal numero %s prima del risultato finale.",
+    "fr": "MAÎTRE %s : passage par le nombre %s avant le résultat final.",
+    "de": "MEISTER %s: Durchgang durch die Zahl %s vor dem Endergebnis.",
+    "ja": "マスター%s：最終結果の前に数字%sを通過。",
+    "zh": "大师数 %s：在最终结果之前经过数字 %s。",
+    "ru": "МАСТЕР %s: прохождение через число %s до итогового результата.",
+    "he": "מאסטר %s: מעבר במספר %s לפני התוצאה הסופית.",
+    "ar": "الرقم الماستر %s: مرور بالرقم %s قبل النتيجة النهائية.",
+    "id": "MASTER %s: melewati angka %s antes do resultado final.",
+    "tr": "USTA %s: nihai sonuçtan önce %s sayısından geçiş.",
+    "vi": "BẬC THẦY %s: đi qua số %s trước kết quả cuối cùng.",
+}
+
+
 def _rel_abre(produto, lang):
     _fr, _fb = fonte_para(lang)
     bruto = (PRODUTOS.get(lang, PRODUTOS["pt"]).get(produto)
@@ -1606,6 +1627,26 @@ def pdf_casal(dados, lang="pt"):
     if len(linhas) > 1:
         e.append(_rel_tabela(linhas, [235, 80, 180], fr))
         e.append(Spacer(1, LINHA))
+
+    # MESTRE (Antonio, 08/12): o numero final e a resposta, mas se houve um
+    # mestre antes dele o texto do mestre tambem e explicado.
+    for _n, _mst in ((dados.get("nome1"), dados.get("mestre1")),
+                     (dados.get("nome2"), dados.get("mestre2"))):
+        if not _mst:
+            continue
+        try:
+            from referencia.semantica import obter_descricao_mestre as _odm
+            _txt = _odm(_mst, lang)
+        except Exception:
+            _txt = ""
+        if not _txt:
+            continue
+        _rot = MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]
+        e.append(Spacer(1, LINHA * 0.6))
+        e.append(Paragraph(_rel_escape(_rot % (_mst, _mst)),
+                           _estilo("MST", fb, 10, GOLD, TA_LEFT, sa=LINHA * 0.3)))
+        e.append(Paragraph(_rel_escape(_txt),
+                           _estilo("MSTT", fr, 9, DARK, TA_JUSTIFY, sa=LINHA * 0.5)))
 
     if energias:
         try:
@@ -1926,6 +1967,27 @@ def _pdf_relacao(produto, dados, lang, contexto, tag):
             larguras = [265, 85, 145]
         e.append(_rel_tabela(linhas, larguras, fr))
         e.append(Spacer(1, LINHA))
+
+        # MESTRE (Antonio, 08/12): numero final e a resposta; se houve mestre
+        # no caminho, o texto dele tambem entra.
+        _vistos_mst = set()
+        for m in membros:
+            _mst = m.get("mestre")
+            if not _mst or _mst in _vistos_mst:
+                continue
+            _vistos_mst.add(_mst)
+            try:
+                from referencia.semantica import obter_descricao_mestre as _odm
+                _txt = _odm(_mst, lang)
+            except Exception:
+                _txt = ""
+            if not _txt:
+                continue
+            _rot2 = (MESTRE_FMT.get(lang) or MESTRE_FMT["pt"]) % (_mst, _mst)
+            e.append(Paragraph(_rel_escape(_rot2),
+                               _estilo("MST2", fb, 10, GOLD, TA_LEFT, sa=LINHA * 0.3)))
+            e.append(Paragraph(_rel_escape(_txt),
+                               _estilo("MSTT2", fr, 9, DARK, TA_JUSTIFY, sa=LINHA * 0.5)))
 
     # ===== BLOCO 2 — APELIDO =====
     if any(str(m.get("apelido") or "").strip() for m in membros):

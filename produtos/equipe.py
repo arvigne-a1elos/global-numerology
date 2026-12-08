@@ -4,10 +4,33 @@
 import unicodedata
 from .mapa import reduzir, _LETRAS, calc_mapa
 from referencia.cissay import compatibilidade
+from referencia.cissay import reduzir_dual as _dual
+from referencia.cissay import energia_nome as _en, energia_data as _ed
 from itertools import combinations
 import re
 
 _DATA = re.compile(r"^\d{1,4}[/-]\d{1,2}[/-]\d{1,4}$")
+
+
+def _mestre_do_membro(nome, nasc):
+    """Mestre que apareceu antes do numero final (regra do Antonio, 08/12).
+
+    O numero final e sempre a resposta; se houve mestre no caminho (energia do
+    nome, energia da data ou a soma), o texto do mestre tambem e explicado.
+    """
+    try:
+        en = _en(nome) or 0
+        ed = _ed(nasc) or 0
+    except Exception:
+        return None
+    if not en and not ed:
+        return None
+    for valor in (en, ed, en + ed):
+        if valor:
+            d = _dual(valor)
+            if d["mestre"]:
+                return d["numero"]
+    return None
 
 
 def _quebra(linha):
@@ -75,6 +98,7 @@ def analisar_equipe(texto, separador="|"):
         ev, sv = _caminho_vida(nasc)
         pessoas.append({
             "membro": nome, "apelido": apelido, "nascimento": nasc, "soma": sn,
+            "mestre": _mestre_do_membro(nome, nasc),
             "energia": en, "energia_apelido": ea, "soma_apelido": sa,
             "caminho_vida": ev,
             "energia_combinada": _energia_combinada(en, ev),
@@ -107,6 +131,8 @@ def analisar_equipe(texto, separador="|"):
             "energia1": x["energia_combinada"],
             "energia2": y["energia_combinada"],
             "compatibilidade": c["grau"], "rotulo": c["rotulo"],
+            # grau 2 = dualidade: o sim e o nao precisam ser explicados
+            "dualidade": (c["grau"] == 2),
             "dual": c["dual"], "alerta_dualidade": c["alerta_dualidade"],
             "energia1_apelido": x.get("energia_combinada_apelido"),
             "energia2_apelido": y.get("energia_combinada_apelido"),

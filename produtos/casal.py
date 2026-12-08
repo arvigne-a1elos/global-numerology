@@ -2,7 +2,40 @@
 # produtos/casal.py - Mapa do Casal
 # MOTOR ÚNICO: referencia/cissay.py (mesma fonte de familia.py e equipe.py)
 from referencia.cissay import compatibilidade, numero_pessoa
+from referencia.cissay import reduzir as _red, energia_nome as _en, energia_data as _ed
+from referencia.cissay import reduzir_dual as _dual
 from dicionarios import get_compat
+
+
+def _mestre_de(nome, nasc):
+    """Devolve (numero_final, mestre) da pessoa.
+
+    REGRA DO ANTONIO (08/12): o numero final SEMPRE e a resposta, mas se antes
+    dele apareceu um mestre o texto do mestre tambem e explicado. O calculo de
+    compatibilidade continua pela tabela Cissay; isto e o TEXTO de apoio.
+    """
+    # O mestre pode aparecer em QUALQUER ponto antes do final:
+    #   - na energia do NOME  (Lucas = 11)
+    #   - na energia da DATA  (data que soma 11 ou 22)
+    #   - na soma das duas    (se nao reduzir)
+    # Se o mestre ficou intacto em algum desses pontos, o texto dele entra
+    # junto da explicacao do numero final.
+    try:
+        en = _en(nome) or 0
+        ed = _ed(nasc) or 0
+    except Exception:
+        return None, None
+    if not en and not ed:
+        return None, None
+    mestres = []
+    for valor in (en, ed, en + ed):
+        if not valor:
+            continue
+        d = _dual(valor)
+        if d["mestre"] and d["numero"] not in mestres:
+            mestres.append(d["numero"])
+    final = _dual(en + ed)["numero"] if (en + ed) else None
+    return final, (mestres[0] if mestres else None)
 
 
 def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="pt"):
@@ -13,6 +46,9 @@ def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="p
 
     comp = compatibilidade(n1, n2)
     g = comp["grau"]
+    # numero final de cada um e o mestre que houver antes dele
+    _fin1, _mst1 = _mestre_de(nome1, nasc1)
+    _fin2, _mst2 = _mestre_de(nome2, nasc2)
 
     # APELIDO E OPCIONAL (Antonio, 08/12): quem nao preenche apelido nao pode
     # ficar sem o que pagou. A compatibilidade pelo NOME (ga_nome, abaixo) e a
@@ -31,6 +67,12 @@ def analisar_casal(nome1, nasc1, nome2, nasc2, apelido1="", apelido2="", lang="p
         "nome2": nome2, "nasc2": nasc2, "numero2": n2,
         "energia2": n2, "energia_nome2": n2,
         "compatibilidade": g,
+        "numero_final1": _fin1, "mestre1": _mst1,
+        "numero_final2": _fin2, "mestre2": _mst2,
+        # dualidade e o GRAU 2 da tabela Cissay: o sim e o nao precisam
+        # ser explicados (regra do Antonio, 08/12)
+        "dualidade": (g == 2),
+        "dualidade_apelido": (ga == 2) if ga is not None else False,
         "rotulo": comp["rotulo"], "rotulo_nome": comp["rotulo"],
         "dual": comp.get("dual", False),
         "alerta_dualidade": comp.get("alerta_dualidade"),
