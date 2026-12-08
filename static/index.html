@@ -396,6 +396,12 @@
 <script src="/static/banners.js?v=c1d14687"></script>
 <script src="/static/app.js?v=65a5ec96"></script>
 <script src="/static/produtos.js?v=c356f736"></script>
+<!-- VIS leve: painel de divulgacao, desenhado no navegador do visitante.
+     Sem Pillow e sem fonte CJK no servidor (ver VIS-LEVE.md no repo VIS). -->
+<script>
+  window.VIS = { produto: "Mapa Numerologico", nicho: "padroes", marca: "A1ELOS", auto: true };
+</script>
+<script src="/api/vis/painel.js" defer></script>
 
       <!-- ===== MODAL DE COLETA (formulários de pesquisa — 8 produtos) ===== -->
 <div id="modalColeta" class="modal-overlay" style="display:none">

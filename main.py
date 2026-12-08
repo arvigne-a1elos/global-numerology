@@ -2475,3 +2475,36 @@ async def get_banner(posicao: str = "topo", pais: str = "BR"):
     grau_max = grau(ativos[0])
     ativos = [b for b in ativos if grau(b) == grau_max]
     return {"ok": True, "banners": ativos, "banner": ativos[0]}
+
+# ===== VIS LEVE =====
+# Integracao leve: o painel roda no navegador do visitante. O servidor so
+# entrega o cliente (static/vis-leve.js) e o JSON com os textos. Nenhuma
+# fonte CJK no Render: quando o idioma exige, o navegador busca a fonte no
+# GitHub Pages do VIS.
+try:
+    from vis_leve.api import registrar as _registrar_vis
+    _registrar_vis(app, produto_padrao="Mapa Numerologico")
+    logger.info("VIS leve registrado em /api/vis")
+except Exception as _e_vis:
+    logger.warning("VIS leve nao registrado: %s", _e_vis)
+
+
+@app.get("/api/vis/painel.js")
+def vis_painel_js():
+    """O cliente do VIS, servido pelo proprio site.
+
+    `fontes` aponta para o GitHub Pages do VIS: as fontes de japones e
+    chines ficam la, nao no Render. Assim o plano free nao carrega 4,7 MB
+    que quase ninguem pede.
+    """
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    caminho = os.path.join(aqui, "static", "vis-leve.js")
+    try:
+        with open(caminho, "r", encoding="utf-8") as f:
+            corpo = f.read()
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="vis-leve.js ausente")
+    corpo = corpo.replace('var SOBERANO = "https://arvigne-a1elos.github.io/VIS/";',
+                          'var SOBERANO = "/static/";')
+    return Response(content=corpo, media_type="application/javascript",
+                    headers={"Cache-Control": "public, max-age=3600"})
