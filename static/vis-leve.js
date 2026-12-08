@@ -58,6 +58,9 @@
     for (var i = lista.length - 1; i >= 0; i--) {
       var s = lista[i].src || "";
       if (/vis-leve(\.min)?\.js(\?|#|$)/.test(s)) return s.replace(/vis-leve(\.min)?\.js.*$/, "");
+      /* servido por uma rota de servidor (ex.: /api/vis/painel.js):
+         os dados ficam em /static/, ao lado do cliente. */
+      if (/painel\.js(\?|#|$)/.test(s)) return "/static/";
     }
     return SOBERANO;
   }
