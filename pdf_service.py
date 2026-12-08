@@ -11,7 +11,11 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
 import dateutil.parser as dp
-from calc_service import reduzir, calc_grid, calc_ciclos, calc_desafios, calc_realizacoes
+# MOTOR ÚNICO (Antonio, 08/12): calc_service e numerologia_core foram
+# unificados em motor.py, que delega para referencia/cissay (fonte de
+# verdade). As assinaturas antigas continuam iguais.
+from motor import (reduzir, calc_grid, calc_ciclos, calc_desafios,
+                   calc_realizacoes, reduzir_com_mestre)
 from dicionarios import SIG, CAM, DES, VIB, t, PRODUTOS, PDF_TEXTS, PDF_SECOES, BOAS_VINDAS, PERIODOS, REALIZ_HEAD
 from dicionarios import get_sig, get_cam, get_compat, get_dual
 from reportlab.pdfgen import canvas as _rl_canvas

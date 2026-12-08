@@ -5,7 +5,7 @@
 # Sem cálculo (produtos.*), sem textos (referencia.semantica), sem renderização (pdf_service).
 import os, uuid, base64, io, logging
 import qrcode
-from numerologia_core import gerar_leitura
+from motor import gerar_leitura
 from pdf_service import pdf8, pdf17, pdf_urna, pdf_eleitoral, pdf_produto
 from dicionarios import PDF_TEXTS, PRODUTOS, TRAD
 logging.basicConfig(level=logging.INFO)
