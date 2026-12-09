@@ -554,7 +554,7 @@ def pdf17(data, nome, bd_str, lang="pt"):
 # ═══════════════════════════════════════════
 # NÚMERO ELEITORAL (traduzido)
 # ═══════════════════════════════════════════
-def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
+def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None, nome_candidato=""):
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     # FONTE DO IDIOMA (08/12): usava FONTE/FN globais (DejaVu), entao japones e
     # chines saiam com caracteres nulos. Agora pega do fonte_para(lang).
@@ -617,19 +617,26 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
     if ne:
         e.append(Paragraph(f"{T.get('num_existente', 'Numero existente')}:",
                            _estilo("SE", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
-        e.append(Paragraph(f"{ne['numero']} — {E} {ne['energia']}",
-                           _estilo("X", FONTE, TAM_C, DARK, TA_LEFT, sa=LINHA * 0.3)))
-        if ne["energia"] == 8:
-            e.append(Paragraph(f"{E} 8! ✓", _estilo("J", FONTE, TAM_C - 1, DARK,
-                                                    TA_JUSTIFY, sa=LINHA * 0.4)))
-        else:
-            e.append(Paragraph(
-                f"{E} {ne['energia']}: o numero que voce ja usa esta na energia "
-                f"{ne['energia']}, nao na 8. Nao ha impedimento em manter — mas "
-                f"a campanha nao carrega a energia de poder e dinheiro que a 8 "
-                f"traz. Se puder escolher outro numero, prefira um da lista "
-                f"acima: mantem a sigla e muda so os tres ultimos digitos.",
-                _estilo("J", FONTE, TAM_C - 1, DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
+        # TRES NUMEROS (Antonio, 09/12): todos os numeros que o cliente
+        # informou, cada um com a sua energia e o que fazer com ela.
+        _lista_ne = numeros_existentes or ([ne] if ne else [])
+        for _ix, _ne in enumerate(_lista_ne, 1):
+            if not _ne:
+                continue
+            e.append(Paragraph(f"{_ix}. {_ne['numero']} — {E} {_ne['energia']}",
+                               _estilo("X", FONTE, TAM_C, DARK, TA_LEFT, sa=LINHA * 0.3)))
+            if _ne["energia"] == 8:
+                e.append(Paragraph(f"{E} 8! ✓ — este numero ja carrega poder e "
+                                   f"prosperidade.", _estilo("J", FONTE, TAM_C - 1,
+                                                             DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
+            else:
+                e.append(Paragraph(
+                    f"{E} {_ne['energia']}: este numero esta na energia "
+                    f"{_ne['energia']}, nao na 8. Nao ha impedimento em manter — "
+                    f"mas a campanha nao carrega a energia de poder e dinheiro "
+                    f"que a 8 traz. Se puder escolher outro, prefira um da lista "
+                    f"acima: mantem a sigla e muda so os ultimos digitos.",
+                    _estilo("J", FONTE, TAM_C - 1, DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
     e.append(Paragraph("© A1ELOS — Numerologia aplicada ao sucesso eleitoral",
                        _estilo("F", FONTE, 8, GRAY, TA_CENTER, sb=EL * 2)))
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)

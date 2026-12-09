@@ -94,7 +94,11 @@ logger = logging.getLogger(__name__)
 
 STRIPE_KEY = os.getenv("STRIPE_SECRET_KEY", "")
 STRIPE_PUB = os.getenv("STRIPE_PUBLISHABLE_KEY", "")
-FROM_EMAIL = os.getenv("FROM_EMAIL", "noreply@a1elos.com.br")
+# REMETENTE (Antonio, 09/12): o Gmail RECUSA enviar em nome de um dominio que
+# nao e o da conta — "From: noreply@a1elos.com.br" autenticando como
+# arvigne@gmail.com cai em spam ou e descartado. O remetente passa a ser a
+# propria conta; quem quiser "A1ELOS" no nome usa o display name.
+FROM_EMAIL = os.getenv("FROM_EMAIL") or os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME") or "arvigne@gmail.com"
 FROM_NAME = "A1ELOS Numerologia Global"
 BASE_URL = (os.getenv("BASE_URL") or os.getenv("SITE_URL") or "https://global-numerology.onrender.com").rstrip("/")
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///./numerologia.db")
@@ -872,7 +876,11 @@ async def sessao_encerrada(request: Request):
 def _enviar_email_simples(destinatario, assunto, corpo):
     try:
         msg = MIMEMultipart()
-        msg["From"] = FROM_EMAIL
+        _from = FROM_EMAIL
+        # display name amigavel sem quebrar a autenticacao do Gmail
+        if "@" in _from and "<" not in _from:
+            _from = "A1ELOS <%s>" % _from
+        msg["From"] = _from
         msg["To"] = destinatario
         msg["Subject"] = assunto
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
@@ -1781,16 +1789,24 @@ def regenerar_pdf_por_meta(meta):
                        "dep_federal": "Dep. Federal", "senador": "Senador"}
             _cl2 = _cl_map.get(_cargo, _cargo)
             _sugs = _gn(_sg, _cargo)
-            _ni = None
-            if _exist and len(_exist) >= 3:
-                try:
-                    _ni = {"numero": _exist,
-                           "energia": _red(sum(int(d) for d in _exist))}
-                except Exception:
-                    pass
+            # TRES NUMEROS EXISTENTES (Antonio, 09/12): o cliente informa ate
+            # 3 numeros que ja usa (ou que esta considerando) e o PDF mostra a
+            # energia de cada um, para comparar com as sugestoes.
+            _lista_ex = []
+            for _k in ("numero_existente", "numero_existente2", "numero_existente3"):
+                _v = str(meta.get(_k) or "").strip()
+                if _v and len(_v) >= 3:
+                    try:
+                        _lista_ex.append({"numero": _v,
+                                          "energia": _red(sum(int(d) for d in _v))})
+                    except Exception:
+                        pass
+            _ni = _lista_ex[0] if _lista_ex else None
             pf = gerar_pdf("eleitoral",
                            {"sigla": str(_sg).zfill(2), "cargo_label": _cl2,
-                            "sugestoes": _sugs, "numero_existente": _ni},
+                            "sugestoes": _sugs, "numero_existente": _ni,
+                            "numeros_existentes": _lista_ex,
+                            "nome_candidato": str(meta.get("nome_completo") or meta.get("nome") or "")},
                            lang, "Candidato %s" % _cl2, "")
         except Exception as _e:
             logger.error("pdf eleitoral: %s", _e)

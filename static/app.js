@@ -102,31 +102,26 @@ function _imovelPegaVisivel(ids){
 }
 
 function pagarImovel(){
-  var n   = _imovelPegaVisivel(['imovelNumero']),
-      ne  = _imovelPegaVisivel(['imovelNomeEntrega']),
-      ap  = _imovelPegaVisivel(['imovelApto']),
-      sal = _imovelPegaVisivel(['imovelSala']),
-      aviso = _imovelPegaVisivel(['imovelAviso']);
-  var vn   = n   ? n.value.trim()   : '';
-  var vap  = ap  ? ap.value.trim()  : '';
-  var vsal = sal ? sal.value.trim() : '';
-  var vne  = ne ? ne.value.trim() : '';  
-  // PDF liberado com 1 dado só (casa sozinha é suficiente)
-  var _v2g = (function(){ var e=document.getElementById('imovelNumero2'); return e?String(e.value||'').trim():''; })();
-  var _v3g = (function(){ var e=document.getElementById('imovelNumero3'); return e?String(e.value||'').trim():''; })();
-  if (!vn && !vap && !vsal && !_v2g && !_v3g){
+  /* TRES IMOVEIS (Antonio, 09/12): o cliente informa ate 3 enderecos e o PDF
+     compara a energia de cada um. Antes havia 3 campos de imovel MAIS
+     "apartamento" e "sala", que eram partes do mesmo endereco — dois sistemas
+     brigando no mesmo formulario, e o cliente nao sabia o que preencher.
+     Agora: 3 imoveis, e o endereco completo vai inteiro no campo 1. */
+  var _v = function (id) {
+    var e = document.getElementById(id);
+    return e ? String(e.value || '').trim() : '';
+  };
+  var v1 = _v('imovelNumero'), v2 = _v('imovelNumero2'), v3 = _v('imovelNumero3');
+  var aviso = document.getElementById('imovelAviso');
+  if (!v1 && !v2 && !v3) {
     if (aviso) aviso.style.display = 'block';
     return;
   }
   if (aviso) aviso.style.display = 'none';
-  // TRES IMOVEIS (Antonio, 09/12): o cliente compara 3 enderecos.
-  var v2 = (function(){ var e=document.getElementById('imovelNumero2'); return e?String(e.value||'').trim():''; })();
-  var v3 = (function(){ var e=document.getElementById('imovelNumero3'); return e?String(e.value||'').trim():''; })();
   location.href = '/criar-checkout?produto=imovel'
-    + '&dado='  + encodeURIComponent(vn)
-    + '&dado2=' + encodeURIComponent(v2 || vap)
-    + '&dado3=' + encodeURIComponent(v3 || vsal)
-    + '&apelido=' + encodeURIComponent(vne)  
+    + '&dado='  + encodeURIComponent(v1)
+    + '&dado2=' + encodeURIComponent(v2)
+    + '&dado3=' + encodeURIComponent(v3)
     + '&lang='  + getLang();
 }
 
@@ -868,7 +863,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=aee1fc41')
+  fetch('/static/partials/produtos.html?v=e41ad04a')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

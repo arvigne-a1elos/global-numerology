@@ -294,7 +294,9 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
                              dados.get("cargo_label") or "",
                              dados.get("sugestoes") or [],
                              dados.get("numero_existente"),
-                             lang)
+                             lang,
+                             numeros_existentes=dados.get("numeros_existentes"),
+                             nome_candidato=dados.get("nome_candidato") or "")
 
     # ---- 5. Calendário Mensal Energético ----
     if produto == "calendario":
