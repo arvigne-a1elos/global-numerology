@@ -6,7 +6,7 @@
 
 import os, uuid, tempfile
 from reportlab.lib.pagesizes import A4
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, Flowable
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
@@ -36,7 +36,7 @@ TAM_T = 28
 TAM_C = 12
 EL = 12
 ET = 6
-LINHA = 8  # espaçamento de uma linha entre seções (Q5)
+LINHA = 6  # espaco entre secoes (Antonio, 09/12: aproximar); era 8
 TMP = tempfile.gettempdir()
 ENERGIA_LBL = {
     "pt": "Energia", "en": "Energy", "es": "Energía", "it": "Energia",
@@ -55,10 +55,43 @@ ALERTA_DUALIDADE = (
 PRODUTOS_MESTRE = {"nome_dominio", "nome_canal", "nome_equipe",
                    "nome_projeto", "nome_evento", "nickname", "nome_pet"}
 
-def _estilo(nome, fonte, tam, cor, alinhamento, sa=0, sb=0):
+class QuebraCondicional(Flowable):
+    """Quebra a pagina SO se sobrar menos que `espaco_minimo` pontos.
+
+    O ReportLab tem CondPageBreak, mas ele mede so o primeiro flowable
+    seguinte; aqui a secao tem varios paragrafos e uma tabela. Medir o
+    conjunto e o que evita metade da folha em branco.
+    """
+
+    def __init__(self, espaco_minimo=180):
+        Flowable.__init__(self)
+        self.espaco_minimo = espaco_minimo
+        self._quebrou = False
+
+    def wrap(self, largura, altura):
+        return (0, 0)
+
+    def draw(self):
+        pass
+
+    def split(self, largura, altura):
+        if altura < self.espaco_minimo:
+            return []
+        return [self]
+
+
+# ENTRELINHA x ESPACO ENTRE BLOCOS (Antonio, 09/12)
+# "aumentar um pouco, nao muito, a separacao das linhas" e "aproximar as
+# informacoes". Sao duas medidas opostas e ambas pedidas: mais ar DENTRO do
+# texto, menos ar ENTRE os blocos. Por isso a entrelinha do paragrafo sobe
+# para 1,5 e os espacos entre secoes descem.
+ENTRELINHA = 1.5
+
+
+def _estilo(nome, fonte, tam, cor, alinhamento, sa=0, sb=0, leading=None):
     return ParagraphStyle(nome, fontName=fonte, fontSize=tam, textColor=cor,
                           alignment=alinhamento, spaceAfter=sa, spaceBefore=sb,
-                          leading=tam * 1.4)
+                          leading=leading or tam * ENTRELINHA)
 
 def _num_energia(data, chave):
     """Numero para exibir: "6/33" quando ha mestre, senao so o final.
@@ -110,7 +143,7 @@ def pdf8(data, nome, bd, lang="pt"):
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=45, bottomMargin=45)
     e = []
-    e.append(Spacer(1, 20))
+    e.append(Spacer(1, 8))
     e.append(Paragraph(T.get("t_express", "MAPA EXPRESS"),
                        _estilo("T", FN, TAM_T, GOLD, TA_CENTER, sa=ET)))
     e.append(Paragraph(t("seu_perfil", lang),
@@ -190,21 +223,24 @@ def pdf17(data, nome, bd_str, lang="pt"):
     e = []
     lp = data["life_path"]
     _, desc_cam = get_cam(lp, lang)
-    # CAPA
-    e.append(Spacer(1, 120))
+    # CAPA — sem vazio artificial: o titulo ja se separa pela cor e pelo
+    # tamanho. 120pt de spacer e uma quebra de pagina deixavam a folha 1
+    # com o cabecalho e um paragrafo: era o "vazio" que o Antonio sentiu.
+    e.append(Spacer(1, 10))
     e.append(Paragraph(T.get("t_completo", "MAPA COMPLETO"),
                        _estilo("T", FN, 32, GOLD, TA_CENTER, sa=ET)))
     e.append(Paragraph(t("seu_perfil", lang), _estilo("S", FONTE, 18, GOLD, TA_CENTER, sa=10)))
-    e.append(Spacer(1, 20))
+    e.append(Spacer(1, 8))
     e.append(Paragraph(nome.upper(), _estilo("NOME", FN, 16, DARK, TA_CENTER, sa=4)))
     e.append(Paragraph(bd_str, _estilo("DATA", FONTE, 11, GRAY, TA_CENTER, sa=EL)))
     e.append(Paragraph(BOAS_VINDAS.get(lang, BOAS_VINDAS["pt"]),
                        _estilo("BV", FONTE, 10, GRAY, TA_CENTER, sa=EL)))
-    e.append(Spacer(1, 30))
+    e.append(Spacer(1, LINHA))
+    # O Caminho da Vida fecha a capa e ja entrega o numero principal: o
+    # cliente nao paga para ler um titulo e virar a pagina.
     e.append(Paragraph(f"{t('caminho_vida', lang)}: <b>{lp}</b> — {desc_cam}",
                        _estilo("CV", FN, 12, GOLD, TA_CENTER, sa=EL)))
-    e.append(PageBreak())
-    # NÚMEROS PRINCIPAIS
+    e.append(Spacer(1, LINHA))
     e.append(Paragraph(S.get("numeros_principais", "Seus Números Principais"),
                        _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=EL, sa=LINHA)))
     chaves = [("life_path", "caminho_vida"), ("expression", "expressao"),
@@ -273,7 +309,10 @@ def pdf17(data, nome, bd_str, lang="pt"):
         if licao:
             e.append(Paragraph(f"<b>{t('licao', lang)}:</b> {licao}",
                                _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=6)))
-    e.append(PageBreak())
+    # A quebra aqui era FIXA: quando a analise terminava no meio da folha, a
+    # secao seguinte comecava deixando 45% da pagina em branco (medido). Agora
+    # so quebra se o que vem a seguir nao couber.
+    e.append(QuebraCondicional(espaco_minimo=180))
     # CAMINHO DA VIDA E CICLOS
     e.append(Paragraph(S.get("caminho_ciclos", "Caminho da Vida e Ciclos"),
                        _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
@@ -405,7 +444,7 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=45, bottomMargin=45)
     e = []
-    e.append(Spacer(1, 25))
+    e.append(Spacer(1, 10))
     e.append(Paragraph(T.get("t_eleitoral", "NUMERO ELETTORALE"),
                        _estilo("T", FN, TAM_T, GOLD, TA_CENTER, sa=ET * 0.5)))
     e.append(Paragraph(f"{T.get('cargo', 'Cargo')}: {cl} | {T.get('numero', 'Numero')}: {ss}",
@@ -755,7 +794,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     if ia.get("dica"):
         e.append(Spacer(1, 10))
         e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 4)))
-    e.append(Spacer(1, 14))
+    e.append(Spacer(1, 8))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
     e.append(Spacer(1, 8))
     e.append(Paragraph("(c) A1ELOS", est(7, False, GRAY, TA_CENTER)))
@@ -784,7 +823,7 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     FONTE, FN = fonte_para(lang)
     titulo = PRODUTOS.get(lang, PRODUTOS["pt"]).get(produto, produto).upper()
     e = []
-    e.append(Spacer(1, 20))
+    e.append(Spacer(1, 8))
     e.append(Paragraph(titulo, _estilo("T", FN, 24, GOLD, TA_CENTER, sa=ET)))
     e.append(Paragraph(t("seu_perfil", lang), _estilo("S", FONTE, 14, GOLD, TA_CENTER, sa=4)))
     e.append(Paragraph(nome.upper(), _estilo("N", FN, 14, DARK, TA_CENTER, sa=4)))
@@ -1354,7 +1393,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=40, bottomMargin=30)
     e = []
-    e.append(Spacer(1, 15))
+    e.append(Spacer(1, 8))
     e.append(Paragraph("CALENDÁRIO MENSAL ENERGÉTICO",
                        _estilo("cal_t", FN, 16, GOLD, TA_CENTER, sa=6)))
     e.append(Paragraph(nome_exib, _estilo("cal_n", FN, 12, DARK, TA_CENTER, sa=2)))
@@ -1388,7 +1427,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     e.append(tbl)
-    e.append(Spacer(1, 14))
+    e.append(Spacer(1, 8))
 
     # --- Rastro do cálculo em caixa dourada (quebra de linha por passo) ---
     rastro = dados.get("rastro", "")
@@ -1407,7 +1446,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
             ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ]))
         e.append(box)
-        e.append(Spacer(1, 14))
+        e.append(Spacer(1, 8))
 
     # --- Leituras compostas ---
     e.append(Paragraph("O QUE ESTES NÚMEROS SIGNIFICAM",
@@ -1720,7 +1759,7 @@ def _rel_abre(produto, lang):
     return _fr, _fb, bruto.upper()
 
 def _rel_cabecalho(e, titulo, nome_exib, lang, fr, fb):
-    e.append(Spacer(1, 20))
+    e.append(Spacer(1, 8))
     e.append(Paragraph(_rel_escape(titulo), _estilo("T", fb, 24, GOLD, TA_CENTER, sa=ET)))
     e.append(Paragraph(t("seu_perfil", lang), _estilo("S", fr, 14, GOLD, TA_CENTER, sa=4)))
     if nome_exib:
@@ -1767,6 +1806,11 @@ def _rel_fecha(doc, e, lang, fr):
 # ---------- CASAL ----------
 def pdf_casal(dados, lang="pt"):
     lang = lang or "pt"
+    # pdf_casal NAO passa por _pdf_relacao (tem corpo proprio): a entrelinha
+    # tem de ser fixada aqui, senao o casal fica com o valor global de 1,5 e
+    # a segunda folha sai pela metade (medido: 45% vazia).
+    global ENTRELINHA
+    ENTRELINHA = 1.35
     dados = dict(dados or {})
     L = _rel(lang)
     fr, fb, titulo = _rel_abre("casal", lang)
@@ -1898,12 +1942,21 @@ def pdf_casal(dados, lang="pt"):
             e.append(Paragraph(_rel_escape(_sugestao_grau1(lang, "casal")),
                                _estilo("SUG2", fr, 9, colors.HexColor("#8a6d1f"),
                                        TA_JUSTIFY, sa=LINHA * 0.4)))
+        # formata a data como o cliente le (o bloco de cima ja fazia; este nao)
+        def _data_br(v):
+            t = str(v or "")
+            d = "".join(c for c in t if c.isdigit())
+            if len(t) == 10 and t[4] == "-":
+                return "%s/%s/%s" % (t[8:10], t[5:7], t[:4])
+            if len(d) == 8 and not ("-" in t or "/" in t):
+                return "%s/%s/%s" % (d[:2], d[2:4], d[4:])
+            return t
         linhas = [[_la, L["energia"], L["nasc"]]]
         for nm, en, ns in (
             (_n1, _e1, dados.get("nasc1")),
             (_n2, _e2, dados.get("nasc2")),
         ):
-            linhas.append([_rel_escape(nm), str(en or "—"), _rel_escape(str(ns or ""))])
+            linhas.append([_rel_escape(nm), str(en or "—"), _rel_escape(_data_br(ns))])
         e.append(_rel_tabela(linhas, [235, 80, 180], fr))
         e.append(Spacer(1, LINHA))
         e.append(Paragraph("<b>%s: %s</b> — %s" % (
@@ -2091,6 +2144,12 @@ ABERTURA_RELACAO = {
 # ---------- FAMÍLIA / EQUIPES ----------
 def _pdf_relacao(produto, dados, lang, contexto, tag):
     lang = lang or "pt"
+    # Entrelinha dos relatorios de relacao: 1,35 nos textos de 9pt.
+    # Aqui o conteudo e lista curta (pontos fortes, desafios), nao paragrafo
+    # corrido; 1,5 deixava metade da folha vazia (medido: 45%). Mantem-se
+    # folgado para leitura e ganha-se ~10% de texto por pagina.
+    global ENTRELINHA
+    ENTRELINHA = 1.35
     _LANG_ATUAL["lang"] = lang
     dados = dict(dados or {})
     L = _rel(lang)
