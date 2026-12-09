@@ -92,11 +92,52 @@ class QuebraCondicional(Flowable):
 # para 1,5 e os espacos entre secoes descem.
 ENTRELINHA = 1.5
 
+# REGRA DA SEGUNDA FOLHA (Antonio, 09/12): quando o PDF passa de uma folha, a
+# entrelinha cresce um pouco (12%) para a folha extra ficar bem preenchida em
+# vez de parecer sobra. `_FATOR_ATUAL` e 1.0 na primeira passagem.
+FATOR_2A_FOLHA = 1.12
+_FATOR_ATUAL = 1.0
+
 
 def _estilo(nome, fonte, tam, cor, alinhamento, sa=0, sb=0, leading=None):
     return ParagraphStyle(nome, fontName=fonte, fontSize=tam, textColor=cor,
                           alignment=alinhamento, spaceAfter=sa, spaceBefore=sb,
-                          leading=leading or tam * ENTRELINHA)
+                          leading=leading or tam * ENTRELINHA * _FATOR_ATUAL)
+
+def _remontar_2a_folha(fn_gerar, condicional=None):
+    """Chama `fn_gerar()`; se o PDF sair com 2+ folhas, refaz com mais ar.
+
+    `fn_gerar()` devolve o caminho do PDF ja construido. A remontagem liga
+    `_FATOR_ATUAL`, entao os estilos nascem com a entrelinha maior — e
+    `condicional()` permite pular a remontagem em produtos cujo layout nao
+    deve mudar.
+    """
+    global _FATOR_ATUAL
+    _FATOR_ATUAL = 1.0
+    caminho = fn_gerar()
+    if not caminho:
+        return caminho
+    if condicional is not None:
+        try:
+            if not condicional():
+                return caminho
+        except Exception:
+            pass
+    try:
+        from pypdf import PdfReader
+        if len(PdfReader(caminho).pages) <= 1:
+            return caminho
+    except Exception:
+        return caminho
+    try:
+        _FATOR_ATUAL = FATOR_2A_FOLHA
+        return fn_gerar() or caminho
+    except Exception as _e:
+        print("[pdf] remontagem da 2a folha falhou (%s)" % _e)
+        return caminho
+    finally:
+        _FATOR_ATUAL = 1.0
+
 
 def _num_energia(data, chave):
     """Numero para exibir: "6/33" quando ha mestre, senao so o final.
@@ -780,7 +821,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         # folha com 6 a 15 linhas por causa disso.
         return ParagraphStyle("e", fontName=(bold if b else reg), fontSize=tam,
                               textColor=cor, alignment=alinh, spaceAfter=depois,
-                              leading=tam * 1.38)
+                              leading=tam * 1.38 * _FATOR_ATUAL)
 
     tipo_id = ia.get("tipo") or dados.get("tipo") or ""
     tipo_lbl = _tipo_lbl(tipo_id, lang)
@@ -1334,7 +1375,11 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
             print("[pdf] imovel proprio falhou (%s); usando generico" % _e_im)
     _ia = (dados or {}).get("ia_nomes") if isinstance(dados, dict) else None
     if _ia:
-        return _pdf_ia_nomes(produto, dados, lang or "pt", _ia)
+        # REGRA DA SEGUNDA FOLHA (Antonio, 09/12): os cards de nome sao os
+        # que mais passam de uma folha. Monta, mede e, se passou, refaz com a
+        # entrelinha 12% maior para a folha extra ficar bem preenchida.
+        return _remontar_2a_folha(
+            lambda: _pdf_ia_nomes(produto, dados, lang or "pt", _ia))
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     from dicionarios import get_sig, get_cam, get_compat, get_sig_full, get_vib
     from fontes import preparar_texto as _prep

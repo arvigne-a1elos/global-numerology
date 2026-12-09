@@ -326,5 +326,13 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
         return pdf_produto(produto, _enriquecer_semantica(dados, lang), nome, nascimento, lang, dado)
 
     # ---- 7. Demais produtos: template genérico com semântica ----
+    # REGRA DA SEGUNDA FOLHA (Antonio, 09/12): se o produto passar de uma
+    # folha, ele e gerado de novo com a entrelinha 12% maior, para a folha
+    # extra ficar bem preenchida em vez de parecer sobra.
     data = _enriquecer_semantica(dados, lang)
-    return pdf_produto(produto, data, nome, nascimento, lang, dado)
+    try:
+        from pdf_service import _remontar_2a_folha
+        return _remontar_2a_folha(
+            lambda: pdf_produto(produto, data, nome, nascimento, lang, dado))
+    except Exception:
+        return pdf_produto(produto, data, nome, nascimento, lang, dado)
