@@ -8,10 +8,9 @@ ENERGIAS = {8: "Poder e Prosperidade (IDEAL)", 7: "Sabedoria", 3: "Criação",
 
 DIGITOS_CARGO = {"vereador": 5, "dep_estadual": 5, "dep_federal": 4, "senador": 3}
 
-def reduzir(n):
-    while n > 9 and n not in (11, 22, 33):
-        n = sum(int(d) for d in str(n))
-    return n
+# FONTE UNICA (09/12): esta funcao era uma 4a copia da reducao. Agora delega
+# para referencia/cissay.py, que e a regra oficial e preserva 11/22/33.
+from referencia.cissay import reduzir  # noqa: E402  (mantem o nome usado abaixo)
 
 def gerar_numeros(sigla, cargo, qtd=5):
     td = DIGITOS_CARGO.get(cargo, 5)

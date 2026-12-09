@@ -141,6 +141,11 @@ IA_NOMES = {
     "nome_pet", "nickname", "nome_dominio", "nome_canal",
     "nome_equipe", "nome_projeto", "nome_evento",
     "bebe", "artistico", "assinatura", "negocio",
+    # "ia" e o produto guarda-chuva dos 7 tipos de nome: o cliente digita o
+    # nome e recebe analise + sugestao. Sem estar aqui, caia no template de
+    # MAPA DE PESSOA e o PDF respondia "Caminho da Vida 6 — Poder" a quem
+    # comprou PESQUISA DE NOMES (medido 09/12).
+    "ia",
 }
 
 # Produtos que somam o endereco como ele e usado (digito e @)
@@ -214,6 +219,47 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
         # sugestao so do Pet e o deixou orfao: 11 produtos davam opcao e ele
         # dava so a medicao. A sugestao vem do banco de pet, entao continua
         # sem nome de gente.
+        # PRODUTO "ia" (Pesquisa IA de Nomes): o card promete "7 tipos de nome"
+        # e "Sugestoes com IA" (plural). Com 1 nome digitado, o PDF saia com
+        # 16 linhas e UMA sugestao. Aqui o produto entrega 5 opcoes do banco
+        # do proprio tipo, todas na energia pedida — e o que ele vende.
+        if produto == "ia" and res.get("energia_alvo"):
+            try:
+                from nome_energia import sugerir_nome as _sn
+                _alvo = res["energia_alvo"]
+                _sx = res.get("sexo") or ""
+                _usados = [x["nome"] for x in (res.get("entradas") or [])]
+                _extras = []
+                for _ in range(5):
+                    _s = _sn(produto, _alvo, lang, _usados, _sx)
+                    if not _s or not _s.get("nome"):
+                        break
+                    _usados.append(_s["nome"])
+                    _extras.append({"nome": _s["nome"], "energia": _en(_s["nome"]) if False else None})
+                if _extras:
+                    _mais = []
+                    for _e in _extras:
+                        _dd = None
+                        try:
+                            from nome_energia import energia_nome_dual as _end
+                            _dd = _end(_e["nome"], web=(produto in PRODUTOS_WEB))
+                        except Exception:
+                            _dd = None
+                        if not _dd:
+                            continue
+                        _mais.append({
+                            "nome": _e["nome"], "energia": _dd["energia"],
+                            "energia_base": _dd["energia_base"],
+                            "mestre": _dd["mestre"], "soma": _dd["soma"],
+                            "bate": _alvo in (_dd["energia"], _dd["energia_base"]),
+                            "sexo": _dd.get("sexo") if isinstance(_dd, dict) else "",
+                            "romanizar": False})
+                    if _mais:
+                        res["entradas"] = list(res.get("entradas") or []) + _mais
+                        res["total_opcoes"] = len(res["entradas"])
+            except Exception as _e_ia:
+                logger.warning("ia: sugestoes extras falharam: %s", _e_ia)
+
         dados["ia_nomes"] = res
         dados["tipo"] = tipo
         dados["energia"] = energia

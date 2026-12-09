@@ -86,9 +86,12 @@ def main():
             _e, _soma = _ne.energia_nome(entrada)
             _bate = int(alvo) in (_e, _ne._dig(_e))
             if _bate:
-                if nome:
+                # Desde 09/12 a sugestao vem SEMPRE (o card promete
+                # "Sugestoes"), entao ter sugestao aqui e o comportamento
+                # certo — o que nao pode e a sugestao repetir o nome digitado.
+                if nome and nome.strip().lower() == entrada.strip().lower():
                     falhas.append((produto, alvo,
-                                   "deu sugestao (%s) sem precisar" % nome))
+                                   "sugeriu o proprio nome (%s)" % nome))
                 continue
             if not nome:
                 falhas.append((produto, alvo, "sem sugestao no PDF"))

@@ -112,10 +112,12 @@ def _num_energia(data, chave):
     final = data.get(chave)
     base = data.get(chave + "_base")
     mestre = data.get(chave + "_mestre")
+    # NOTACAO DO ANTONIO (09/12): "6 (33)" — a energia reduzida na frente e o
+    # mestre entre parenteses. Antes saia "2/11" com barra, que parece fracao.
     if mestre and base is not None and str(mestre) != str(base):
-        return "%s/%s" % (base, mestre)
+        return "%s (%s)" % (base, mestre)
     if mestre:
-        return "%s/%s" % (final, mestre)
+        return "%s (%s)" % (final, mestre)
     if final is None:
         return "0"
     return str(final)
@@ -174,7 +176,7 @@ def pdf8(data, nome, bd, lang="pt"):
         # como complemento entre parenteses, nunca no lugar do final.
         _v_txt = _num_energia(data, k)
         _base = data.get(k + "_base")
-        if "/" in _v_txt and _base is not None:
+        if data.get(k + "_mestre") and _base is not None:
             _sig_b = get_sig(_base, lang)
             _sig_m = get_sig(v, lang)
             _signif = "%s · %s %s: %s" % (_sig_b[0], t("mestre", lang), v, _sig_m[0])
@@ -198,7 +200,8 @@ def pdf8(data, nome, bd, lang="pt"):
         _base = data.get(k + "_base")
         # com mestre, uma linha so: "Expressao: 6/33 — Familia · mestre 33:
         # Mestre Amoroso". O final vem primeiro porque e a energia final.
-        if "/" in _v_txt and _base is not None:
+        _mst_e = data.get(k + "_mestre")
+        if _mst_e and _base is not None:
             _txt = "<b>%s:</b> %s — %s · <i>%s %s:</i> %s" % (
                 _prep(t(lbl, lang), lang), _v_txt,
                 _prep(get_sig(_base, lang)[0], lang),
@@ -209,6 +212,16 @@ def pdf8(data, nome, bd, lang="pt"):
                 _prep(t(lbl, lang), lang), _v_txt,
                 _prep(get_sig(v, lang)[0], lang))
         e.append(Paragraph(_txt, _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=2)))
+        if _mst_e:
+            # texto complementar do mestre (Antonio, 09/12)
+            try:
+                from referencia.mestre import texto_mestre as _tme
+                _fme = _tme(_mst_e, lang)
+            except Exception:
+                _fme = ""
+            if _fme:
+                e.append(Paragraph(_fme,
+                                   _estilo("MSTE", FONTE, 9, GOLD, TA_JUSTIFY, sa=4)))
         # Aspectos do livro por numero (09/12): o Express listava o numero e
         # o significado em 5 linhas. O cliente paga R$ 8 — tem direito ao
         # mesmo repertorio, condensado.
@@ -310,9 +323,13 @@ def pdf17(data, nome, bd_str, lang="pt"):
         v = data.get(k, 0)
         _v_txt = _num_energia(data, k)
         _b = data.get(k + "_base")
+        _mst_v = data.get(k + "_mestre")
         # com mestre: o FINAL primeiro (e a energia final da pessoa) e o
-        # mestre em seguida, como explicacao complementar
-        if "/" in _v_txt and _b is not None:
+        # mestre em seguida, como explicacao complementar.
+        # Antes a deteccao era `"/" in _v_txt`, presa a notacao antiga: quando
+        # a notacao virou "2 (11)" (Antonio, 09/12) o bloco inteiro deixou de
+        # rodar. Agora a deteccao e pelo CAMPO do mestre, nao pelo desenho.
+        if _mst_v and _b is not None:
             _nm_b, _p_b, _n_b, _l_b = get_sig_full(_b, lang)
             _nm_m, _p_m, _n_m, _l_m = get_sig_full(v, lang)
             e.append(Paragraph(f"<b>{t(lbl, lang)} {_b} — {_nm_b}</b>",
@@ -325,6 +342,16 @@ def pdf17(data, nome, bd_str, lang="pt"):
             e.append(Paragraph(
                 f"<b>{_prep(t('mestre', lang), lang)} {v} — {_nm_m}</b>",
                 _estilo("BLM", FN, 9, GOLD, TA_LEFT, sb=4, sa=3)))
+            # A frase que liga os dois (Antonio, 09/12: "junto com eles um
+            # texto complementar da energia mestre"). Vem de referencia/mestre.
+            try:
+                from referencia.mestre import texto_mestre as _tmg
+                _frase = _tmg(v, lang)
+            except Exception:
+                _frase = ""
+            if _frase:
+                e.append(Paragraph(_frase,
+                                   _estilo("MSTL", FONTE, 9, GOLD, TA_JUSTIFY, sa=3)))
             for _rot, _txt in ((t('positivo', lang), _p_m), (t('negativo', lang), _n_m),
                               (t('licao', lang), _l_m)):
                 if _txt:
@@ -1021,10 +1048,29 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # numeros, rastro do calculo e leituras. Sem este desvio ele caia no
     # template generico, que so lista os numeros: 12 linhas num A4.
     if produto == "calendario":
-        try:
-            return gerar_pdf_calendario(dados, lang, nome)
-        except Exception as _e_cal:
-            print("[pdf] calendario proprio falhou (%s); usando generico" % _e_cal)
+        # O calendario chega aqui com {"titulo": ..., "nascimento": ""} — o
+        # mes e o ano NAO vem no dict. Sem recalcular a leitura a partir de
+        # `dado`/`bd_str`, o gerador proprio recebia vazio e o PDF saia com
+        # titulo e nada (medido 09/12).
+        _dcal = dict(dados or {})
+        if not _dcal.get("energia_mes") and not _dcal.get("mes"):
+            try:
+                from motor import gerar_leitura as _gl
+                _leitura = _gl(data_nasc=_dcal.get("nascimento") or bd_str,
+                               ano_ref=(_dcal.get("ano_ref") or "2026"),
+                               mes_ref=(_dcal.get("mes_ref") or dado or ""),
+                               nome=nome)
+                if isinstance(_leitura, dict) and _leitura:
+                    _dcal.update(_leitura)
+            except Exception as _e_l:
+                print("[pdf] leitura do calendario falhou: %s" % _e_l)
+        if _dcal.get("energia_mes") or _dcal.get("mes"):
+            try:
+                return gerar_pdf_calendario(_dcal, lang, nome)
+            except Exception as _e_cal:
+                print("[pdf] calendario proprio falhou (%s); usando generico" % _e_cal)
+        else:
+            print("[pdf] calendario sem leitura: gerando generico")
 
     # IMOVEL: o dado do imovel tem numero/soma/energia/sugestao/dica — nao e
     # mapa de pessoa. Caindo no template generico, o PDF imprimia os 5
@@ -1347,14 +1393,23 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
         doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
         FONTE, FN = _fontes_antigas
         return path    
+    # O Completo e o Vida chegam como {"mapa": {...}}; o Express chega plano.
+    # Sem desembrulhar, dados.get("life_path") era None e o PDF perdia o
+    # numero, o mestre e o texto. Aqui os dois formatos viram um so.
+    if isinstance(dados, dict) and isinstance(dados.get("mapa"), dict)             and "life_path" not in dados:
+        dados = dados["mapa"]
     chaves = [("life_path", "caminho_vida"), ("expression", "expressao"),
               ("soul_urge", "motivacao"), ("personality", "personalidade"),
               ("destiny", "destino")]
     linhas = [[t("numero", lang), t("valor", lang), t("significado", lang)]]
     for k, lbl in chaves:
         v = dados.get(k, 0)
+        # MOSTRAR O MESTRE COMO ELE E (Antonio, 09/12): "6 (33)" — a energia
+        # reduzida na frente, o mestre entre parenteses. Antes a tabela
+        # imprimia o valor cru e o cliente via "11" sem saber que 2 e a base.
+        _lbl_num = _num_energia(dados, k) if isinstance(dados, dict) else str(v)
         sig = get_sig(v, lang)
-        linhas.append([_prep(t(lbl, lang), lang), str(v), _prep(sig[0], lang)])
+        linhas.append([_prep(t(lbl, lang), lang), _lbl_num, _prep(sig[0], lang)])
     tbl = Table(linhas, colWidths=[180, 60, 220])  # 460pt <= 495pt
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
@@ -1383,8 +1438,25 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
             continue
         nm, pos, neg, licao = get_sig_full(v, lang)
         _ja_impresso[v] = nm
-        e.append(Paragraph(f"<b>{t(lbl, lang)} {v} — {nm}</b>",
+        # Quando ha mestre, o cabecalho nomeia a ENERGIA DE BASE (6), e o
+        # texto do mestre vem logo abaixo como complemento. E o que o Antonio
+        # pediu: 6 (33), com o texto da mestre junto.
+        _mst_k = None
+        if isinstance(dados, dict):
+            _mst_k = dados.get(k + "_mestre")
+            if not _mst_k and isinstance(dados.get("mapa"), dict):
+                _mst_k = dados["mapa"].get(k + "_mestre")
+        e.append(Paragraph(f"<b>{t(lbl, lang)} {_lbl_num} — {nm}</b>",
                            _estilo("BL", FN, 10, DARK, TA_LEFT, sa=2)))
+        if _mst_k:
+            try:
+                from referencia.mestre import texto_mestre as _tmx
+                _txm = _tmx(_mst_k, lang)
+            except Exception:
+                _txm = ""
+            if _txm:
+                e.append(Paragraph(_txm,
+                                   _estilo("MST", FONTE, 9, GOLD, TA_JUSTIFY, sa=3)))
         # Positivo, negativo e licao num paragrafo so (Antonio, 09/12):
         # 3 paragrafos por numero custavam 6 recuos de linha no documento.
         _partes = []
@@ -2169,11 +2241,22 @@ def pdf_casal(dados, lang="pt"):
                      (dados.get("nome2"), dados.get("mestre2"))):
         if not _mst:
             continue
+        # TEXTO COMPLEMENTAR DO MESTRE (Antonio, 09/12): "o 11 e 2 reduzido,
+        # o 22 e 4, o 33 e 6 — apresente junto um texto complementar da
+        # energia mestre anterior". obter_descricao_mestre devolvia so um
+        # rotulo de 17 caracteres ("Mestre intuitivo."); o texto que explica a
+        # relacao mestre/base ja existe em CAM_I18N e entra por aqui.
         try:
-            from referencia.semantica import obter_descricao_mestre as _odm
-            _txt = _odm(_mst, lang)
+            from referencia.mestre import texto_mestre as _tm
+            _txt = _tm(_mst, lang)
         except Exception:
             _txt = ""
+        if not _txt:
+            try:
+                from referencia.semantica import obter_descricao_mestre as _odm
+                _txt = _odm(_mst, lang)
+            except Exception:
+                _txt = ""
         if not _txt:
             continue
         _fin = dados.get("numero_final1") if _n == dados.get("nome1") else dados.get("numero_final2")

@@ -311,8 +311,13 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
             continue
         letras_do_texto = set(normalizar(" ".join(partes)))
 
-        # A) texto com mais de uma palavra: usa as iniciais das demais
-        if len(partes) >= 2:
+        # A) texto com mais de uma palavra: junta as iniciais.
+        # SO PARA TIPO DE MARCA (09/12). Nome de PESSOA nao se abrevia por
+        # sufixo: "Maria Silva Souza" virava "MariaSS" e era entregue ao
+        # cliente como sugestao de nome de bebe. Para pessoa, usa o banco
+        # curado (valentina, helena...), que e nome de verdade.
+        _eh_pessoa = tipo in ("bebe", "ia", "artistico", "assinatura")
+        if len(partes) >= 2 and not _eh_pessoa:
             primeiro = partes[0]
             iniciais = "".join(p[0] for p in partes[1:] if p)
             for cand in (primeiro + iniciais, primeiro + "-" + iniciais):
@@ -322,7 +327,9 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
                     return {"nome": cand, "idioma": lang, "sexo": sexo, "real": False}
             continue
 
-        # B) palavra unica e curta: sufixo, com filtro de letra disponivel
+        # B) palavra unica e curta: sufixo — tambem so para marca.
+        if _eh_pessoa:
+            continue
         nucleo = partes[0]
         if not nucleo.isalpha() or len(nucleo) < 3 or len(nucleo) > 6:
             continue
@@ -408,9 +415,18 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
     # a medicao e nenhuma opcao. A sugestao do pet sai do banco de pet
     # (cao/gato/passaro/reptil), que ja existe em BANCOS_PROPRIOS — nome de
     # gente nunca aparece aqui.
+    # O card promete "Sugestoes" e o PDF tem de entregar SEMPRE (09/12).
+    # Antes a sugestao so aparecia quando nenhum nome digitado batia: quem
+    # acertava a energia de primeira nao recebia sugestao nenhuma e o card
+    # ficava devendo o item que vendeu.
     sug = None
-    if not escolhido and alvo:
+    if alvo:
         sug = sugerir_nome(tipo, alvo, lang, [x["nome"] for x in entradas], sx)
+        # Se a unica opcao for um nome que o cliente ja digitou, nao repete:
+        # o PDF ja mostra esse nome na tabela.
+        if sug and any(normalizar(sug["nome"]) == normalizar(x["nome"])
+                       for x in entradas):
+            sug = None
 
     return {
         "energia_alvo": alvo,
@@ -524,7 +540,11 @@ def _avaliar_nomes_antigo(nomes, tipo, energia_alvo, lang="pt"):
 # Nomes vem de SEEDS; lacunas de energia sao completadas com variantes de sufixo.
 
 TIPOS_SEMENTE = ("cao", "gato", "passaro", "reptil", "outro")
-TIPOS_REAIS = ("nome_pet", "bebe", "artistico", "assinatura", "negocio")
+# "nome_pet" SAIU daqui (09/12): a chave "nome_pet" do BANCO_SEXO tinha nomes
+# inventados por sufixo ("Thorela", "Thorana", "Belao") e buracos nas energias
+# 6/22/33. O pet e identificado pela ESPECIE (cao/gato/passaro/reptil) — o
+# alias "nome_pet" -> "cao" ja existe em _ALIAS_TIPO e leva ao banco curado.
+TIPOS_REAIS = ("bebe", "artistico", "assinatura", "negocio")
 # Os 6 produtos de nome de MARCA usavam banco proprio cheio de nome inventado
 # por sufixo ("Auroraa", "Novaina", "Auroraon") e com buracos nas energias
 # 11/22/33. Desde 09/12 eles usam o banco "outro", curado e completo.
@@ -586,6 +606,9 @@ BANCOS_PROPRIOS = {
 
 _ALIAS_TIPO = {
     "cachorro": "cao", "cao": "cao", "gato": "gato",
+    # o produto se chama "nome_pet"; a especie vem no campo tipo_pet. Sem este
+    # alias o pet caia em "outro" (banco de marca) e recebia "Lume"/"Regnum".
+    "nome_pet": "cao", "pet": "cao",
     "passaro": "passaro", "reptil": "reptil",
     "youtube": "nome_canal", "podcast": "nome_canal",
     "tiktok": "nome_canal", "twitch": "nome_canal",
@@ -616,6 +639,11 @@ def _normalizar_tipo(tipo):
     t = (tipo or "").strip().lower()
     if not t:
         return "outro"
+    # "ia" e a pesquisa de NOME DE PESSOA: usa o banco de bebe/gente, que e
+    # curado. Caindo em "outro" (banco de marca), a sugestao para
+    # "Maria Silva Souza" saia "MariaSS" — abreviacao inventada por sufixo.
+    if t == "ia":
+        return "bebe"
     if t in TIPOS_MARCA:
         return "outro"
     if t in TIPOS_SEMENTE or t in TIPOS_REAIS:

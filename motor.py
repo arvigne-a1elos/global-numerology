@@ -112,11 +112,36 @@ def caminho_vida(nome_ou_data, data_str=None):
 
 
 def gerar_leitura(*a, **k):
-    """Leitura do calendário — delega para o mapa, que é o motor de produtos."""
+    """Leitura do calendario.
+
+    DEFEITO (09/12): esta funcao procurava `produtos.calendario.leitura_do_mes`,
+    que NAO EXISTE — a funcao real e `analisar_calendario`. O except engolia o
+    ImportError e devolvia "" em silencio, entao o PDF do calendario saia com
+    titulo e mais nada. Nunca falhava: apenas entregava vazio.
+    """
+    data_nasc = k.pop("data_nasc", None) or (a[0] if a else "")
+    ano = k.pop("ano_ref", None) or (a[1] if len(a) > 1 else "")
+    mes = k.pop("mes_ref", None) or (a[2] if len(a) > 2 else "")
+    nome = k.pop("nome", None) or (a[3] if len(a) > 3 else "")
     try:
-        from produtos.calendario import leitura_do_mes as _l
-        return _l(*a, **k)
-    except Exception:
+        from produtos.calendario import analisar_calendario as _ac
+        # aceita DD/MM/AAAA e AAAA-MM-DD
+        _n = str(data_nasc or "").strip()
+        if "/" in _n:
+            dd, mm, aa = _n.split("/")[:3]
+            _n = "%s-%s-%s" % (aa, mm, dd)
+        _mes = str(mes or "").strip()
+        if _mes and "-" in _mes and len(_mes) > 7:
+            _mes = _mes[:7]
+        if not _mes:
+            from datetime import date
+            _mes = date.today().strftime("%Y-%m")
+        else:
+            # o produto recebe (nome, mes="AAAA-MM", nascimento)
+            pass
+        return _ac(nome, _mes, _n)
+    except Exception as _e:
+        print("[calendario] leitura falhou: %s" % _e)
         return ""
 
 
