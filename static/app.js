@@ -86,15 +86,20 @@ function pagarImovel(){
   var vsal = sal ? sal.value.trim() : '';
   var vne  = ne ? ne.value.trim() : '';  
   // PDF liberado com 1 dado só (casa sozinha é suficiente)
-  if (!vn && !vap && !vsal){
+  var _v2g = (function(){ var e=document.getElementById('imovelNumero2'); return e?String(e.value||'').trim():''; })();
+  var _v3g = (function(){ var e=document.getElementById('imovelNumero3'); return e?String(e.value||'').trim():''; })();
+  if (!vn && !vap && !vsal && !_v2g && !_v3g){
     if (aviso) aviso.style.display = 'block';
     return;
   }
   if (aviso) aviso.style.display = 'none';
+  // TRES IMOVEIS (Antonio, 09/12): o cliente compara 3 enderecos.
+  var v2 = (function(){ var e=document.getElementById('imovelNumero2'); return e?String(e.value||'').trim():''; })();
+  var v3 = (function(){ var e=document.getElementById('imovelNumero3'); return e?String(e.value||'').trim():''; })();
   location.href = '/criar-checkout?produto=imovel'
     + '&dado='  + encodeURIComponent(vn)
-    + '&dado2=' + encodeURIComponent(vap)
-    + '&dado3=' + encodeURIComponent(vsal)
+    + '&dado2=' + encodeURIComponent(v2 || vap)
+    + '&dado3=' + encodeURIComponent(v3 || vsal)
     + '&apelido=' + encodeURIComponent(vne)  
     + '&lang='  + getLang();
 }
@@ -145,21 +150,40 @@ function pagarCalendario(){
     + '&lang=' + getLang();
 }
 function pagarBebe(){
-  var n = (document.getElementById('bebeSobrenome') ? document.getElementById('bebeSobrenome').value : '').trim();
-  if (!n) { alert(t_preencha()); return; }
-  location.href = '/criar-checkout?produto=bebe&dado=' + encodeURIComponent(n)
-    + '&energia=' + encodeURIComponent(_energiaSelecionada('bebeEnergiaSel', 'bebe')) + '&lang=' + getLang();
+  // TRES NOMES (Antonio, 09/12) e data OPCIONAL: o bebe pode ainda nao ter
+  // nascido. Sem data, o produto mede so a energia dos nomes.
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var n1 = v('bebeNome1') || v('bebeSobrenome');
+  var n2 = v('bebeNome2'), n3 = v('bebeNome3');
+  if (!n1 && !n2 && !n3) { alert(t_preencha()); return; }
+  var nasc = v('bebeNasc');
+  var q = '/criar-checkout?produto=bebe'
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('bebeEnergiaSel', 'bebe'))
+    + '&lang=' + getLang();
+  if (nasc) q += '&nascimento=' + encodeURIComponent((typeof converterData === 'function') ? converterData(nasc) : nasc);
+  location.href = q;
 }
 function pagarAssinatura(){
-  var n = (document.getElementById('assinaturaTexto') ? document.getElementById('assinaturaTexto').value : '').trim();
-  if (!n) { alert(t_preencha()); return; }
-  location.href = '/criar-checkout?produto=assinatura&dado=' + encodeURIComponent(n)
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var n1 = v('assinaturaTexto'), n2 = v('assinaturaTexto2'), n3 = v('assinaturaTexto3');
+  if (!n1 && !n2 && !n3) { alert(t_preencha()); return; }
+  location.href = '/criar-checkout?produto=assinatura'
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
     + '&energia=' + encodeURIComponent(_energiaSelecionada('assinaturaEnergiaSel', 'assinatura')) + '&lang=' + getLang();
 }
 function pagarNegocio(){
-  var n = (document.getElementById('negocioNome') ? document.getElementById('negocioNome').value : '').trim();
-  if (!n) { alert(t_preencha()); return; }
-  location.href = '/criar-checkout?produto=negocio&dado=' + encodeURIComponent(n)
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var n1 = v('negocioNome'), n2 = v('negocioNome2'), n3 = v('negocioNome3');
+  if (!n1 && !n2 && !n3) { alert(t_preencha()); return; }
+  location.href = '/criar-checkout?produto=negocio'
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
     + '&energia=' + encodeURIComponent(_energiaSelecionada('negocioEnergiaSel', 'negocio')) + '&lang=' + getLang();
 }
 
@@ -211,8 +235,15 @@ window.pagarUrna = window.pagarUrna || function(){
   var n3 = (document.getElementById('urnaNome3') ? document.getElementById('urnaNome3').value : '').trim();
   var n4 = (document.getElementById('urnaNome4') ? document.getElementById('urnaNome4').value : '').trim();
   var n5 = (document.getElementById('urnaNome5') ? document.getElementById('urnaNome5').value : '').trim();
+  // TRES GRAFIAS (Antonio, 09/12): as 3 primeiras grafias sao as que o
+  // cliente digitou; as 5 do produto continuam sendo derivadas delas.
+  var g2 = (document.getElementById('urnaNomeExtra2') ? document.getElementById('urnaNomeExtra2').value : '').trim();
+  var g3 = (document.getElementById('urnaNomeExtra3') ? document.getElementById('urnaNomeExtra3').value : '').trim();
+  if (!nomeCompleto) { nomeCompleto = g2 || g3; }
   if (!nomeCompleto || (!n1 && !n2 && !n3 && !n4 && !n5)) { alert(t_preencha()); return; }
   location.href = '/criar-checkout?produto=urna&nome_completo=' + encodeURIComponent(nomeCompleto)
+    + '&grafia1=' + encodeURIComponent(nomeCompleto)
+    + '&grafia2=' + encodeURIComponent(g2) + '&grafia3=' + encodeURIComponent(g3)
     + '&cargo=' + encodeURIComponent(cargo)
     + '&nome1=' + encodeURIComponent(n1) + '&nome2=' + encodeURIComponent(n2)
     + '&nome3=' + encodeURIComponent(n3) + '&nome4=' + encodeURIComponent(n4)
@@ -224,8 +255,13 @@ window.pagarEleitoral = window.pagarEleitoral || function(){
   var cargo = (document.getElementById('eleiCargo') ? document.getElementById('eleiCargo').value : '').trim();
   var sigla = (document.getElementById('eleiSigla') ? document.getElementById('eleiSigla').value : '').trim();
   if (!nome || !sigla) { alert(t_preencha()); return; }
+  // TRES NUMEROS EXISTENTES (Antonio, 09/12)
+  var ex2 = (document.getElementById('eleiExistente2') ? document.getElementById('eleiExistente2').value : '').trim();
+  var ex3 = (document.getElementById('eleiExistente3') ? document.getElementById('eleiExistente3').value : '').trim();
   location.href = '/criar-checkout?produto=eleitoral&nome_completo=' + encodeURIComponent(nome)
-    + '&numero_existente=' + encodeURIComponent(existente)
+    + '&numero_existente=' + encodeURIComponent(existente || ex2 || ex3)
+    + '&numero_existente2=' + encodeURIComponent(ex2)
+    + '&numero_existente3=' + encodeURIComponent(ex3)
     + '&cargo=' + encodeURIComponent(cargo)
     + '&numero=' + encodeURIComponent(sigla)
     + '&lang=' + getLang();
@@ -806,7 +842,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=a15b6ec6')
+  fetch('/static/partials/produtos.html?v=69c191f4')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

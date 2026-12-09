@@ -129,7 +129,10 @@
   <div class="form-container">
     <h2 class="section-title" data-i18n="urna_title">Validação do Nome de Urna</h2>
     <p class="section-sub" data-i18n="urna_sub">5 grafias por nome + cálculo letra a letra + PDF sigiloso — R$ 26</p>
-    <div class="form-group"><label data-i18n="f_nome">Nome Completo da Pessoa</label><input type="text" id="urnaNome" data-i18n-ph="ph_nome_completo" placeholder="Nome completo"></div>
+    <p class="section-sub" style="margin-bottom:12px" data-i18n="urna_tres">Informe até 3 grafias para comparar (ex.: nome completo, nome curto, com apelido).</p>
+    <div class="form-group"><label data-i18n="urna_g1">Grafia 1</label><input type="text" id="urnaNome" data-i18n-ph="ph_nome_completo" placeholder="Nome completo"></div>
+    <div class="form-group"><label data-i18n="urna_g2">Grafia 2 (opcional)</label><input type="text" id="urnaNomeExtra2" data-i18n-ph="ph_nome_completo" placeholder="Outra grafia"></div>
+    <div class="form-group"><label data-i18n="urna_g3">Grafia 3 (opcional)</label><input type="text" id="urnaNomeExtra3" data-i18n-ph="ph_nome_completo" placeholder="Outra grafia"></div>
     <div class="form-group"><label data-i18n="f_cargo">Cargo em Disputa</label>
       <select id="urnaCargo" onchange="atualizarGrafiasUrna()">
         <option value="vereador" data-i18n="c_vereador">Vereador</option>
@@ -179,7 +182,10 @@
                 </select>
             </div>
             <div class="form-group"><label data-i18n="f_sigla">Número da Sigla Partidária (2 dígitos)</label><input type="text" id="eleiSigla" maxlength="2" data-i18n-ph="ph_ex_45" placeholder="Ex: 45"></div>
-            <div class="form-group"><label data-i18n="f_existente">Número já existente (opcional)</label><input type="text" id="eleiExistente" data-i18n-ph="ph_ex_45123" placeholder="Ex: 45123"></div>
+            <p class="section-sub" style="margin-bottom:12px" data-i18n="elei_tres">Informe até 3 números já existentes para comparar.</p>
+            <div class="form-group"><label data-i18n="f_ex_1">Número 1 já existente</label><input type="text" id="eleiExistente" data-i18n-ph="ph_ex_45123" placeholder="Ex: 45123"></div>
+            <div class="form-group"><label data-i18n="f_ex_2">Número 2 (opcional)</label><input type="text" id="eleiExistente2" data-i18n-ph="ph_ex_45123" placeholder="Ex: 45124"></div>
+            <div class="form-group"><label data-i18n="f_ex_3">Número 3 (opcional)</label><input type="text" id="eleiExistente3" data-i18n-ph="ph_ex_45123" placeholder="Ex: 45125"></div>
             <button class="btn btn-full" onclick="pagarEleitoral()" data-i18n="pay_eleitoral">🔒 Pagar R$ 26 — Sugestões em PDF + QRCode</button>
         </div>
     </section>
@@ -206,7 +212,10 @@
 <section id="form-imovel" class="hidden-form">
   <div class="form-container">
     <h2 class="section-title" data-i18n="p_imovel">Número do Imóvel</h2>
-    <div class="form-group"><label data-i18n="f_imovel">Número do Imóvel</label><input type="text" id="imovelNumero" data-i18n-ph="ph_ex_numero" placeholder="Ex: 123"></div>
+    <p class="section-sub" style="margin-bottom:12px" data-i18n="imovel_tres">Informe até 3 endereços ou números para comparar.</p>
+    <div class="form-group"><label data-i18n="f_imv_1">Imóvel 1 — número e rua</label><input type="text" id="imovelNumero" data-i18n-ph="ph_ex_numero" placeholder="Ex: 123"></div>
+    <div class="form-group"><label data-i18n="f_imv_2">Imóvel 2 (opcional)</label><input type="text" id="imovelNumero2" data-i18n-ph="ph_ex_numero" placeholder="Ex: 456"></div>
+    <div class="form-group"><label data-i18n="f_imv_3">Imóvel 3 (opcional)</label><input type="text" id="imovelNumero3" data-i18n-ph="ph_ex_numero" placeholder="Ex: 789"></div>
     <button class="btn btn-full" onclick="pagarImovel()" data-i18n="pay_imovel">🔒 Pagar — Resultado em PDF + QRCode</button>
   </div>
 </section>
@@ -231,7 +240,12 @@
 <section id="form-bebe" class="hidden-form">
   <div class="form-container">
     <h2 class="section-title" data-i18n="p_bebe">Planejamento Nome de Bebê</h2>
-    <div class="form-group"><label data-i18n="f_bebe">Sobrenome e Energia</label><input type="text" id="bebeSobrenome" data-i18n-ph="ph_sobrenome" placeholder="Sobrenome"></div>
+    <p class="section-sub" style="margin-bottom:12px" data-i18n="bebe_tres">Informe até 3 nomes para comparar. O sobrenome completa o nome.</p>
+    <div class="form-group"><label data-i18n="f_bebe_s1">Nome 1 + Sobrenome</label><input type="text" id="bebeNome1" data-i18n-ph="ph_nome_sobrenome" placeholder="Ex.: Gabriel Vigne"></div>
+    <div class="form-group"><label data-i18n="f_bebe_s2">Nome 2 + Sobrenome (opcional)</label><input type="text" id="bebeNome2" data-i18n-ph="ph_nome_sobrenome" placeholder="Ex.: Miguel Vigne"></div>
+    <div class="form-group"><label data-i18n="f_bebe_s3">Nome 3 + Sobrenome (opcional)</label><input type="text" id="bebeNome3" data-i18n-ph="ph_nome_sobrenome" placeholder="Ex.: Helena Vigne"></div>
+    <!-- DATA OPCIONAL (Antonio, 09/12): o bebe pode ainda nao ter nascido. -->
+    <div class="form-group"><label data-i18n="f_bebe_data">Data prevista de nascimento (opcional)</label><input type="text" id="bebeNasc" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1"></div>
     <div class="form-group"><label data-i18n="f_energia">Energia Desejada</label><input type="number" id="bebeEnergia" min="1" max="9" placeholder="1-9"></div>
     <button class="btn btn-full" onclick="pagarBebe()" data-i18n="pay_bebe">🔒 Pagar — Resultado em PDF + QRCode</button>
   </div>
@@ -240,7 +254,10 @@
 <section id="form-assinatura" class="hidden-form">
   <div class="form-container">
     <h2 class="section-title" data-i18n="p_assinatura">Validação de Assinaturas</h2>
-    <div class="form-group"><label data-i18n="f_assinatura">Sua Assinatura</label><input type="text" id="assinaturaTexto" data-i18n-ph="ph_sua_assinatura" placeholder="Sua assinatura"></div>
+    <p class="section-sub" style="margin-bottom:12px" data-i18n="assin_tres">Informe até 3 assinaturas para comparar.</p>
+    <div class="form-group"><label data-i18n="f_ass_1">Assinatura 1</label><input type="text" id="assinaturaTexto" data-i18n-ph="ph_sua_assinatura" placeholder="Sua assinatura"></div>
+    <div class="form-group"><label data-i18n="f_ass_2">Assinatura 2 (opcional)</label><input type="text" id="assinaturaTexto2" data-i18n-ph="ph_sua_assinatura" placeholder="Outra assinatura"></div>
+    <div class="form-group"><label data-i18n="f_ass_3">Assinatura 3 (opcional)</label><input type="text" id="assinaturaTexto3" data-i18n-ph="ph_sua_assinatura" placeholder="Outra assinatura"></div>
     <button class="btn btn-full" onclick="pagarAssinatura()" data-i18n="pay_assinatura">🔒 Pagar — Resultado em PDF + QRCode</button>
   </div>
 </section>
@@ -248,7 +265,10 @@
 <section id="form-negocio" class="hidden-form">
   <div class="form-container">
     <h2 class="section-title" data-i18n="p_negocio">Nome para Negócio/Produto</h2>
-    <div class="form-group"><label data-i18n="f_negocio">Nome e Energia</label><input type="text" id="negocioNome" data-i18n-ph="ph_nome_negocio" placeholder="Nome do negócio"></div>
+    <p class="section-sub" style="margin-bottom:12px" data-i18n="negocio_tres">Informe até 3 nomes para comparar.</p>
+    <div class="form-group"><label data-i18n="f_neg_1">Nome 1</label><input type="text" id="negocioNome" data-i18n-ph="ph_nome_negocio" placeholder="Nome do negócio"></div>
+    <div class="form-group"><label data-i18n="f_neg_2">Nome 2 (opcional)</label><input type="text" id="negocioNome2" data-i18n-ph="ph_nome_negocio" placeholder="Outro nome"></div>
+    <div class="form-group"><label data-i18n="f_neg_3">Nome 3 (opcional)</label><input type="text" id="negocioNome3" data-i18n-ph="ph_nome_negocio" placeholder="Outro nome"></div>
     <div class="form-group"><label data-i18n="f_energia">Energia Desejada</label><input type="number" id="negocioEnergia" min="1" max="9" placeholder="1-9"></div>
     <button class="btn btn-full" onclick="pagarNegocio()" data-i18n="pay_negocio">🔒 Pagar — Resultado em PDF + QRCode</button>
   </div>
@@ -394,10 +414,10 @@
   <div class="a1-banner" id="bannerBaseB"></div>
 </div>
     
-<script src="/static/translations.js?v=91effcbb"></script>
+<script src="/static/translations.js?v=93806d59"></script>
 <!-- <script src="/static/it_patch.js?v=1"></script> -->    
 <script src="/static/banners.js?v=c1d14687"></script>
-<script src="/static/app.js?v=24326e62"></script>
+<script src="/static/app.js?v=54b1d128"></script>
 <script src="/static/produtos.js?v=ef88767d"></script>
 <!-- VIS leve: painel de divulgacao, desenhado no navegador do visitante.
      Sem Pillow e sem fonte CJK no servidor (ver VIS-LEVE.md no repo VIS). -->

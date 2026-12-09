@@ -322,6 +322,8 @@
                 <form id="form-urna" class="hidden" onsubmit="return false">    
                     <label data-i18n-form="f_nome">Nome completo da pessoa</label>
                     <input id="urnaNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
+                    <input id="urnaNomeExtra2" type="text" placeholder="Grafia 2 (opcional)">
+                    <input id="urnaNomeExtra3" type="text" placeholder="Grafia 3 (opcional)">
                     <label data-i18n-form="f_cargo">Cargo</label>
                     <select id="urnaCargo">
                         <option value="vereador" data-i18n-form="c_vereador">Vereador</option>
@@ -391,6 +393,8 @@
                     <input id="eleiSigla" type="text" data-i18n-ph="ph_sigla" placeholder="Sigla">
                     <label data-i18n-form="f_num_atual">Número atual (opcional, para análise de vibração)</label>
                     <input id="eleiExistente" type="text" data-i18n-ph="ph_ex_45123" placeholder="Ex.: 12345">
+                        <input id="eleiExistente2" type="text" placeholder="Numero 2 (opcional)">
+                        <input id="eleiExistente3" type="text" placeholder="Numero 3 (opcional)">
                     <label id="eleitoralEnergiaLabel" class="urna-label"></label>
                     <p id="eleitoralEnergiaDica" class="urna-dica"></p>
                     <div id="eleitoralEnergiaSel" class="energia-selector"></div>
@@ -415,6 +419,8 @@
                 <form id="form-imovel" class="hidden" onsubmit="return false">
                     <label data-i18n-form="f_imovel">Número do imóvel</label>
                     <input id="imovelNumero" type="text" data-i18n-ph="ph_ex_numero" placeholder="Ex.: 123 ou 12A">
+                    <input id="imovelNumero2" type="text" placeholder="Imovel 2 (opcional)">
+                    <input id="imovelNumero3" type="text" placeholder="Imovel 3 (opcional)">
                     <label data-i18n-form="f_imovel_apto" style="font-size:0.8rem;color:#C9A94E;margin-top:8px;display:block">🏢 Apartamento / Escritório (opcional)</label>
                     <input id="imovelApto" type="text" data-i18n-ph="ph_imovel_apto" placeholder="Ex.: 7">
                     <label data-i18n-form="f_imovel_sala" style="font-size:0.8rem;color:#C9A94E;margin-top:8px;display:block">🚪 Sala / Letra (opcional — A=1, B=2...)</label>
@@ -539,8 +545,13 @@
                 <button class="btn btn-full" onclick="toggleForm('form-bebe')" data-i18n="pesquisar_btn">pesquisar</button>
                 <!-- Formulário Planejamento Nome de Bebê (aparece ao clicar) -->
                 <form id="form-bebe" class="hidden" onsubmit="return false">    
-                    <label data-i18n-form="f_sobrenome_familia">Sobrenome da família</label>
-                    <input id="bebeSobrenome" type="text" data-i18n-ph="ph_sobrenome" placeholder="Sobrenome que o bebê receberá">
+                    <label data-i18n="bebe_tres">Informe até 3 nomes para comparar. O sobrenome completa o nome.</label>
+                    <input id="bebeNome1" type="text" data-i18n-ph="ph_nome_sobrenome" placeholder="Ex.: Gabriel Vigne">
+                    <input id="bebeNome2" type="text" data-i18n-ph="ph_nome_sobrenome" placeholder="Nome 2 (opcional)">
+                    <input id="bebeNome3" type="text" data-i18n-ph="ph_nome_sobrenome" placeholder="Nome 3 (opcional)">
+                    <label data-i18n="f_bebe_data">Data prevista de nascimento (opcional)</label>
+                    <input id="bebeNasc" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
+                    <input id="bebeSobrenome" type="hidden" value="">
                     <label id="bebeEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="bebeEnergiaDica" class="urna-dica"></p>
                     <div id="bebeEnergiaSel" class="energia-selector"></div>
@@ -564,7 +575,10 @@
                 <!-- Formulário Validação de Assinaturas (aparece ao clicar) -->
                 <form id="form-assinatura" class="hidden" onsubmit="return false">    
                     <label data-i18n-form="f_assinatura">Texto da assinatura atual</label>
-                    <input id="assinaturaTexto" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Ex.: Nome Sobrenome">
+                    <label data-i18n="assin_tres">Informe até 3 assinaturas para comparar.</label>
+                    <input id="assinaturaTexto" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Assinatura 1">
+                    <input id="assinaturaTexto2" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Assinatura 2 (opcional)">
+                    <input id="assinaturaTexto3" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Assinatura 3 (opcional)">
                     <label id="assinaturaEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="assinaturaEnergiaDica" class="urna-dica"></p>
                     <div id="assinaturaEnergiaSel" class="energia-selector"></div>
@@ -588,7 +602,10 @@
                 <!-- Formulário Nome para Negócio/Produto (aparece ao clicar) -->
                 <form id="form-negocio" class="hidden" onsubmit="return false">    
                     <label data-i18n-form="f_negocio">Nome do negócio ou produto</label>
-                    <input id="negocioNome" type="text" data-i18n-ph="ph_nome_negocio" placeholder="Nome da empresa/produto">
+                    <label data-i18n="negocio_tres">Informe até 3 nomes para comparar.</label>
+                    <input id="negocioNome" type="text" data-i18n-ph="ph_nome_negocio" placeholder="Nome 1">
+                    <input id="negocioNome2" type="text" data-i18n-ph="ph_nome_negocio" placeholder="Nome 2 (opcional)">
+                    <input id="negocioNome3" type="text" data-i18n-ph="ph_nome_negocio" placeholder="Nome 3 (opcional)">
                     <label id="negocioEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="negocioEnergiaDica" class="urna-dica"></p>
                     <div id="negocioEnergiaSel" class="energia-selector"></div>

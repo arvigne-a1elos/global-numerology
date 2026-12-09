@@ -1588,6 +1588,19 @@ def regenerar_pdf_por_meta(meta):
         bd = "2000-01-01"
     nome_exib = nome if prod == "calendario" else (dado or nome)
 
+    def _analisar_imoveis():
+        """TRES IMOVEIS (Antonio, 09/12): cada um com a sua energia, e o
+        primeiro e o que ganha a leitura completa no PDF."""
+        from produtos.imovel import comparar_imoveis as _cmp
+        _lista = [x for x in (dado, dado2, dado3) if str(x or "").strip()]
+        _r = _cmp(_lista, lang)
+        _base = analisar_imovel(dado, "", "", lang)
+        if _r:
+            _base = dict(_base or {})
+            _base["comparativo"] = _r
+            _base["energia_ideal"] = 8
+        return _base
+
     def _analisar_nome_duplo():
         alvo = int(energia) if str(energia).isdigit() else 0
         # DEFEITO (09/12): o front manda os nomes UNIDOS por "|" dentro de
@@ -1650,7 +1663,7 @@ def regenerar_pdf_por_meta(meta):
         return fn("\n".join(linhas))
         
     CALC_ESPECIFICO = {
-        "imovel": lambda: analisar_imovel(dado, dado2, dado3, lang),
+        "imovel": lambda: _analisar_imoveis(),
         "casal":     lambda: _analisar_casal_com_datas(),
         "familia": lambda: _analisar_multi_com_datas(analisar_familia, dado, meta.get("detalhe",""), nome, dado2, dado3),
         "compatibilidade_equipes": lambda: _analisar_multi_com_datas(analisar_equipe, dado, meta.get("detalhe",""), nome, dado2, dado3),
@@ -1722,9 +1735,18 @@ def regenerar_pdf_por_meta(meta):
     elif prod == "urna":
         try:
             _nc = meta.get("nome_completo") or nome or dado or ""
+            # TRES GRAFIAS (Antonio, 09/12): o cliente digita ate 3 grafias e
+            # o produto deriva as 5 do nome completo. Antes as extras
+            # (grafia2/grafia3) nunca eram lidas e o PDF so avaliava uma.
             _nomes = [str(meta.get(k) or "").strip()
-                      for k in ("nome1", "nome2", "nome3", "nome4", "nome5")]
-            _nomes = [n for n in _nomes if n] or ([_nc] if _nc else [])
+                      for k in ("grafia1", "grafia2", "grafia3")]
+            _nomes = [n for n in _nomes if n]
+            if not _nomes:
+                _nomes = [str(meta.get(k) or "").strip()
+                          for k in ("nome1", "nome2", "nome3", "nome4", "nome5")]
+                _nomes = [n for n in _nomes if n]
+            if not _nomes:
+                _nomes = [_nc] if _nc else []
             if not _nomes:
                 raise ValueError("sem nomes para validar")
             _cargo = meta.get("cargo") or "vereador"

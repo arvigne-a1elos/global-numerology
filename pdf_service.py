@@ -954,8 +954,12 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
 # ═══════════════════════════════════════════
 # PRODUTOS GENÉRICOS (24 produtos, traduzido + conteúdo do livro)
 # ═══════════════════════════════════════════
-def _pdf_imovel(dados, lang, nome):
-    """Numero do Imovel: a leitura do endereco, nao um mapa de pessoa."""
+def _pdf_imovel(dados, lang, nome, comparativo=None):
+    """Numero do Imovel: a leitura do endereco, nao um mapa de pessoa.
+
+    `comparativo` (Antonio, 09/12): lista de 3 imoveis, cada um com a sua
+    energia, para o cliente comparar antes de decidir.
+    """
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     fr, fb = fonte_para(lang)
     from dicionarios import get_sig, get_sig_full
@@ -977,6 +981,32 @@ def _pdf_imovel(dados, lang, nome):
         _nm, _pos, _neg, _lic = get_sig_full(int(energia), lang)
     except Exception:
         _nm, _pos, _neg, _lic = "Energia %s" % energia, "", "", ""
+
+    # TRES IMOVEIS lado a lado (Antonio, 09/12): cada um com a sua energia.
+    if comparativo:
+        e.append(Paragraph("<b>Os imóveis que você informou</b>",
+                           _estilo("CMP", fb, 11, GOLD, TA_LEFT, sa=4)))
+        _lin = [["#", "Imóvel", "Energia", "Melhor para"]]
+        _ideal = dados.get("energia_ideal") or 8
+        for _i, _c in enumerate(comparativo, 1):
+            _lin.append([str(_i), str(_c["texto"])[:38], str(_c["energia"]),
+                         ("★ ideal" if _c["energia"] == _ideal else "")])
+        _t = Table(_lin, colWidths=[24, 232, 60, 70])
+        _t.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), GOLD),
+            ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("BACKGROUND", (0, 1), (-1, -1), LGRAY),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        e.append(_t)
+        e.append(Paragraph(
+            "A coluna <b>Melhor para</b> marca o imóvel cuja energia é a 8 — "
+            "poder material, realização e dinheiro. Não é obrigatório escolher "
+            "essa: cada energia serve melhor a um tipo de uso, e a leitura de "
+            "cada endereço vem abaixo.",
+            _estilo("CMPT", fr, 9, DARK, TA_JUSTIFY, sa=6)))
 
     # o número em destaque
     e.append(Paragraph("<b>Energia do imóvel: %s — %s</b>" % (energia, _nm),
@@ -1078,7 +1108,8 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # pagou R$ 26 recebia uma folha em branco com zeros.
     if produto == "imovel":
         try:
-            return _pdf_imovel(dados, lang, nome)
+            _cmp = dados.get("comparativo") if isinstance(dados, dict) else None
+            return _pdf_imovel(dados, lang, nome, _cmp)
         except Exception as _e_im:
             print("[pdf] imovel proprio falhou (%s); usando generico" % _e_im)
     _ia = (dados or {}).get("ia_nomes") if isinstance(dados, dict) else None

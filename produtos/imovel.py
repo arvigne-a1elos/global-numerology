@@ -176,6 +176,37 @@ DICAS_HARMONIZACAO = {
     "ar": "💡 نصيحة: طاقة المبنى ثابتة، لكن لكل غرفة طاقتها الخاصة. رقّم أو سمِّ الغرف والأبواب — كل كلمة أو رقم تحمل طاقة تُضاف إلى طاقة المكان. أدوات التسمية لدينا (اسم للأعمال/المنتج) تحدد التسمية الأنسب لكل غرفة.",
 }
 
+def _um_imovel(texto, lang="pt"):
+    """Energia de UM endereco, isolado."""
+    partes = [_valor_alfanumerico(texto)]
+    partes = [p for p in partes if p is not None]
+    if not partes:
+        return None
+    total = sum(partes)
+    while total > 9 and total not in (11, 22, 33):
+        total = sum(int(d) for d in str(total))
+    return {"texto": str(texto), "energia": total,
+            "sugestao": SUGESTOES_TRAD.get(lang, SUGESTOES_TRAD["pt"]).get(
+                total, SUGESTOES_TRAD["pt"].get(total, ""))}
+
+
+def comparar_imoveis(textos, lang="pt"):
+    """TRES IMOVEIS (Antonio, 09/12): o cliente compara enderecos.
+
+    Cada um tem a sua energia; o melhor e o que bate a energia desejada (8 por
+    padrao, a de poder material). Devolve a lista na ordem em que foi dada.
+    """
+    out = []
+    for t in textos:
+        t = (t or "").strip()
+        if not t:
+            continue
+        r = _um_imovel(t, lang)
+        if r:
+            out.append(r)
+    return out
+
+
 def analisar_imovel(dado, dado2="", dado3="", lang="pt"):
     """Recebe os 3 campos do modal. Qualquer combinação >= 1 campo gera o PDF.
     Ex.: imóvel 81, escritório 7, sala B -> 9 + 7 + 2 = 18 -> (9)"""
