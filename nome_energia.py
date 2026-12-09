@@ -172,20 +172,26 @@ SUFIXOS = ["", "a", "o", "i", "e", "ia", "io", "el", "ar", "in", "on", "is", "us
 BANCO_SEXO = {
  "pt": {
   "cao": {
-   "f": {1:"Zoe",2:"Bela",3:"Luna",4:"Duna",5:"Sombra",6:"Pandora",7:"Meg",8:"Estrela",9:"Alma"},
-   "m": {1:"Kiko",2:"Rex",3:"Tom",4:"Bolt",5:"Duque",6:"Kid",7:"Thor",8:"Simba",9:"Ciro"}},
+   "f": {1:'Zoe', 2:'Nina', 3:'Luna', 4:'Duna', 5:'Sombra', 6:'Lili', 7:'Meg', 8:'Estrela', 9:'Alma', 11:'Bela', 22:'Kiara', 33:'Pandora'},
+   "m": {1:"Kiko",2:"Rex",3:"Tom",4:"Bolt",5:"Duque",6:"Kid",7:"Thor",8:"Simba",9:"Ciro",
+         11:"Max",22:"Vento",33:"Pandora"}},
   "gato": {
-   "f": {1:"Nala",2:"Frida",3:"Luna",4:"Lia",5:"Sombra",6:"Pandora",7:"Meg",8:"Mimi",9:"Alma"},
-   "m": {1:"Kiko",2:"Loki",3:"Tom",4:"Xerife",5:"Tigre",6:"Kid",7:"Nino",8:"Simba",9:"Guto"}},
+   "f": {1:'Nala', 2:'Nina', 3:'Luna', 4:'Lia', 5:'Sombra', 6:'Lili', 7:'Meg', 8:'Mimi', 9:'Alma', 11:'Frida', 22:'Kiara', 33:'Pandora'},
+   "m": {1:"Kiko",2:"Loki",3:"Tom",4:"Xerife",5:"Tigre",6:"Kid",7:"Nino",8:"Simba",9:"Guto",
+         11:"Max",22:"Vento",33:"Pandora"}},
   "passaro": {
-   "f": {1:"Piu",2:"Nina",3:"Mel",4:"Lira",5:"Kika",6:"Pipoca",7:"Kiwi",8:"Estrela",9:"Alma"},
-   "m": {1:"Kiko",2:"Tico",3:"Kai",4:"Robin",5:"Nico",6:"Loro",7:"Pingo",8:"Zeca",9:"Liro"}},
+   "f": {1:'Piu', 2:'Nina', 3:'Mel', 4:'Lola', 5:'Kika', 6:'Lili', 7:'Kiwi', 8:'Estrela', 9:'Alma', 11:'Bela', 22:'Lira', 33:'Pipoca'},
+   "m": {1:"Kiko",2:"Tico",3:"Kai",4:"Robin",5:"Nico",6:"Loro",7:"Pingo",8:"Zeca",9:"Liro",
+         11:"Taz",22:"Vento",33:"Pandora"}},
   "reptil": {
-   "f": {1:"Shen",2:"Bela",3:"Cobra",4:"Kaa",5:"Naga",6:"Pandora",7:"Viper",8:"Onix",9:"Nagini"},
-   "m": {1:"Kiko",2:"Rex",3:"Kai",4:"Tuga",5:"Draco",6:"Kid",7:"Pingo",8:"Zeca",9:"Liro"}},
+   "f": {1:'Shen', 2:'Nina', 3:'Cobra', 4:'Kaa', 5:'Naga', 6:'Lili', 7:'Viper', 8:'Onix', 9:'Nagini', 11:'Bela', 22:'Kiara', 33:'Pandora'},
+   "m": {1:"Kiko",2:"Rex",3:"Kai",4:"Tuga",5:"Draco",6:"Kid",7:"Pingo",8:"Zeca",9:"Liro",
+         11:"Taz",22:"Vento",33:"Pandora"}},
   "outro": {
-   "f": {1:"Lumi",2:"Aurora",3:"Kira",4:"Duna",5:"Sombra",6:"Pandora",7:"Meg",8:"Estrela",9:"Alma"},
-   "m": {1:"Kiko",2:"Rex",3:"Tom",4:"Bolt",5:"Duque",6:"Kid",7:"Thor",8:"Simba",9:"Ciro"}},
+   "f": {1:"Lumi",2:"Iara",3:"Amora",4:"Maya",5:"Aura",6:"Lume",7:"Nova",8:"Estela",9:"Gaia",
+         11:"Aurora",22:"Lira",33:"Pandora"},
+   "m": {1:"Ivo",2:"Bento",3:"Kai",4:"Vertex",5:"Nilo",6:"Dino",7:"Nino",8:"Atlas",9:"Raiz",
+         11:"Alfa",22:"Nexo",33:"Regnum"}},
  },
  "en": {
   "cao": {
@@ -275,7 +281,12 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
     alvo = int(energia) if str(energia).isdigit() else 0
     if not alvo:
         return None
-    alvo = _dig(alvo)
+    # NAO reduzir mestre (09/12). `_dig(11)` dava 2, `_dig(22)` dava 4 e
+    # `_dig(33)` dava 9: quem pedia 11 recebia o nome da energia 2, e as
+    # chaves 11/22/33 do banco ficavam INALCANCAVEIS. O produto oferece
+    # 1 a 9, 11, 22 e 33 — o mestre tem de voltar como mestre.
+    if alvo not in (11, 22, 33):
+        alvo = _dig(alvo)
     # 1) tipo fora do banco (youtube, gamer, loja...) cai em "outro"
     if tipo not in TIPOS_BANCO:
         tipo = "outro"
@@ -288,7 +299,11 @@ def sugerir_nome(tipo, energia, lang="pt", usados=None, sexo=""):
     SUF_U = ["a", "o", "el", "in", "is"]
 
     # 0) variacao do PROPRIO nome pesquisado (regra do produto)
-    for base_nome in originais:
+    # PULA NO PET (09/12): variar o nome que o dono digitou produzia aberracao
+    # — "Thor" + sufixo de femea saia "Thorora". Para pet, o banco curado de
+    # cao/gato/passaro e melhor que qualquer sufixo. Vai direto ao passo 1.
+    _especies = ("cao", "gato", "passaro", "reptil")
+    for base_nome in ([] if tipo in _especies else originais):
         raiz = base_nome.split()[0] if " " in base_nome else base_nome
         raiz = raiz.lstrip("@#")
         partes = [p for p in str(base_nome).replace("-", " ").split() if p.strip("@#")]
@@ -388,12 +403,13 @@ def avaliar_nomes(nomes, tipo, energia_alvo, lang="pt", sexo="", web=False):
             escolhido = x["nome"]
             break
 
-    # PET NAO SUGERE NOME (Antonio, 08/12): "pet nao sugere nomes mais, retire,
-    # deixe o cliente escolher, so faca a medicao". A sugestao continua nos
-    # outros produtos de nome; no Pet o PDF mede as grafias que o cliente
-    # digitou e para ai.
+    # PET TAMBEM SUGERE (Antonio, 09/12, revendo a decisao de 08/12): o Pet
+    # era o UNICO dos 12 produtos de nome sem sugestao, e o cliente ficava com
+    # a medicao e nenhuma opcao. A sugestao do pet sai do banco de pet
+    # (cao/gato/passaro/reptil), que ja existe em BANCOS_PROPRIOS — nome de
+    # gente nunca aparece aqui.
     sug = None
-    if not escolhido and alvo and (tipo or "").lower() != "pet":
+    if not escolhido and alvo:
         sug = sugerir_nome(tipo, alvo, lang, [x["nome"] for x in entradas], sx)
 
     return {
@@ -508,9 +524,12 @@ def _avaliar_nomes_antigo(nomes, tipo, energia_alvo, lang="pt"):
 # Nomes vem de SEEDS; lacunas de energia sao completadas com variantes de sufixo.
 
 TIPOS_SEMENTE = ("cao", "gato", "passaro", "reptil", "outro")
-TIPOS_REAIS = ("nome_pet", "nickname", "nome_dominio", "nome_canal",
-               "nome_equipe", "nome_projeto", "nome_evento",
-               "bebe", "artistico", "assinatura", "negocio")
+TIPOS_REAIS = ("nome_pet", "bebe", "artistico", "assinatura", "negocio")
+# Os 6 produtos de nome de MARCA usavam banco proprio cheio de nome inventado
+# por sufixo ("Auroraa", "Novaina", "Auroraon") e com buracos nas energias
+# 11/22/33. Desde 09/12 eles usam o banco "outro", curado e completo.
+TIPOS_MARCA = ("nickname", "nome_dominio", "nome_canal",
+               "nome_equipe", "nome_projeto", "nome_evento")
 TIPOS_BANCO = tuple(TIPOS_SEMENTE) + tuple(TIPOS_REAIS)
 
 _ORIGEM_TIPO = {
@@ -526,41 +545,41 @@ _ORIGEM_TIPO = {
 # Antes, bebe/artistico/assinatura/negocio herdavam o banco "outro", que e
 # feito de nomes de pet: o cliente do Bebe recebia "Meg"/"Thor" como sugestao.
 BANCOS_PROPRIOS = {
- "pt": {
-  "bebe": {"f": {1:"Alice",2:"Helena",3:"Cecília",4:"Laura",5:"Isabela",6:"Manuela",
-                 7:"Clara",8:"Valentina",9:"Heloísa",11:"Lívia",22:"Vitória",33:"Sofia"},
-           "m": {1:"Davi",2:"Gabriel",3:"Miguel",4:"Arthur",5:"Heitor",6:"Bernardo",
-                 7:"Samuel",8:"Lorenzo",9:"Théo",11:"Enzo",22:"Vicente",33:"Benicio"}},
-  "artistico": {"f": {1:"Lua",2:"Vênus",3:"Aurora",4:"Íris",5:"Ariana",6:"Nina",
-                     7:"Sol",8:"Estela",9:"Ísis",11:"Luna",22:"Ayla",33:"Alma"},
-                "m": {1:"Atlas",2:"Áris",3:"Orfeu",4:"Ícaro",5:"Kai",6:"Nilo",
-                     7:"Zeus",8:"Apolo",9:"Ravi",11:"Ariel",22:"Orion",33:"Ares"}},
-  "assinatura": {"f": {1:"Clara",2:"Bela",3:"Celeste",4:"Lia",5:"Vera",6:"Ema",
-                      7:"Alma",8:"Eva",9:"Nara",11:"Aura",22:"Estela",33:"Íris"},
-                 "m": {1:"Léo",2:"Caio",3:"Eno",4:"Rui",5:"Kai",6:"Davi",
-                      7:"Artur",8:"Gil",9:"Ravi",11:"Áris",22:"Nilo",33:"Atlas"}},
-  "negocio": {"f": {1:"Alfa",2:"Bela",3:"Nova",4:"Vera",5:"Viva",6:"Aura",
-                   7:"Lume",8:"Prisma",9:"Íris",11:"Aurora",22:"Vértice",33:"Ápice"},
-              "m": {1:"Prime",2:"Nexo",3:"Core",4:"Orbe",5:"Flow",6:"Senda",
-                   7:"Vetta",8:"Zenit",9:"Ápice",11:"Aurum",22:"Vertex",33:"Magno"}},
+ 'pt': {
+  'bebe': {
+   'f': {1:'Gabriela', 2:'Liz', 3:'Alice', 4:'Vitória', 5:'Sofia', 6:'Maria', 7:'Ana', 8:'Valentina', 9:'Helena', 11:'Lorena', 22:'Isabela', 33:'Cecília'},
+   'm': {1:'Otávio', 2:'Bento', 3:'Heitor', 4:'Miguel', 5:'Arthur', 6:'Lorenzo', 7:'Rafael', 8:'Samuel', 9:'Davi', 11:'Lucas', 22:'Bastião', 33:'Vicente'},
+  },
+  'artistico': {
+   'f': {1:'Íris', 2:'Nina', 3:'Luna', 4:'Maya', 5:'Aura', 6:'Mara', 7:'Lua', 8:'Estela', 9:'Vênus', 11:'Aurora', 22:'Lira', 33:'Cecília'},
+   'm': {1:'Ícaro', 2:'Áris', 3:'Kai', 4:'Pan', 5:'Nilo', 6:'Hugo', 7:'Ares', 8:'Atlas', 9:'Ariel', 11:'Orfeu', 22:'Vento', 33:'Vicente'},
+  },
+  'assinatura': {
+   'f': {1:'Vera', 2:'Dora', 3:'Rita', 4:'Lia', 5:'Aura', 6:'Celeste', 7:'Nara', 8:'Clara', 9:'Alma', 11:'Bela', 22:'Nilda', 33:'Heloísa'},
+   'm': {1:'Caio', 2:'Áris', 3:'Rui', 4:'Igor', 5:'Léo', 6:'Artur', 7:'Eno', 8:'Atlas', 9:'Davi', 11:'Mário', 22:'Bastião', 33:'Vicente'},
+  },
+  'negocio': {
+   'f': {1:'Vera', 2:'Ética', 3:'Ilha', 4:'Prisma', 5:'Aura', 6:'Lume', 7:'Nova', 8:'Ferro', 9:'Viva', 11:'Aurora', 22:'Nexo', 33:'Regnum'},
+   'm': {1:'Vértice', 2:'Flow', 3:'Porto', 4:'Vertex', 5:'Core', 6:'Cume', 7:'Prime', 8:'Atlas', 9:'Zen', 11:'Zenit', 22:'Nexo', 33:'Regnum'},
+  },
  },
- "en": {
-  "bebe": {"f": {1:"Alice",2:"Helena",3:"Cecilia",4:"Laura",5:"Isabella",6:"Emma",
-                 7:"Clara",8:"Valentina",9:"Eloise",11:"Olivia",22:"Victoria",33:"Sophia"},
-           "m": {1:"David",2:"Gabriel",3:"Michael",4:"Arthur",5:"Hector",6:"Bernard",
-                 7:"Samuel",8:"Lorenzo",9:"Theo",11:"Ethan",22:"Vincent",33:"Benjamin"}},
-  "artistico": {"f": {1:"Lua",2:"Venus",3:"Aurora",4:"Iris",5:"Ariana",6:"Nina",
-                     7:"Sol",8:"Stella",9:"Isis",11:"Luna",22:"Ayla",33:"Alma"},
-                "m": {1:"Atlas",2:"Aris",3:"Orpheus",4:"Icarus",5:"Kai",6:"Nilo",
-                     7:"Zeus",8:"Apollo",9:"Ravi",11:"Ariel",22:"Orion",33:"Ares"}},
-  "assinatura": {"f": {1:"Clara",2:"Bella",3:"Celeste",4:"Lia",5:"Vera",6:"Emma",
-                      7:"Alma",8:"Eva",9:"Nara",11:"Aura",22:"Stella",33:"Iris"},
-                 "m": {1:"Leo",2:"Kai",3:"Eno",4:"Ray",5:"Kai",6:"David",
-                      7:"Arthur",8:"Gil",9:"Ravi",11:"Aris",22:"Nilo",33:"Atlas"}},
-  "negocio": {"f": {1:"Alpha",2:"Bella",3:"Nova",4:"Vera",5:"Viva",6:"Aura",
-                   7:"Lume",8:"Prism",9:"Iris",11:"Aurora",22:"Vertex",33:"Apex"},
-              "m": {1:"Prime",2:"Nexo",3:"Core",4:"Orb",5:"Flow",6:"Path",
-                   7:"Vetta",8:"Zenith",9:"Apex",11:"Aurum",22:"Vertex",33:"Magnus"}},
+ 'en': {
+  'bebe': {
+   'f': {1:'Gabriela', 2:'Liz', 3:'Alice', 4:'Vitória', 5:'Emma', 6:'Maria', 7:'Isabella', 8:'Valentina', 9:'Helena', 11:'Eloise', 22:'Isabela', 33:'Cecilia'},
+   'm': {1:'Otávio', 2:'Bento', 3:'Theo', 4:'Miguel', 5:'Arthur', 6:'Lorenzo', 7:'Rafael', 8:'Bernard', 9:'Gabriel', 11:'Lucas', 22:'David', 33:'Michael'},
+  },
+  'artistico': {
+   'f': {1:'Iris', 2:'Nina', 3:'Luna', 4:'Maya', 5:'Aura', 6:'Stella', 7:'Lua', 8:'Ariana', 9:'Venus', 11:'Aurora', 22:'Lira', 33:'Cecília'},
+   'm': {1:'Ícaro', 2:'Aris', 3:'Orpheus', 4:'Pan', 5:'Nilo', 6:'Hugo', 7:'Ares', 8:'Apollo', 9:'Ariel', 11:'Orfeu', 22:'Vento', 33:'Vicente'},
+  },
+  'assinatura': {
+   'f': {1:'Vera', 2:'Dora', 3:'Rita', 4:'Lia', 5:'Bella', 6:'Celeste', 7:'Nara', 8:'Clara', 9:'Alma', 11:'Bela', 22:'Nilda', 33:'Heloísa'},
+   'm': {1:'Gil', 2:'Aris', 3:'Kai', 4:'Igor', 5:'Leo', 6:'Quim', 7:'Eno', 8:'Ray', 9:'Davi', 11:'Mário', 22:'David', 33:'Vicente'},
+  },
+  'negocio': {
+   'f': {1:'Vera', 2:'Alpha', 3:'Prism', 4:'Vertex', 5:'Bella', 6:'Lume', 7:'Nova', 8:'Ferro', 9:'Viva', 11:'Aurora', 22:'Nexo', 33:'Regnum'},
+   'm': {1:'Zenith', 2:'Flow', 3:'Magnus', 4:'Vertex', 5:'Core', 6:'Cume', 7:'Prime', 8:'Orb', 9:'Path', 11:'Alfa', 22:'Nexo', 33:'Regnum'},
+  },
  },
 }
 
@@ -596,6 +615,8 @@ _SUF_M = ("o", "el", "on", "us", "io", "ino", "aro")
 def _normalizar_tipo(tipo):
     t = (tipo or "").strip().lower()
     if not t:
+        return "outro"
+    if t in TIPOS_MARCA:
         return "outro"
     if t in TIPOS_SEMENTE or t in TIPOS_REAIS:
         return t

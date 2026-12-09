@@ -1069,6 +1069,8 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   }
   /* --- seletor de energia --- */
   if (ui.energia !== null && ui.energia !== undefined) {
+    /* SO 1 a 9 (Antonio, 09/12): as mestras sao resultado da leitura, nao
+       escolha do cliente. */
     H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">Energia desejada (1-9):</p>');
     H.push('<div id="coletaEnergia" class="energia-selector" data-energia="' + energiaSel + '" '
          + 'style="display:flex;flex-wrap:wrap;gap:8px">');

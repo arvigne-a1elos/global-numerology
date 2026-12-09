@@ -210,17 +210,10 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
                    "sugestao": None, "sugestao_idioma": None,
                    "sugestao_real": None, "total_opcoes": len(nomes)}
 
-        # PET NAO SUGERE NOME (Antonio, 08/12): "deixe o cliente escolher, so
-        # faca a medicao". Aqui `tipo` e a especie (cachorro/gato), nao o
-        # produto — por isso a checagem e pelo nome do produto.
-        if produto == "nome_pet":
-            for _k in ("sugestao", "sugestao_idioma", "sugestao_real",
-                       "sugestao_sexo"):
-                res[_k] = None
-            res["total_opcoes"] = len(res.get("entradas") or [])
-            if not res.get("escolhido") and res.get("entradas"):
-                res["escolhido"] = res["entradas"][0]["nome"]
-
+        # PET VOLTOU A SUGERIR (09/12). A decisao anterior (08/12) tirou a
+        # sugestao so do Pet e o deixou orfao: 11 produtos davam opcao e ele
+        # dava so a medicao. A sugestao vem do banco de pet, entao continua
+        # sem nome de gente.
         dados["ia_nomes"] = res
         dados["tipo"] = tipo
         dados["energia"] = energia

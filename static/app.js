@@ -441,6 +441,9 @@ function abrirModalDado(produto, lang) {
 
   var boxE = document.getElementById('modalEnergiaOpcoes');
   var energiaSel = ideal || 0;
+  /* SO AS ENERGIAS FINAIS, 1 a 9 (Antonio, 09/12). As mestras 11/22/33 nao
+     entram no modal: elas aparecem na LEITURA do PDF, nao como escolha do
+     cliente. */
   for (var n = 1; n <= 9; n++) {
     (function (num) {
       var b = document.createElement('button');
@@ -910,9 +913,43 @@ function aplicarMascarasData() {
    formato do sistema (AAAA-MM-DD). Quem digitava 15/03/1985 via o campo
    apagar. Agora o campo aceita DD/MM/AAAA e o envio converte com
    converterData(). data-mask-data="1" marca os campos. */
+/* CAUSA RAIZ do "os separadores desapareceram" (09/12):
+   o site CLONA formularios com innerHTML/innerHTML+cloneNode. O clone leva
+   junto o atributo data-mask-data-aplicada="1" (que era so uma trava em
+   dataset), mas NAO leva o listener — evento nao e atributo. Resultado: o
+   campo parecia marcado como "ja tratado" e nunca formatava. Medido no
+   Chrome: vidaNasc, casal, familia e equipes ficavam com 05081966, enquanto
+   calcNasc (que nao e clonado) formatava 05/08/1966.
+   Agora a trava e um WeakSet: objeto, nao atributo, entao nao viaja no clone
+   e cada campo recebe o seu listener de verdade. */
+var _mascaraLigada = (typeof WeakSet === "function") ? new WeakSet() : null;
+
+/* DELEGACAO NO DOCUMENTO (09/12) — a solucao que nao depende de nada:
+   o site clona formularios e chega a ter mais de um elemento com o mesmo id
+   (form-vida, casal, familia e imoveis aparecem repetidos). Listener por
+   campo se perde no clone; getElementById pega o primeiro (as vezes o
+   oculto). Aqui o listener vive no DOCUMENTO e formata qualquer campo que
+   tenha data-mask-data="1", inclusive os que ainda nao existem. */
+document.addEventListener("input", function (ev) {
+  var el = ev.target;
+  if (!el || !el.getAttribute || el.getAttribute("data-mask-data") !== "1") return;
+  var v = String(el.value || "").replace(/\D/g, "").slice(0, 8);
+  if (v.length >= 5) v = v.slice(0, 2) + "/" + v.slice(2, 4) + "/" + v.slice(4);
+  else if (v.length >= 3) v = v.slice(0, 2) + "/" + v.slice(2);
+  if (el.value !== v) el.value = v;
+}, true);
+
 function aplicarMascaraData(el) {
-  if (!el || el.dataset.maskDataAplicada) return;
+  if (!el) return;
+  if (_mascaraLigada) {
+    if (_mascaraLigada.has(el)) return;
+    _mascaraLigada.add(el);
+  } else if (el.dataset.maskDataAplicada) {
+    return;
+  }
   el.dataset.maskDataAplicada = "1";
+  el.setAttribute("maxlength", "10");
+  el.setAttribute("inputmode", "numeric");
   el.addEventListener("input", function () {
     var v = this.value.replace(/\D/g, "").slice(0, 8);
     if (v.length >= 5) v = v.slice(0, 2) + "/" + v.slice(2, 4) + "/" + v.slice(4);
@@ -925,6 +962,26 @@ function ligarMascarasData(raiz) {
 }
 document.addEventListener("DOMContentLoaded", function () { ligarMascarasData(); });
 if (document.readyState !== "loading") ligarMascarasData();
+
+/* REDE DE SEGURANCA (09/12): dependendo da ordem de carregamento, o
+   DOMContentLoaded pode rodar antes de algum formulario existir, e o campo
+   fica com data-mask-data="1" mas SEM listener — digitar 05081966 mostra
+   05081966 e o servidor recebe "05081966" ("month must be in 1..12, not 19").
+   Foi medido no Chrome: sem religar, o campo nao formata; religado, formata.
+   Agora a funcao e idempotente (nao duplica listener) e roda de novo quando
+   o usuario toca o campo ou abre um modal. */
+document.addEventListener("focusin", function (ev) {
+  var el = ev.target;
+  if (el && el.getAttribute && el.getAttribute("data-mask-data") === "1") {
+    try { aplicarMascaraData(el); } catch (e) {}
+  }
+}, true);
+document.addEventListener("click", function (ev) {
+  var el = ev.target;
+  if (el && el.closest && el.closest('[data-mask-data="1"]')) {
+    try { aplicarMascaraData(el.closest('[data-mask-data="1"]')); } catch (e) {}
+  }
+}, true);
 
 /* Converte para AAAA-MM-DD, que é o único formato que o cálculo aceita.
  *
