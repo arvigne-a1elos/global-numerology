@@ -208,7 +208,25 @@ def pdf8(data, nome, bd, lang="pt"):
             _txt = "<b>%s:</b> %s — %s" % (
                 _prep(t(lbl, lang), lang), _v_txt,
                 _prep(get_sig(v, lang)[0], lang))
-        e.append(Paragraph(_txt, _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=3)))
+        e.append(Paragraph(_txt, _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=2)))
+        # Aspectos do livro por numero (09/12): o Express listava o numero e
+        # o significado em 5 linhas. O cliente paga R$ 8 — tem direito ao
+        # mesmo repertorio, condensado.
+        try:
+            from dicionarios import get_sig_full as _sigx
+            _nmx, _posx, _negx, _licx = _sigx(int(v), lang)
+        except Exception:
+            _posx = _negx = _licx = ""
+        _px = []
+        if _posx:
+            _px.append("<b>Aspectos Positivos:</b> %s" % _posx)
+        if _negx:
+            _px.append("<b>Aspectos Negativos:</b> %s" % _negx)
+        if _licx:
+            _px.append("<b>Lição de Vida:</b> %s" % _licx)
+        if _px:
+            e.append(Paragraph(" ".join(_px),
+                               _estilo("TXA", FONTE, 8, DARK, TA_JUSTIFY, sa=4)))
     e.append(Spacer(1, LINHA))
     # Rodape vai no canvas, nao no fluxo (Antonio, 09/12: "poucas folhas bem
     # preenchidas"). Como flowable, ocupava ~40pt de cada folha e empurrava o
@@ -711,9 +729,12 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     CREAM = colors.HexColor("#FDF3D7")
 
     def est(tam, b=False, cor=DARK, alinh=TA_LEFT, depois=0):
+        # Entrelinha 1.30 (era 1.45): mesmo criterio de aproveitamento dos
+        # outros produtos (Antonio, 09/12). Os 7 cards de nome tinham 2a
+        # folha com 6 a 15 linhas por causa disso.
         return ParagraphStyle("e", fontName=(bold if b else reg), fontSize=tam,
                               textColor=cor, alignment=alinh, spaceAfter=depois,
-                              leading=tam * 1.45)
+                              leading=tam * 1.30)
 
     tipo_id = ia.get("tipo") or dados.get("tipo") or ""
     tipo_lbl = _tipo_lbl(tipo_id, lang)
@@ -723,13 +744,13 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
     eh_pet = (produto == "nome_pet")
     path = os.path.join(tempfile.gettempdir(), "p_%s_%s.pdf" % (produto, uuid.uuid4().hex[:8]))
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=40, bottomMargin=30)
+                            topMargin=38, bottomMargin=32)
     e = []
-    e.append(Spacer(1, 10))
+    e.append(Spacer(1, 4))
     _titulo = ((PRODUTOS.get(lang) or PRODUTOS.get("pt") or {}).get(produto)
                or (TITULOS_EXTRA.get(lang) or TITULOS_EXTRA.get("pt") or {}).get(produto)
                or T["t"])
-    e.append(Paragraph(_titulo.upper(), est(17, True, GOLD, TA_CENTER, 4)))
+    e.append(Paragraph(_titulo.upper(), est(17, True, GOLD, TA_CENTER, 2)))
     # CABECALHO: mostra o que a PESSOA DIGITOU, nao a sugestao.
     # DEFEITO (08/12): 'escolhido' e o nome que BATE com a energia e, quando
     # nenhum bate, o sistema preenche com a sugestao — o cliente via "Thor"
@@ -748,7 +769,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         linha += "  ·  %s: %s" % (T["tp"], tipo_lbl)
     if eh_pet and sexo_lbl:
         linha += "  ·  %s: %s" % (T["sx"], sexo_lbl)
-    e.append(Paragraph(linha, est(9, False, GRAY, TA_CENTER, 8)))
+    e.append(Paragraph(linha, est(9, False, GRAY, TA_CENTER, 2)))
 
     if eh_pet:
         linhas = [["#", T["nm"], T["en"], T["sx"], T["tp"]]]
@@ -799,7 +820,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             e.append(Paragraph(
                 "<b>%s</b> — %s %s" % (_url, T["en"], _e),
                 est(8, False, GRAY, TA_CENTER, 2)))
-        e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 4)))            
+        e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 2)))            
     
     # --- texto das energias: longo ao acertar, curto para cada um que errou ---
     for _x in (ia.get("entradas") or []):
@@ -808,40 +829,153 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             _t = _longo(_x.get("energia"), lang, produto)
             if not _t:
                 continue
-            e.append(Spacer(1, 8))
+            e.append(Spacer(1, 4))
             e.append(Paragraph(
                 "<b>%s — %s</b>" % (_nome, _energia_lbl(_x)),
                 est(10, True, GOLD, TA_LEFT, 2)))
-            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
+            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 3)))
+            # O texto curado do produto e curto (43 a 155 chars). A biblioteca
+            # do livro ja tem aspecto positivo, negativo e licao por numero —
+            # e era isso que faltava para a folha nao ficar vazia (09/12).
+            # Vale nos 14 idiomas, porque get_sig_full e traduzido.
+            try:
+                _en = int(_x.get("energia"))
+            except (TypeError, ValueError):
+                _en = None
+            if _en is not None:
+                try:
+                    from dicionarios import get_sig_full as _sig
+                    _nm, _pos, _neg, _lic = _sig(_en, lang)
+                except Exception:
+                    _pos = _neg = _lic = ""
+                _p2 = []
+                if _pos:
+                    _p2.append("<b>Aspectos Positivos:</b> %s" % _pos)
+                if _neg:
+                    _p2.append("<b>Aspectos Negativos:</b> %s" % _neg)
+                if _lic:
+                    _p2.append("<b>Lição de Vida:</b> %s" % _lic)
+                if _p2:
+                    e.append(Paragraph(" ".join(_p2),
+                                       est(9, False, DARK, TA_JUSTIFY, 4)))
             continue
+        # Nome que NAO bate: texto curto + os aspectos do livro. Antes saia
+        # so a etiqueta ("Nova — 7 — Sabedoria e estudo"), que e informacao
+        # nenhuma para quem pagou por 3 nomes avaliados.
         _t = _curto(_x.get("energia"), lang, produto)
-        if not _t:
-            continue
-        e.append(Paragraph(
-            "<b>%s — %s</b> — %s" % (_nome, _energia_lbl(_x), _t),
-            est(8, False, GRAY, TA_LEFT, 3)))
+        if _t:
+            e.append(Paragraph(
+                "<b>%s — %s</b> — %s" % (_nome, _energia_lbl(_x), _t),
+                est(8, False, GRAY, TA_LEFT, 2)))
+        try:
+            _en2 = int(_x.get("energia"))
+        except (TypeError, ValueError):
+            _en2 = None
+        if _en2 is not None:
+            try:
+                from dicionarios import get_sig_full as _sig2
+                _nm2, _pos2, _neg2, _lic2 = _sig2(_en2, lang)
+            except Exception:
+                _pos2 = _neg2 = _lic2 = ""
+            _p3 = []
+            if _pos2:
+                _p3.append("<b>Aspectos Positivos:</b> %s" % _pos2)
+            if _neg2:
+                _p3.append("<b>Aspectos Negativos:</b> %s" % _neg2)
+            if _lic2:
+                _p3.append("<b>Lição de Vida:</b> %s" % _lic2)
+            if _p3:
+                e.append(Paragraph(" ".join(_p3),
+                                   est(8, False, DARK, TA_JUSTIFY, 4)))
     if ia.get("sugestao"):
         _t = _longo(alvo, lang, produto)
         if _t:
-            e.append(Spacer(1, 8))
+            e.append(Spacer(1, 4))
             e.append(Paragraph(
                 "<b>%s — %s</b>" % (ia.get("sugestao"), alvo),
                 est(10, True, GOLD, TA_LEFT, 2)))
-            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 6)))
+            e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 3)))
     if ia.get("dica"):
-        e.append(Spacer(1, 10))
-        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 4)))
-    e.append(Spacer(1, 8))
+        e.append(Spacer(1, 5))
+        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 2)))
+    e.append(Spacer(1, 6))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
-    e.append(Spacer(1, 8))
-    e.append(Paragraph("(c) A1ELOS", est(7, False, GRAY, TA_CENTER)))
     doc.build(e)
     return path 
     
 # ═══════════════════════════════════════════
 # PRODUTOS GENÉRICOS (24 produtos, traduzido + conteúdo do livro)
 # ═══════════════════════════════════════════
+def _pdf_imovel(dados, lang, nome):
+    """Numero do Imovel: a leitura do endereco, nao um mapa de pessoa."""
+    T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
+    fr, fb = fonte_para(lang)
+    from dicionarios import get_sig, get_sig_full
+    path = os.path.join(TMP, f"im_{uuid.uuid4().hex[:8]}.pdf")
+    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
+                            topMargin=38, bottomMargin=34)
+    e = []
+    e.append(Spacer(1, 6))
+    e.append(Paragraph(T.get("t_imovel", "NÚMERO DO IMÓVEL"),
+                       _estilo("T", fb, 22, GOLD, TA_CENTER, sa=4)))
+    e.append(Paragraph(t("seu_perfil", lang), _estilo("S", fr, 13, GOLD, TA_CENTER, sa=4)))
+    e.append(Paragraph(str(dados.get("numero") or nome).upper(),
+                       _estilo("N", fb, 13, DARK, TA_CENTER, sa=10)))
+
+    energia = dados.get("energia")
+    soma = dados.get("soma")
+    partes = dados.get("partes") or []
+    try:
+        _nm, _pos, _neg, _lic = get_sig_full(int(energia), lang)
+    except Exception:
+        _nm, _pos, _neg, _lic = "Energia %s" % energia, "", "", ""
+
+    # o número em destaque
+    e.append(Paragraph("<b>Energia do imóvel: %s — %s</b>" % (energia, _nm),
+                       _estilo("E", fb, 14, GOLD, TA_CENTER, sa=4)))
+    if partes:
+        e.append(Paragraph("Soma dos números do endereço: %s" %
+                           " + ".join(str(p) for p in partes),
+                           _estilo("P", fr, 9, GRAY, TA_CENTER, sa=6)))
+
+    if dados.get("sugestao"):
+        e.append(Paragraph(str(dados["sugestao"]),
+                           _estilo("SU", fr, 10, DARK, TA_JUSTIFY, sa=6)))
+    _partes = []
+    if _pos:
+        _partes.append("<b>Aspectos Positivos:</b> %s" % _pos)
+    if _neg:
+        _partes.append("<b>Aspectos Negativos:</b> %s" % _neg)
+    if _lic:
+        _partes.append("<b>Lição de Vida:</b> %s" % _lic)
+    if _partes:
+        e.append(Paragraph(" ".join(_partes),
+                           _estilo("J", fr, 9, DARK, TA_JUSTIFY, sa=6)))
+    if dados.get("dica"):
+        e.append(Paragraph(str(dados["dica"]), _estilo("D", fr, 9, GRAY, TA_JUSTIFY, sa=6)))
+    doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
+    return path
+
+
 def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
+    # O calendario tem gerador PROPRIO (gerar_pdf_calendario) com tabela de
+    # numeros, rastro do calculo e leituras. Sem este desvio ele caia no
+    # template generico, que so lista os numeros: 12 linhas num A4.
+    if produto == "calendario":
+        try:
+            return gerar_pdf_calendario(dados, lang, nome)
+        except Exception as _e_cal:
+            print("[pdf] calendario proprio falhou (%s); usando generico" % _e_cal)
+
+    # IMOVEL: o dado do imovel tem numero/soma/energia/sugestao/dica — nao e
+    # mapa de pessoa. Caindo no template generico, o PDF imprimia os 5
+    # numeros do MAPA com valor 0 e significado "Nenhum" (12 linhas). Quem
+    # pagou R$ 26 recebia uma folha em branco com zeros.
+    if produto == "imovel":
+        try:
+            return _pdf_imovel(dados, lang, nome)
+        except Exception as _e_im:
+            print("[pdf] imovel proprio falhou (%s); usando generico" % _e_im)
     _ia = (dados or {}).get("ia_nomes") if isinstance(dados, dict) else None
     if _ia:
         return _pdf_ia_nomes(produto, dados, lang or "pt", _ia)
@@ -852,7 +986,7 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # Margens e entrelinha (Antonio, 09/12): o mesmo criterio de
     # aproveitamento do Completo. 1.32 cabe o Vida em 1 folha sem apertar.
     global ENTRELINHA
-    ENTRELINHA = 1.32
+    ENTRELINHA = 1.26
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=38, bottomMargin=34)
     _ctx = {"familia": "familia",
@@ -1366,9 +1500,11 @@ def pdf_urna(nome_completo, cargo_label, resultados, sugestoes, lang="pt"):
     st_sug = ParagraphStyle("u", fontName=f_normal, fontSize=10, leading=13,
                             textColor=colors.HexColor("#333333"))
 
+    # 13mm (era 16): a urna com 5 grafias vazava 2 linhas para uma 2a folha
+    # quase vazia. 17pt resolvem sem apertar a leitura (Antonio, 09/12).
     doc = SimpleDocTemplate(arquivo, pagesize=A4,
                             rightMargin=18 * mm, leftMargin=18 * mm,
-                            topMargin=16 * mm, bottomMargin=16 * mm,
+                            topMargin=13 * mm, bottomMargin=13 * mm,
                             title=f"A1ELOS - {L['titulo']}",
                             author="A1ELOS Global Numerology")
     story = []
@@ -1436,16 +1572,18 @@ def _leitura_energia(n):
 
 
 def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
+    global ENTRELINHA
+    ENTRELINHA = 1.30
     path = os.path.join(TMP, f"p_calendario_{uuid.uuid4().hex[:8]}.pdf")
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=40, bottomMargin=30)
+                            topMargin=38, bottomMargin=34)
     e = []
     e.append(Spacer(1, 8))
     e.append(Paragraph("CALENDÁRIO MENSAL ENERGÉTICO",
                        _estilo("cal_t", FN, 16, GOLD, TA_CENTER, sa=6)))
     e.append(Paragraph(nome_exib, _estilo("cal_n", FN, 12, DARK, TA_CENTER, sa=2)))
     e.append(Paragraph(f"Nascimento: {dados.get('nascimento', '-')}",
-                       _estilo("cal_nb", FONTE, 9, GRAY, TA_CENTER, sa=12)))
+                       _estilo("cal_nb", FONTE, 9, GRAY, TA_CENTER, sa=6)))
 
     # --- Tabela dos números (rótulos elegantes, campos vazios ocultos) ---
     ROTULOS = {
@@ -1474,7 +1612,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     e.append(tbl)
-    e.append(Spacer(1, 8))
+    e.append(Spacer(1, 4))
 
     # --- Rastro do cálculo em caixa dourada (quebra de linha por passo) ---
     rastro = dados.get("rastro", "")
@@ -1489,16 +1627,21 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
             ("LINEBELOW", (0, 0), (0, 0), 0.5, GOLD),
             ("LEFTPADDING", (0, 0), (-1, -1), 10),
             ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
         ]))
         e.append(box)
-        e.append(Spacer(1, 8))
+        e.append(Spacer(1, 4))
 
     # --- Leituras compostas ---
     e.append(Paragraph("O QUE ESTES NÚMEROS SIGNIFICAM",
-                       _estilo("cal_sec", FN, 11, GOLD, TA_LEFT, sa=4)))
+                       _estilo("cal_sec", FN, 10, GOLD, TA_LEFT, sa=2)))
     mestre = dados.get("mes_pessoal_mestre")
+    # O calendario listava os numeros e UMA linha de leitura por numero: 12
+    # linhas num A4 inteiro (medido em 09/12). O cliente paga R$ 26 e recebe
+    # uma folha quase vazia. Aqui cada numero ganha o que a biblioteca ja
+    # tem: significado, aspecto positivo, negativo e licao.
+    from dicionarios import get_sig_full
     for chave, titulo in [
         ("energia_mes", "Energia do Mês"),
         ("energia_pessoal_mes", "Sua Energia neste Mês"),
@@ -1508,13 +1651,43 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         if n in (None, ""):
             continue
         usar = mestre if (chave == "energia_pessoal_mes" and mestre) else n
-        e.append(Paragraph(f"<b>{titulo} — {n}</b>",
-                           _estilo("cal_l1", FN, 9, DARK, TA_LEFT, sa=2)))
+        try:
+            _num = int(usar)
+        except (TypeError, ValueError):
+            _num = None
+        _nm, _pos, _neg, _lic = ("", "", "", "")
+        if _num is not None:
+            try:
+                _nm, _pos, _neg, _lic = get_sig_full(_num, lang)
+            except Exception:
+                pass
+        e.append(Paragraph(f"<b>{titulo} — {n}</b>"
+                           + (f" · {_nm}" if _nm else ""),
+                           _estilo("cal_l1", FN, 10, GOLD, TA_LEFT, sa=2)))
         e.append(Paragraph(_leitura_energia(usar),
-                           _estilo("cal_l2", FONTE, 9, DARK, TA_LEFT, sa=6)))
+                           _estilo("cal_l2", FONTE, 9, DARK, TA_JUSTIFY, sa=3)))
+        _partes = []
+        if _pos:
+            _partes.append("<b>Aspectos Positivos:</b> %s" % _pos)
+        if _neg:
+            _partes.append("<b>Aspectos Negativos:</b> %s" % _neg)
+        if _lic:
+            _partes.append("<b>Lição de Vida:</b> %s" % _lic)
+        if _partes:
+            e.append(Paragraph(" ".join(_partes),
+                               _estilo("cal_l3", FONTE, 9, DARK, TA_JUSTIFY, sa=6)))
 
-    e.append(Spacer(1, 10))
-    e.append(Paragraph("(c) A1ELOS", _estilo("cal_foot", FONTE, 7, GRAY, TA_CENTER)))
+    # Fecho: como o ciclo do mes se encaixa no ano pessoal
+    if dados.get("rastro"):
+        e.append(Spacer(1, 4))
+        e.append(Paragraph(
+            "<b>Como usar este mês:</b> o Ano Pessoal mostra o tema do ano; "
+            "a Energia Pessoal do Mês mostra o que pede atenção agora "
+            "dentro desse tema. Quando os dois coincidem, o mês concentra "
+            "o assunto do ano; quando divergem, o mês é preparação ou "
+            "consequência do que o ano pede.",
+            _estilo("cal_uso", FONTE, 9, DARK, TA_JUSTIFY, sa=6)))
+
     doc.build(e)
     return path
 

@@ -179,7 +179,16 @@ def gerar_pdf(produto, dados, lang, nome, nascimento, dado="",
             avaliar_nomes = None
             precisa_romanizar = None
 
-        nomes = [n.strip() for n in (dado, dado2, dado3) if n and n.strip()]
+        # Os nomes vem UNIDOS por "|" dentro de `dado` (dado="Lobo|Nova|Kira").
+        # Tratar a string inteira como um nome fazia o PDF avaliar
+        # "Lobo|Nova|Kira" como se fosse um nome so — tabela com 1 linha e
+        # sem os outro dois. Era o que deixava os cards de nome com 9 a 15
+        # linhas (Antonio, 09/12: "poucas folhas bem preenchidas").
+        _nomes = []
+        for _x in (dado, dado2, dado3):
+            if _x:
+                _nomes.extend([n.strip() for n in str(_x).split("|") if n.strip()])
+        nomes = _nomes
 
         if avaliar_nomes:
             try:

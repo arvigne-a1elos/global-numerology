@@ -1046,6 +1046,40 @@ def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
     except Exception as _e_ong:
         logger.error("ONG: texto das energias falhou: %s", _e_ong)
 
+    # A biblioteca do livro tem positivo/negativo/licao por numero; a ONG
+    # mostrava so a tabela e uma linha por nome (12 linhas num A4). Entra
+    # aqui o mesmo bloco dos outros produtos (Antonio, 09/12).
+    try:
+        from dicionarios import get_sig_full as _sig_ong
+        _vistos = set()
+        for it in (dados.get("nomes") or []) + (dados.get("sugestoes") or []):
+            _en = it.get("energia_nome")
+            try:
+                _en = int(_en)
+            except (TypeError, ValueError):
+                continue
+            if _en in _vistos:
+                continue
+            _vistos.add(_en)
+            try:
+                _nm, _pos, _neg, _lic = _sig_ong(_en, lang)
+            except Exception:
+                continue
+            _p = []
+            if _pos:
+                _p.append("<b>Aspectos Positivos:</b> %s" % _pos)
+            if _neg:
+                _p.append("<b>Aspectos Negativos:</b> %s" % _neg)
+            if _lic:
+                _p.append("<b>Lição de Vida:</b> %s" % _lic)
+            if _p:
+                e.append(Paragraph("<b>Energia %s — %s</b>" % (_en, _nm),
+                                   estilo(9, True, GOLD, TA_LEFT, 0, 2, lang=lang)))
+                e.append(Paragraph(" ".join(_p),
+                                   estilo(9, False, DARK, TA_JUSTIFY, 0, 5, lang=lang)))
+    except Exception:
+        pass
+
     if dados.get("recomendacao"):
         e.append(Spacer(1, 10))
         e.append(Paragraph("<b>%s:</b> " % _o["rec"] + dados["recomendacao"],
@@ -1556,7 +1590,17 @@ def regenerar_pdf_por_meta(meta):
 
     def _analisar_nome_duplo():
         alvo = int(energia) if str(energia).isdigit() else 0
-        lista = [n for n in (dado, dado2, dado3) if n] or ([nome] if nome else [])
+        # DEFEITO (09/12): o front manda os nomes UNIDOS por "|" dentro de
+        # `dado` (dado="Lobo|Nova|Kira"), nao em dado/dado2/dado3. O codigo
+        # tratava a string inteira como UM nome — o PDF avaliava
+        # "Lobo|Nova|Kira" como se fosse um nome so, com 1 linha de tabela
+        # e sem os outros dois. Por isso os 7 cards de nome saiam com
+        # 9 a 15 linhas: nao era so espaco, era conteudo faltando.
+        _bruto = []
+        for _x in (dado, dado2, dado3):
+            if _x:
+                _bruto.extend([n.strip() for n in str(_x).split("|") if n.strip()])
+        lista = _bruto or ([nome] if nome else [])
         detalhe = [analisar_nome(n, alvo or None) for n in lista]
         res = dict(detalhe[0]) if detalhe else {}
         res["nomes"] = lista
