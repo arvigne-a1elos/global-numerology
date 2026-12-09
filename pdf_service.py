@@ -780,7 +780,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         # folha com 6 a 15 linhas por causa disso.
         return ParagraphStyle("e", fontName=(bold if b else reg), fontSize=tam,
                               textColor=cor, alignment=alinh, spaceAfter=depois,
-                              leading=tam * 1.26)
+                              leading=tam * 1.38)
 
     tipo_id = ia.get("tipo") or dados.get("tipo") or ""
     tipo_lbl = _tipo_lbl(tipo_id, lang)
@@ -1091,11 +1091,13 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # Margens e entrelinha (Antonio, 09/12): o mesmo criterio de
     # aproveitamento do Completo. 1.32 cabe o Vida em 1 folha sem apertar.
     global ENTRELINHA
-    # 1.22 e margem 36/32 (09/12): com 1.26 o bloco "Vibracao de Nascimento"
-    # caia sozinho numa 2a folha de 7-8 linhas no Vida, no Coletivo e no IA.
-    ENTRELINHA = 1.16
-    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=44, rightMargin=44,
-                            topMargin=32, bottomMargin=28)
+    # LEITURA CONFORTÁVEL (Antonio, 09/12): "não é problema uma segunda folha,
+    # o problema é dar aspecto de não preenchimento; se extrapolar, o cliente
+    # entende que é bom". Então volto à entrelinha e às margens confortáveis e
+    # deixo o texto respirar — se passar de uma folha, passa.
+    ENTRELINHA = 1.38
+    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=52, rightMargin=52,
+                            topMargin=46, bottomMargin=40)
     _ctx = {"familia": "familia",
             "compatibilidade_equipes": "equipe"}.get(produto, "casal")
             
