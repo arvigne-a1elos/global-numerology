@@ -2346,11 +2346,14 @@ def pdf_casal(dados, lang="pt"):
     comp_a = dados.get("compatibilidade_apelido")
     ap1 = (dados.get("apelido1") or "").strip()
     ap2 = (dados.get("apelido2") or "").strip()
-    # APELIDO E OPCIONAL (Antonio, 08/12). Se so UM dos dois preencheu, o
-    # bloco de apelido mostra as DUAS pessoas — quem nao Tem apelido entra com
-    # o nome completo e a energia do nome. Antes exigia os dois, e o apelido de
-    # uma pessoa sumia do PDF.
-    if comp_a is not None and (ap1 or ap2):
+    # DUAS PESQUISAS SEMPRE (Antonio, 09/12): "os apelidos mudam os nomes e as
+    # energias usadas nesses ambientes; dai a necessidade das duas pesquisas".
+    # A energia do NOME DADO e a da FORMA COMO SE TRATAM no dia a dia. Sem
+    # apelido informado, o segundo bloco cai no nome completo — mas ele EXISTE,
+    # com o numero e o rotulo do segundo recorte. Antes o bloco inteiro sumia
+    # quando ninguem digitava apelido e o PDF emagrecia pela metade (medido:
+    # 2592 -> 1318 caracteres no casal).
+    if comp_a is not None:
         _n1 = ap1 or str(dados.get("nome1") or "")
         _n2 = ap2 or str(dados.get("nome2") or "")
         _e1 = dados.get("numero1_apelido")
@@ -2692,18 +2695,25 @@ def _pdf_relacao(produto, dados, lang, contexto, tag):
             # `continue` — o cliente recebia o PDF sem nenhuma compatibilidade.
             # Agora cai no nome completo e, quando não há apelido, explica pela
             # compatibilidade do NOME COMPLETO.
-            tem_apelido = bool((p.get("apelido1") or "").strip() and
-                               (p.get("apelido2") or "").strip())
-            if tem_apelido:
-                ap1 = (p.get("apelido1") or "").strip()
-                ap2 = (p.get("apelido2") or "").strip()
+            # DUAS PESQUISAS POR PAR (Antonio, 09/12): nome dado e forma de
+            # tratamento. O bloco do NOME ja aparece acima; aqui entra sempre o
+            # segundo recorte — com apelido quando houver, e com o nome quando
+            # nao houver. Antes, sem apelido nos dois, o par era PULADO e o
+            # cliente perdia a segunda leitura inteira.
+            ap1 = (p.get("apelido1") or "").strip()
+            ap2 = (p.get("apelido2") or "").strip()
+            if ap1 and ap2:
                 comp_a = p.get("compatibilidade_apelido")
                 rotulo_energia = L.get("energia_apelido") or L["energia"]
             else:
-                ap1 = (p.get("membro1") or "").strip()
-                ap2 = (p.get("membro2") or "").strip()
-                comp_a = p.get("compatibilidade")
-                rotulo_energia = L["energia"]
+                ap1 = ap1 or (p.get("membro1") or "").strip()
+                ap2 = ap2 or (p.get("membro2") or "").strip()
+                comp_a = (p.get("compatibilidade_apelido")
+                          if p.get("compatibilidade_apelido") is not None
+                          else p.get("compatibilidade"))
+                rotulo_energia = (L.get("energia_apelido")
+                                  if (p.get("apelido1") or p.get("apelido2"))
+                                  else L["energia"])
             if not (ap1 and ap2) or comp_a is None:
                 continue
             e.append(Paragraph("<b>%s × %s</b>" % (_rel_escape(ap1), _rel_escape(ap2)),
