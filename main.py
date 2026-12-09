@@ -884,14 +884,24 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg["To"] = destinatario
         msg["Subject"] = assunto
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
-        with smtplib.SMTP(os.getenv("SMTP_HOST"), int(os.getenv("SMTP_PORT", 587))) as s:
-            s.starttls()
-            # Aceita os dois nomes: o Render do projeto foi configurado com
-            # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login falhava
-            # em silencio e nenhum e-mail saia.
-            _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
-            s.login(os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME"), _senha)
-            s.send_message(msg)
+        # PORTA 465 ou 587 (09/12): o codigo so sabia starttls(), que e a 587.
+        # A Locaweb (hospedagem do a1elos.com.br) usa SSL implicito na 465 em
+        # algumas contas; sem esta distincao o envio falharia com timeout.
+        _porta = int(os.getenv("SMTP_PORT", "587"))
+        _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
+        _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
+        if _porta == 465:
+            with smtplib.SMTP_SSL(os.getenv("SMTP_HOST"), _porta) as s:
+                s.login(_usuario, _senha)
+                s.send_message(msg)
+        else:
+            with smtplib.SMTP(os.getenv("SMTP_HOST"), _porta) as s:
+                s.starttls()
+                # Aceita os dois nomes: o Render do projeto foi configurado com
+                # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login
+                # falhava em silencio e nenhum e-mail saia.
+                s.login(_usuario, _senha)
+                s.send_message(msg)
         return True
     except Exception as e:
         logger.error(f"SMTP: {e}")
