@@ -319,7 +319,9 @@ function comprar(produto) {
      o que esta na calculadora e confirmar para o pagamento". Antes o modal
      abria mesmo com tudo preenchido, e o campo ainda vinha travado. */
   var _ui = (window.PRODUTO_UI || {})[produto];
-  var _precisaNasc = _ui && _ui.nasc;
+  /* vida tambem usa a calculadora (Antonio, 09/12): mesmo que o PRODUTO_UI
+     nao marque nasc, o nome e a data vem de la. */
+  var _precisaNasc = (_ui && _ui.nasc) || produto === "vida";
   if (_precisaNasc) {
     var _n = (document.getElementById("calcNome") ? document.getElementById("calcNome").value : "").trim();
     var _d = converterData((document.getElementById("calcNasc") ? document.getElementById("calcNasc").value : "").trim());
@@ -924,12 +926,36 @@ function ligarMascarasData(raiz) {
 document.addEventListener("DOMContentLoaded", function () { ligarMascarasData(); });
 if (document.readyState !== "loading") ligarMascarasData();
 
+/* Converte para AAAA-MM-DD, que é o único formato que o cálculo aceita.
+ *
+ * DEFEITO CORRIGIDO (09/12): a versão anterior devolvia o valor COMO VEIO
+ * quando não havia barras. Quem digitava 05081966 (ou cujo campo perdeu a
+ * máscara) mandava "05081966" para o servidor, e o cálculo estourava com
+ * "month must be in 1..12, not 19" → o cliente pagava e via a página de
+ * erro. Agora 8 dígitos puros viram data.
+ */
 function converterData(v) {
-    var p = (v || "").split("/");
-    if (p.length === 3 && p[0].length === 2) {
-        return p[2] + "-" + p[1] + "-" + p[0];   // DD/MM/AAAA → AAAA-MM-DD
+    var s = String(v || "").trim();
+    if (!s) return "";
+    // 1) já está em ISO (AAAA-MM-DD)?
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    // 2) DD/MM/AAAA ou DD-MM-AAAA ou DD.MM.AAAA
+    var m = s.match(/^(\d{1,2})[\/\-.]{1}(\d{1,2})[\/\-.]{1}(\d{2,4})$/);
+    if (m) {
+        var d = m[1].length === 1 ? "0" + m[1] : m[1];
+        var mo = m[2].length === 1 ? "0" + m[2] : m[2];
+        var a = m[3];
+        if (a.length === 2) { var n = parseInt(a, 10); a = String(n > 30 ? 1900 + n : 2000 + n); }
+        return a + "-" + mo + "-" + d;
     }
-    return v;   // já está em AAAA-MM-DD (ou vazio) — não mexe
+    // 3) 8 dígitos puros: DDMMAAAA
+    var dig = s.replace(/\D/g, "");
+    if (dig.length === 8) {
+        return dig.slice(4, 8) + "-" + dig.slice(2, 4) + "-" + dig.slice(0, 2);
+    }
+    // 4) não é data reconhecível: devolve vazio, para o envio parar aqui
+    //    em vez de deixar o cliente pagar e falhar depois.
+    return "";
 }
 function getLang() { return (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) || 'pt'; }
 function montarSeletorData() {

@@ -23,7 +23,7 @@ window.CONF_COLETA = window.CONF_COLETA || {
 
 /* ===== PESQUISAR (scroll/abertura por produto — 8 novos produtos) ===== */
 function pesquisar(produto) {
-  if (produto === "express" || produto === "completo") {
+  if (produto === "express" || produto === "completo" || produto === "vida") {
     var sec = document.getElementById("calculadora") || document.getElementById("calcSection");
     if (sec) sec.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
@@ -927,9 +927,28 @@ window.PRODUTO_UI = window.PRODUTO_UI || {
   compatibilidade_equipes: { nomes:3, energia:8, sexo:false, tipo:null },
   /* --- produtos de cálculo: nome + data de nascimento --- */
   express:     { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
-  vida:        { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
   completo:    { nomes:1, nasc:true, energia:null, sexo:false, tipo:null },
   calendario:  { nomes:0, energia:null, sexo:false, tipo:null },
+
+  /* --- SEM data de nascimento: o nome entra na CALCULADORA (09/12) ---
+     Vida/Ano pede só o nome: a data vem da calculadora, como no Express e no
+     Completo. Antes o card abria um modal com data e o cliente pagava sem
+     nunca chegar ao cálculo gratuito — era o fluxo errado. */
+  vida:        { nomes:1, energia:null, sexo:false, tipo:null, viaCalc:true },
+
+  /* --- PESSOAS: nome + data de nascimento + apelido, por pessoa ---
+     Casal (2), Família (até 4) e Equipe (até 3). O modal antes montava só os
+     nomes: não havia onde digitar a data nem o apelido, e o servidor recebia
+     um produto de compatibilidade sem data — saía sem resultado.
+
+     POR QUE APELIDO E DATA JUNTOS (Antonio, 09/12): são duas pesquisas na
+     tabela Cissay. A primeira é o nome completo com a data — a energia da
+     pessoa como ela aparece em documento. A segunda é o apelido com a MESMA
+     data — a energia de como a equipe a chama no dia a dia. São energias
+     distintas, e no Mapa do Casal isso já existia; nos outros dois, não. */
+  casal:        { pessoas:2, minPessoas:2, apelido:true, energia:null, sexo:false, tipo:null },
+  familia:      { pessoas:4, minPessoas:3, apelido:true, energia:null, sexo:false, tipo:null },
+  compatibilidade_equipes: { pessoas:3, minPessoas:2, apelido:true, energia:8, sexo:false, tipo:null },
 };
 /* ===== RENDERIZADOR ÚNICO — as três portas desembocam aqui ===== */
 window.abrirColeta = window.abrirColeta || function (produto, ctx) {
@@ -954,6 +973,64 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   H.push('<p style="color:#888;font-size:.8rem;margin:0 0 16px">'
        + (ctx.origem === 'energia' ? 'Energia ' + energiaSel + ' selecionada'
           : 'Preencha e escolha a energia desejada') + '</p>');
+
+  /* --- PESSOAS: nome + data + apelido por pessoa ---
+     Este bloco tem de vir ANTES do de nomes, porque um produto é ou do tipo
+     "nomes" ou do tipo "pessoas". */
+  if (ui.pessoas) {
+    var rotP = {
+      pt: { titulo:'Pessoas', nome:'Nome completo', nasc:'Data de nascimento',
+            apel:'Apelido (opcional)', dica:'O apelido é pesquisado com a mesma data e traz outra energia.' },
+      en: { titulo:'People', nome:'Full name', nasc:'Date of birth',
+            apel:'Nickname (optional)', dica:'The nickname uses the same date and gives another energy.' },
+      es: { titulo:'Personas', nome:'Nombre completo', nasc:'Fecha de nacimiento',
+            apel:'Apodo (opcional)', dica:'El apodo usa la misma fecha y aporta otra energía.' },
+      it: { titulo:'Persone', nome:'Nome completo', nasc:'Data di nascita',
+            apel:'Soprannome (opzionale)', dica:'Il soprannome usa la stessa data e porta un’altra energia.' },
+      fr: { titulo:'Personnes', nome:'Nom complet', nasc:'Date de naissance',
+            apel:'Surnom (facultatif)', dica:'Le surnom utilise la même date et apporte une autre énergie.' },
+      de: { titulo:'Personen', nome:'Vollständiger Name', nasc:'Geburtsdatum',
+            apel:'Spitzname (optional)', dica:'Der Spitzname nutzt dasselbe Datum und ergibt eine andere Energie.' },
+      ja: { titulo:'人物', nome:'氏名', nasc:'生年月日',
+            apel:'ニックネーム（任意）', dica:'ニックネームも同じ日付で計算し、別のエネルギーを示します。' },
+      zh: { titulo:'人员', nome:'全名', nasc:'出生日期',
+            apel:'昵称（可选）', dica:'昵称使用同一日期，给出另一种能量。' },
+      ru: { titulo:'Люди', nome:'Полное имя', nasc:'Дата рождения',
+            apel:'Прозвище (необязательно)', dica:'Прозвище считается по той же дате и даёт другую энергию.' },
+      he: { titulo:'אנשים', nome:'שם מלא', nasc:'תאריך לידה',
+            apel:'כינוי (רשות)', dica:'הכינוי מחושב באותו תאריך ונותן אנרגיה אחרת.' },
+      ar: { titulo:'الأشخاص', nome:'الاسم الكامل', nasc:'تاريخ الميلاد',
+            apel:'اللقب (اختياري)', dica:'يُحسب اللقب بالتاريخ نفسه ويعطي طاقة مختلفة.' },
+      id: { titulo:'Orang', nome:'Nama lengkap', nasc:'Tanggal lahir',
+            apel:'Nama panggilan (opsional)', dica:'Nama panggilan memakai tanggal yang sama dan memberi energi lain.' },
+      tr: { titulo:'Kişiler', nome:'Tam ad', nasc:'Doğum tarihi',
+            apel:'Takma ad (isteğe bağlı)', dica:'Takma ad aynı tarihle hesaplanır ve başka bir enerji verir.' },
+      vi: { titulo:'Người', nome:'Họ tên đầy đủ', nasc:'Ngày sinh',
+            apel:'Biệt danh (tùy chọn)', dica:'Biệt danh dùng cùng ngày sinh và cho một năng lượng khác.' }
+    };
+    var R = rotP[lang] || rotP.pt;
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 8px">' + R.titulo + ':</p>');
+    for (var pi = 1; pi <= ui.pessoas; pi++) {
+      var obrig = pi === 1 ? '' : ' (opcional)';
+      H.push('<div style="border:1px solid #2a2a2a;border-radius:8px;padding:10px;margin-bottom:10px">');
+      H.push('<input id="pesNome' + pi + '" type="text" '
+           + 'placeholder="' + R.nome + ' ' + pi + obrig + '" '
+           + 'style="width:100%;padding:9px;background:#111;color:#fff;border:1px solid #333;border-radius:6px">');
+      H.push('<div style="display:flex;gap:8px;margin-top:8px">');
+      H.push('<input id="pesNasc' + pi + '" type="text" inputmode="numeric" maxlength="10" '
+           + 'placeholder="DD/MM/AAAA" data-mask-data="1" '
+           + 'style="flex:1;padding:9px;background:#111;color:#fff;border:1px solid #333;border-radius:6px">');
+      if (ui.apelido) {
+        H.push('<input id="pesApel' + pi + '" type="text" '
+             + 'placeholder="' + R.apel + '" '
+             + 'style="flex:1;padding:9px;background:#111;color:#fff;border:1px solid #333;border-radius:6px">');
+      }
+      H.push('</div>');
+      H.push('<p style="color:#666;font-size:.68rem;margin:6px 0 0">'
+           + (pi === 1 ? R.dica : '') + '</p>');
+      H.push('</div>');
+    }
+  }
 
   /* --- campos de nome --- */
   if (ui.nomes > 0) {
@@ -1116,7 +1193,12 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   ov.style.display = 'flex';
   ov.style.position = 'fixed';
   ov.classList.add('active');
-  var primeiro = document.getElementById('coletaNome1');
+  /* Os campos nascem por innerHTML: o listener de máscara do app.js só roda
+     no DOMContentLoaded, então aqui é preciso religar. Sem isto o cliente
+     digitava 05081966 e via o número sem barras — "os separadores
+     desapareceram do site" (Antonio, 09/12). */
+  if (typeof ligarMascarasData === 'function') { try { ligarMascarasData(ov); } catch (e) {} }
+  var primeiro = document.getElementById('pesNome1') || document.getElementById('coletaNome1');
   if (primeiro) primeiro.focus();
 };
 
@@ -1134,17 +1216,53 @@ window.enviarColeta = window.enviarColeta || function (produto) {
 
   /* nomes → dado, dado2, dado3 */
   var nomes = [];
-  for (var i = 1; i <= (ui.nomes || 0); i++) {
-    var el = document.getElementById('coletaNome' + i);
-    var v = el ? String(el.value || '').trim() : '';
-    if (v) nomes.push(v);
+  /* PESSOAS (casal, família, equipe): nome + data + apelido por pessoa.
+     O servidor espera dado=nome1|nome2 e detalhe=data1;apelido1|data2;apelido2 —
+     o MESMO formato que o Mapa do Casal já usava e funcionava. Antes este
+     caminho não existia no modal: o produto de compatibilidade ia sem data
+     e o PDF saía sem resultado. */
+  var _detalhe = [];
+  if (ui.pessoas) {
+    for (var p = 1; p <= ui.pessoas; p++) {
+      var eN = document.getElementById('pesNome' + p);
+      var eD = document.getElementById('pesNasc' + p);
+      var eA = document.getElementById('pesApel' + p);
+      var vN = eN ? String(eN.value || '').trim() : '';
+      var vD = eD ? String(eD.value || '').trim() : '';
+      var vA = eA ? String(eA.value || '').trim().replace(/[;|]/g, '') : '';
+      if (!vN && !vD) continue;              /* pessoa em branco: ignora */
+      if (!vN || !vD) {                       /* pessoa pela metade: avisa */
+        alert((translations[lang] && translations[lang].preencha_dados)
+              || 'Preencha nome e data de nascimento de cada pessoa.');
+        return;
+      }
+      var iso = (typeof converterData === 'function') ? converterData(vD) : vD;
+      if (!iso) {
+        alert((translations[lang] && translations[lang].preencha_dados)
+              || 'Data de nascimento inválida. Use DD/MM/AAAA.');
+        return;
+      }
+      nomes.push(vN);
+      _detalhe.push(vA ? (iso + ';' + vA) : iso);
+    }
+    if (nomes.length < (ui.minPessoas || 2)) {
+      alert((translations[lang] && translations[lang].preencha_dados)
+            || 'Informe pelo menos ' + (ui.minPessoas || 2) + ' pessoas com nome e data.');
+      return;
+    }
+  } else {
+    for (var i = 1; i <= (ui.nomes || 0); i++) {
+      var el = document.getElementById('coletaNome' + i);
+      var v = el ? String(el.value || '').trim() : '';
+      if (v) nomes.push(v);
+    }
   }
   if ((ui.nomes || 0) > 0 && !nomes.length) {
     alert((translations[lang] && translations[lang].preencha_dado) || 'Preencha o dado solicitado.');
     return;
   }
   /* data de nascimento: obrigatória quando o produto pede */
-  if (ui.nasc) {
+  if (ui.nasc && !ui.pessoas) {
     var _elN = document.getElementById('coletaNasc');
     if (!_elN || !String(_elN.value || '').trim()) {
       alert((translations[lang] && translations[lang].preencha_dados) || 'Preencha nome e data de nascimento primeiro.');
@@ -1165,7 +1283,12 @@ window.enviarColeta = window.enviarColeta || function (produto) {
     if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
   }
   if (nomes[0]) qs += '&nome=' + encodeURIComponent(nomes[0]);
-  var _nascV = document.getElementById('coletaNasc');
+  /* detalhe = data;apelido por pessoa — o formato que o servidor lê */
+  if (_detalhe && _detalhe.length) {
+    qs += '&detalhe=' + encodeURIComponent(_detalhe.join('|'));
+    qs += '&nascimento=' + encodeURIComponent(_detalhe[0].split(';')[0]);
+  }
+  var _nascV = (ui.pessoas ? null : document.getElementById('coletaNasc'));
   if (_nascV && String(_nascV.value || '').trim()) {
     /* o campo agora recebe dd/mm/aaaa (mascara); o servidor le ISO.
        converterData ja faz essa troca e devolve "" se o formato estiver errado. */

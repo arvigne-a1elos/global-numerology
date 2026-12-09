@@ -1503,13 +1503,46 @@ def _pdf_generico(meta, nome_exib, prod, lang="pt"):
     return caminho
 
 # ===== GERAÇÃO REUTILIZÁVEL DE PDF A PARTIR DOS METADADOS =====
+def _data_iso(bruta):
+    """Normaliza qualquer data para AAAA-MM-DD, ou devolve "" se não der.
+
+    POR QUE EXISTE (09/12): a sessão de pagamento do produto `vida` chegou
+    com birth="05081966". O cálculo passava isso ao dateutil, que estourava
+    com "month must be in 1..12, not 19" — e o cliente, que já havia PAGO,
+    via a página de erro. A trava aqui garante que o defeito do front nunca
+    mais chegue ao cliente como prejuízo.
+    """
+    if not bruta:
+        return ""
+    s = str(bruta).strip()
+    if not s:
+        return ""
+    # já ISO
+    if len(s) == 10 and s[4] == "-" and s[7] == "-":
+        return s
+    # DD/MM/AAAA, DD-MM-AAAA, DD.MM.AAAA
+    import re as _re
+    m = _re.match(r"^(\d{1,2})[\/\-.]{1}(\d{1,2})[\/\-.]{1}(\d{2,4})$", s)
+    if m:
+        d, mes, a = m.group(1), m.group(2), m.group(3)
+        d = d.zfill(2); mes = mes.zfill(2)
+        if len(a) == 2:
+            n = int(a); a = str(1900 + n if n > 30 else 2000 + n)
+        return "%s-%s-%s" % (a, mes, d)
+    # 8 dígitos puros: DDMMAAAA
+    dig = "".join(ch for ch in s if ch.isdigit())
+    if len(dig) == 8:
+        return "%s-%s-%s" % (dig[4:8], dig[2:4], dig[0:2])
+    return ""
+
+
 def regenerar_pdf_por_meta(meta):
     pf = None
     """Gera o PDF do produto a partir dos metadados da sessão Stripe.
     Reutilizada pelo pay_success e pela rota permanente /api/relatorio/{session_id}."""
     meta = dict(meta or {})
     nome = meta.get("nome", "Cliente")
-    bd = meta.get("birth", "")
+    bd = _data_iso(meta.get("birth", "")) or _data_iso(meta.get("nascimento", ""))
     prod = meta.get("tipo", "express")
     lang = meta.get("lang", "pt")
     dado = meta.get("dado", "")

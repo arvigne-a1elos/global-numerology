@@ -1795,7 +1795,16 @@ def pdf_casal(dados, lang="pt"):
         _mst = _mst_por_nome.get(nm)
         if _mst and str(_mst) != _en_txt:
             _en_txt = "%s/%s" % (_en_txt, _mst)
-        linhas.append([_rel_escape(str(nm or "").upper()), _en_txt, _rel_escape(ns or "")])
+        # A DATA VAI FORMATADA (09/12): o PDF do casal imprimia "05081966"
+        # cru, porque o valor chegava sem separador. O cliente lê data
+        # brasileira; o cálculo continua usando o formato que ele entende.
+        _ns_fmt = str(ns or "")
+        _dig = "".join(c for c in _ns_fmt if c.isdigit())
+        if len(_dig) == 8 and not ("-" in _ns_fmt or "/" in _ns_fmt):
+            _ns_fmt = "%s/%s/%s" % (_dig[:2], _dig[2:4], _dig[4:])
+        elif len(_ns_fmt) == 10 and _ns_fmt[4] == "-":
+            _ns_fmt = "%s/%s/%s" % (_ns_fmt[8:10], _ns_fmt[5:7], _ns_fmt[:4])
+        linhas.append([_rel_escape(str(nm or "").upper()), _en_txt, _rel_escape(_ns_fmt)])
         if en:
             energias.append(str(en).strip())
 

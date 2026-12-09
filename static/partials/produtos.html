@@ -33,7 +33,10 @@
                     <li>✅ Tendências do ciclo</li>
                     <li>📲 PDF + QRCode</li>
                 </ul>
-                <button class="btn btn-full" onclick="toggleForm('form-vida')" data-i18n="pesquisar_btn">pesquisar</button>
+                <!-- Vida/Ano: nome vem da CALCULADORA, como Express e Completo.
+                     Antes abria um formulário solto com data, e o cliente
+                     pagava sem passar pelo cálculo gratuito. -->
+                <button class="btn btn-full" onclick="pesquisar('vida')" data-i18n="pesquisar_btn">pesquisar</button>
                 <!-- Formulário Qual Vida/Ano (aparece ao clicar) -->
                 <form id="form-vida" class="hidden">
                     <label data-i18n-form="calc_nome">Nome completo</label>
@@ -265,7 +268,7 @@
 
         <label data-i18n-form="f_cal_data">Data de nascimento</label>
         <input id="calNascimento" type="text" inputmode="numeric"
-               maxlength="10" placeholder="DD/MM/AAAA" autocomplete="bday">
+               maxlength="10" placeholder="DD/MM/AAAA" autocomplete="bday" data-mask-data="1">
 
         <label data-i18n-form="f_cal_ano">Ano de pesquisa</label>
         <select id="calAno">
