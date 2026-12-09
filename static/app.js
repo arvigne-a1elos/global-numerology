@@ -783,6 +783,28 @@ window.ativarBonusIA = window.ativarBonusIA || function(){
 };
 
  /* ===== CARREGADOR DE PARTIALS ===== */
+/* REDE DE SEGURANCA (09/12): a tabela do "Montar Sob Medida" aparecia VAZIA
+   em producao. `montarTabelaBC` funciona (monta as 23 linhas quando chamada),
+   mas depende de o partial ja estar no DOM. Se o carregamento do partial
+   atrasa, perde o fetch ou o `montarTudo` roda antes dele, a tabela fica em
+   branco e nao ha segunda tentativa. Aqui:
+   1) a tabela e remontada assim que o partial chega (ja existia);
+   2) e, por seguranca, sempre que o corpo estiver vazio e a funcao existir,
+      com tentativas espacadas — custa nada e elimina a tela vazia. */
+function _garantirTabelaBC(tentativa) {
+  tentativa = tentativa || 0;
+  var corpo = document.getElementById('bcTabelaCorpo');
+  if (corpo && corpo.children.length > 0) return;
+  if (typeof montarTabelaBC === 'function') {
+    try { montarTabelaBC(); } catch (e) {}
+  }
+  if (tentativa < 12) {
+    setTimeout(function () { _garantirTabelaBC(tentativa + 1); }, 300);
+  }
+}
+document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0); });
+if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
+
 function carregarPartials() {
   fetch('/static/partials/produtos.html?v=a15b6ec6')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
@@ -791,6 +813,7 @@ function carregarPartials() {
       if (alvo) alvo.innerHTML = html;
       montarTudo();
       if (typeof montarEnergias === 'function') { try { montarEnergias(); } catch(e){} }
+      _garantirTabelaBC(0);
     })
     .catch(function(e){ console.warn('[partials] produtos.html:', e); });
 }
