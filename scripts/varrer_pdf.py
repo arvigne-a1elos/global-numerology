@@ -115,10 +115,12 @@ def medir(produto, especial=None):
     try:
         r = PdfReader(pf)
         por_folha = [len(linhas(p)) for p in r.pages]
+        chars_folha = [len((p.extract_text() or "")) for p in r.pages]
         return {
             "produto": produto,
             "paginas": len(r.pages),
             "linhas": por_folha,
+            "chars": chars_folha,
             "kb": os.path.getsize(pf) // 1024,
             "caminho": pf,
         }
@@ -142,10 +144,16 @@ def main_varrer(salvar=False, destino=None):
             print("%-26s  FALHOU  %s" % (r["produto"], r["erro"]))
             ruins.append(r["produto"])
             continue
+        # O contador de linhas mede MAL paragrafo longo: o ONG tem 25 linhas
+        # no papel e a folha cheia, porque cada linha e um trecho de 200
+        # caracteres. Contar caractere e mais honesto que contar linha.
         marcas = []
         for i, n in enumerate(r["linhas"]):
             if n < MIN_LINHAS:
-                marcas.append("folha %d com %d linhas" % (i + 1, n))
+                chars = (r.get("chars") or [0] * 99)[i] if i < len(r.get("chars") or []) else 0
+                if chars >= 1500:
+                    continue   # folha cheia em texto, mesmo com poucas linhas
+                marcas.append("folha %d com %d linhas / %d chars" % (i + 1, n, chars))
         sinal = "  << " + "; ".join(marcas) if marcas else ""
         print("%-26s %5d %6d  %s%s" % (
             r["produto"], r["paginas"], r["kb"],

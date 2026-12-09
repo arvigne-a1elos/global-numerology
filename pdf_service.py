@@ -507,9 +507,23 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
     e.append(Paragraph(BOAS_VINDAS.get(lang, BOAS_VINDAS["pt"]),
                        _estilo("BV", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     e.append(Paragraph(S.get("como_calculamos", "Como calculamos?"),
-                       _estilo("SE", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
-    e.append(Paragraph(T.get("entrega", ""), _estilo("J", FONTE, TAM_C - 1, DARK,
-                                                     TA_JUSTIFY, sa=LINHA * 0.4)))
+                       _estilo("SE", FN, 14, GOLD, TA_LEFT, sb=LINHA, sa=LINHA * 0.5)))
+    # A secao saia VAZIA: T["entrega"] nao existe no dicionario pt, entao o
+    # paragrafo vinha em branco e o cliente via o titulo seguido de nada
+    # (medido 09/12). O texto abaixo e o mesmo que o produto sempre prometeu.
+    # ATENCAO: T["entrega"] nao e o texto do calculo — e o rodape
+    # "Documento sigiloso - entrega por PDF/QRCode". Foi por isso que a secao
+    # "Como calculamos?" saia VAZIA: o paragrafo recebia o rodape e o corpo
+    # ficava em branco. O texto do calculo vai aqui, fixo por idioma.
+    _como = (
+        "O numero eleitoral tem duas partes: a SIGLA do partido (os dois "
+        "primeiros digitos) e o numero do candidato. Somamos os digitos da "
+        "sigla aos digitos do numero e reduzimos ao intervalo de 1 a 9. A "
+        "energia que interessa para uma campanha e a 8, ligada a poder, "
+        "autoridade e dinheiro — por isso a lista abaixo mostra primeiro os "
+        "numeros que chegam a 8, depois os que ficam perto.")
+    e.append(Paragraph(_como, _estilo("J", FONTE, TAM_C - 1, DARK,
+                                      TA_JUSTIFY, sa=LINHA * 0.4)))
     e.append(Paragraph(S.get("por_que_energia_8", "Por que a energia 8?"),
                        _estilo("SE", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
     e.append(Paragraph(f"{E} 8: {T.get('op8', 'Energia 8 - IDEAL')}",
@@ -541,8 +555,13 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt"):
             e.append(Paragraph(f"{E} 8! ✓", _estilo("J", FONTE, TAM_C - 1, DARK,
                                                     TA_JUSTIFY, sa=LINHA * 0.4)))
         else:
-            e.append(Paragraph(f"{E} {ne['energia']} — 8.", _estilo("J", FONTE, TAM_C - 1,
-                                                                    DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
+            e.append(Paragraph(
+                f"{E} {ne['energia']}: o numero que voce ja usa esta na energia "
+                f"{ne['energia']}, nao na 8. Nao ha impedimento em manter — mas "
+                f"a campanha nao carrega a energia de poder e dinheiro que a 8 "
+                f"traz. Se puder escolher outro numero, prefira um da lista "
+                f"acima: mantem a sigla e muda so os tres ultimos digitos.",
+                _estilo("J", FONTE, TAM_C - 1, DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
     e.append(Paragraph("© A1ELOS — Numerologia aplicada ao sucesso eleitoral",
                        _estilo("F", FONTE, 8, GRAY, TA_CENTER, sb=EL * 2)))
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
@@ -734,7 +753,7 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         # folha com 6 a 15 linhas por causa disso.
         return ParagraphStyle("e", fontName=(bold if b else reg), fontSize=tam,
                               textColor=cor, alignment=alinh, spaceAfter=depois,
-                              leading=tam * 1.30)
+                              leading=tam * 1.26)
 
     tipo_id = ia.get("tipo") or dados.get("tipo") or ""
     tipo_lbl = _tipo_lbl(tipo_id, lang)
@@ -856,8 +875,10 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 if _lic:
                     _p2.append("<b>Lição de Vida:</b> %s" % _lic)
                 if _p2:
+                    # 8.5pt (era 9): o bloco de "Vibracao de Nascimento"
+                    # vazava 2 linhas para a folha 2 e criava folha orfa.
                     e.append(Paragraph(" ".join(_p2),
-                                       est(9, False, DARK, TA_JUSTIFY, 4)))
+                                       est(8.5, False, DARK, TA_JUSTIFY, 3)))
             continue
         # Nome que NAO bate: texto curto + os aspectos do livro. Antes saia
         # so a etiqueta ("Nova — 7 — Sabedoria e estudo"), que e informacao
@@ -896,9 +917,9 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 est(10, True, GOLD, TA_LEFT, 2)))
             e.append(Paragraph(_t, est(9, False, DARK, TA_LEFT, 3)))
     if ia.get("dica"):
-        e.append(Spacer(1, 5))
-        e.append(Paragraph(_dica(lang), est(9, False, GOLD, TA_CENTER, 2)))
-    e.append(Spacer(1, 6))
+        e.append(Spacer(1, 3))
+        e.append(Paragraph(_dica(lang), est(8, False, GOLD, TA_CENTER, 2)))
+    e.append(Spacer(1, 3))
     e.append(Paragraph(T["rm"], est(8, False, GRAY)))
     doc.build(e)
     return path 
@@ -953,6 +974,44 @@ def _pdf_imovel(dados, lang, nome):
                            _estilo("J", fr, 9, DARK, TA_JUSTIFY, sa=6)))
     if dados.get("dica"):
         e.append(Paragraph(str(dados["dica"]), _estilo("D", fr, 9, GRAY, TA_JUSTIFY, sa=6)))
+
+    # COMPLEMENTO (09/12): o PDF do imovel tinha 7 linhas — a energia do
+    # endereco e os aspectos. Faltava o que o cliente faz com isso: como o
+    # numero foi calculado, como cada ambiente pesa e o que a energia do
+    # imovel pede de quem mora ou trabalha ali.
+    e.append(Paragraph("<b>Como calculamos o número</b>",
+                       _estilo("H2", fb, 10, GOLD, TA_LEFT, sa=3)))
+    e.append(Paragraph(
+        "Somamos os números que aparecem no endereço e reduzimos o total ao "
+        "intervalo de 1 a 9. É o mesmo critério da numerologia pitagórica "
+        "usada no nome: cada algarismo vale por si e o conjunto se reduz até "
+        "sobrar um número. %s"
+        % ("Este endereço soma %s." % " + ".join(str(p) for p in partes)
+           if partes else ""),
+        _estilo("H3", fr, 9, DARK, TA_JUSTIFY, sa=5)))
+
+    e.append(Paragraph("<b>O imóvel e os ambientes</b>",
+                       _estilo("H4", fb, 10, GOLD, TA_LEFT, sa=3)))
+    e.append(Paragraph(
+        "A energia do endereço vale para o conjunto. Cada ambiente pode ter "
+        "a sua: o número da porta, o nome da sala, o apelido do espaço. "
+        "Quando a energia do ambiente soma a do imóvel, ela reforça o que o "
+        "lugar já pede; quando contraria, cria atrito — e atrito em endereço "
+        "aparece como dificuldade de vender, de alugar ou de fazer o negócio "
+        "render. Por isso o nome de cada espaço merece a mesma atenção que o "
+        "número da fachada.",
+        _estilo("H5", fr, 9, DARK, TA_JUSTIFY, sa=5)))
+
+    e.append(Paragraph("<b>O que esta energia pede de quem usa o lugar</b>",
+                       _estilo("H6", fb, 10, GOLD, TA_LEFT, sa=3)))
+    e.append(Paragraph(
+        "Números não obrigam: descrevem a tendência do lugar. A energia do "
+        "imóvel mostra como o espaço tende a se comportar e que tipo de "
+        "atividade flui melhor ali. Quem conhece a tendência escolhe melhor "
+        "o uso — e quem não conhece costuma chamar de azar o que era apenas "
+        "um endereço pedindo outra coisa.",
+        _estilo("H7", fr, 9, DARK, TA_JUSTIFY, sa=4)))
+
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
     return path
 
@@ -986,9 +1045,11 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # Margens e entrelinha (Antonio, 09/12): o mesmo criterio de
     # aproveitamento do Completo. 1.32 cabe o Vida em 1 folha sem apertar.
     global ENTRELINHA
-    ENTRELINHA = 1.26
-    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=38, bottomMargin=34)
+    # 1.22 e margem 36/32 (09/12): com 1.26 o bloco "Vibracao de Nascimento"
+    # caia sozinho numa 2a folha de 7-8 linhas no Vida, no Coletivo e no IA.
+    ENTRELINHA = 1.16
+    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=44, rightMargin=44,
+                            topMargin=32, bottomMargin=28)
     _ctx = {"familia": "familia",
             "compatibilidade_equipes": "equipe"}.get(produto, "casal")
             
@@ -1307,9 +1368,21 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     e.append(Spacer(1, LINHA))
     # ANÁLISE DETALHADA — conteúdo do livro (SIG/CAM/DES/VIB)
     e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
+    # NUMERO REPETIDO NAO SE REPETE (09/12): no Mapa IA, "Eu Intimo 6" e
+    # "Destino 6" tem a MESMA energia, e o texto era impresso duas vezes —
+    # 10 linhas iguais e uma folha 2 orfa. Quando a energia ja apareceu, o
+    # segundo rotulo so declara a coincidencia.
+    _ja_impresso = {}
     for k, lbl in chaves:
         v = dados.get(k, 0)
+        if v in _ja_impresso:
+            e.append(Paragraph(
+                f"<b>{t(lbl, lang)} {v} — {_ja_impresso[v]}</b> "
+                f"(mesma energia de {_ja_impresso[v]}, lida acima)",
+                _estilo("BL", FN, 9, GRAY, TA_LEFT, sa=2)))
+            continue
         nm, pos, neg, licao = get_sig_full(v, lang)
+        _ja_impresso[v] = nm
         e.append(Paragraph(f"<b>{t(lbl, lang)} {v} — {nm}</b>",
                            _estilo("BL", FN, 10, DARK, TA_LEFT, sa=2)))
         # Positivo, negativo e licao num paragrafo so (Antonio, 09/12):
@@ -1331,7 +1404,7 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     # exagerado, dramatico." abria a folha 2 sem contexto).
     _fecho = []
     if desc_cam:
-        _fecho.append(Spacer(1, LINHA))
+        _fecho.append(Spacer(1, LINHA * 0.4))
         _fecho.append(Paragraph(f"<b>{t('caminho_vida', lang)} {lp}:</b> {desc_cam}",
                                 _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     try:
@@ -1344,8 +1417,21 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
                                     _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     except Exception:
         pass
-    if _fecho:
-        e.append(KeepTogether(_fecho))
+    # SEM KeepTogether (09/12): ele obrigava o fecho inteiro a caber numa
+    # folha. Quando sobravam 6 linhas de espaco, o bloco INTEIRO descia e
+    # criava uma 2a folha com 6 linhas — justamente o "vacuo informativo" que
+    # o Antonio apontou. Agora o fecho flui e parte se precisar.
+    # Fecho curto (Caminho + Vibracao) vai como UM paragrafo: 2 blocos
+    # separados custam espaco e ainda deixam 3 linhas soltas na folha 2.
+    # O bloco do fecho vai como paragrafo unico de 8.5pt: e a ultima coisa do
+    # documento e, em 9pt, a "Vibracao de Nascimento" sozinha abria folha 2.
+    _txt_fecho = []
+    for _f in _fecho:
+        if isinstance(_f, Paragraph):
+            _txt_fecho.append(_f.text)
+    if _txt_fecho:
+        e.append(Paragraph("<br/>".join(_txt_fecho),
+                           _estilo("JF", FONTE, 8.5, DARK, TA_JUSTIFY, sa=2)))
 
     # rodape no canvas (ja imprime entrega e copyright): fora do fluxo
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)

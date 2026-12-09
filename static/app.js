@@ -1363,7 +1363,10 @@ function _pagarCard(produto, ids, idEnergia, comSexo) {
   location.href = q;
 }
 window.pagarNomePet  = window.pagarNomePet  || function(){ _pagarCard("nome_pet",     ["nomePetNome"],                          "nomePetEnergiaSel",  true); };
-window.pagarNickname = window.pagarNickname || function(){ _pagarCard("nickname",     ["nicknameNome","nicknameEmail","nicknameInsta"], "nicknameEnergiaSel", false); };
+/* Sem e-mail e sem Instagram (09/12): o que fosse digitado ali virava
+   dado2/dado3 e era CALCULADO como nome. Agora o card avalia o nickname e
+   mais nada. */
+window.pagarNickname = window.pagarNickname || function(){ _pagarCard("nickname",     ["nicknameNome"], "nicknameEnergiaSel", false); };
 window.pagarDominio  = window.pagarDominio  || function(){ _pagarCard("nome_dominio", ["dominioNome","dominioNome2","dominioNome3"],    "dominioEnergiaSel",  false); };
 window.pagarCanal    = window.pagarCanal    || function(){ _pagarCard("nome_canal",   ["canalNome"],                            "canalEnergiaSel",    false); };
 window.pagarProjeto  = window.pagarProjeto  || function(){ _pagarCard("nome_projeto", ["projetoNome"],                          "projetoEnergiaSel",  false); };
@@ -1637,8 +1640,6 @@ function aplicarCamposIA() {
   var lang = (typeof getLang === "function") ? getLang() : "pt";
   var C = (window.IA_CAMPOS || {})[lang] || (window.IA_CAMPOS || {}).pt || {};
   var setar = function (id, txt) { var e = document.getElementById(id); if (e && txt) e.textContent = txt; };
-  setar("nickEmailLabel", C.email);
-  setar("nickInstaLabel", C.insta);
   setar("domDica", C.dica);
   setar("nomePetSexoLabel", C.femea ? (C.sexoRotulo || "") : "");
   var box = document.getElementById("nomePetSexoOpcoes");

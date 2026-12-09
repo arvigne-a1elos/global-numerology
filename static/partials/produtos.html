@@ -103,10 +103,11 @@
                 <form id="form-nickname" class="hidden" onsubmit="return false">    
                  <label id="nickNomeLabel" data-i18n-form="nickname">Nickname Digital</label>
                  <input id="nicknameNome" type="text" placeholder="@seunick">
-                 <label id="nickEmailLabel"></label>
-                 <input id="nicknameEmail" type="text" placeholder="nome@email.com">
-                 <label id="nickInstaLabel"></label>
-                 <input id="nicknameInsta" type="text" placeholder="@seu.instagram">
+                 <!-- E-mail e Instagram RETIRADOS (Antonio, 09/12): a
+                      politica e sigilo total. Nao pedimos e-mail de cliente.
+                      Pior: o que a pessoa digitasse ali virava `dado2` do
+                      calculo — o e-mail era avaliado como se fosse um NOME,
+                      e poluia o PDF. Ficam so os campos que o produto precisa. -->
                  <label id="nicknameEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                  <p id="nicknameEnergiaDica" class="urna-dica"></p>
                  <div id="nicknameEnergiaSel" class="energia-selector"></div>

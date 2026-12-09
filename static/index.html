@@ -397,7 +397,7 @@
 <script src="/static/translations.js?v=91effcbb"></script>
 <!-- <script src="/static/it_patch.js?v=1"></script> -->    
 <script src="/static/banners.js?v=c1d14687"></script>
-<script src="/static/app.js?v=a1674d98"></script>
+<script src="/static/app.js?v=95840ae1"></script>
 <script src="/static/produtos.js?v=ef88767d"></script>
 <!-- VIS leve: painel de divulgacao, desenhado no navegador do visitante.
      Sem Pillow e sem fonte CJK no servidor (ver VIS-LEVE.md no repo VIS). -->
@@ -452,7 +452,11 @@
         <h2 class="section-title" data-i18n="msg_title">💬 Sugestões e Reclamações</h2>
         <p class="section-sub" data-i18n="msg_sub">Sua opinião é importante. Envie diretamente pelo site — sem e-mail.</p>
         <div class="form-group"><label for="msgNome" data-i18n="msg_nome">Seu Nome</label><input type="text" id="msgNome" data-i18n-ph="ph_seu_nome" placeholder="Nome"></div>        
-        <div class="form-group"><label for="msgEmail" data-i18n="msg_email">Seu e-mail (para resposta)</label><input type="email" id="msgEmail" data-i18n-ph="ph_seu_email" placeholder="voce@empresa.com"></div>
+        <!-- E-MAIL SO NESTA CAIXA E NA DE NEGOCIACAO (Antonio, 09/12). Politica de
+     sigilo total: nao guardamos e-mail de cliente. Aqui se pede porque a
+     resposta a uma sugestao precisa de um endereco — e porque o premio de
+     ideia aproveitada e entregue por contato. O texto abaixo diz isso. -->
+        <div class="form-group"><label for="msgEmail" data-i18n="msg_email">Seu e-mail (só para responder a sua sugestão)</label><input type="email" id="msgEmail" data-i18n-ph="ph_seu_email" placeholder="voce@empresa.com"></div>
         <div class="form-group"><label for="msgTexto" data-i18n="msg_texto">Mensagem</label><textarea id="msgTexto" rows="4" data-i18n-ph="ph_sua_mensagem" placeholder="Escreva aqui sua sugestão ou reclamação..."></textarea></div>
         <button class="btn btn-full" onclick="enviarMensagem()" data-i18n="msg_btn">📨 Enviar Mensagem</button>
         <p id="msgStatus" style="text-align:center;margin-top:12px;color:var(--gold)"></p>

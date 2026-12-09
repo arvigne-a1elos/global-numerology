@@ -151,19 +151,34 @@ def reduzir_dual(n):
     return {"numero": m, "base": m, "mestre": False}
 
 
-def energia_data(nasc):
-    """Soma os dígitos da data AAAA-MM-DD e reduz."""
+def energia_data(nasc, mestre=True):
+    """Soma os dígitos da data AAAA-MM-DD e reduz.
+
+    MESTRE NO CAMINHO DE VIDA (Antonio, 09/12): "ser mestre e merito de alma,
+    no caso de Caminho de Vida". Se a soma dos digitos da data para EXATAMENTE
+    em 11, 22 ou 33, esse e o Caminho de Vida — nao a reducao dele.
+    Antes esta funcao reduzia sempre: 17/01/2000 (soma 11) devolvia 2 e a
+    pessoa nunca via o 11 que ela realmente tem.
+    `mestre=False` mantem o comportamento antigo para quem precisa da base
+    reduzida (compatibilidade, por exemplo).
+    """
     try:
         s = sum(int(c) for c in str(nasc) if c.isdigit())
-        return reduzir(s)
+        return reduzir(s, preservar_mestres=bool(mestre))
     except Exception:
         return None
 
 
 def numero_pessoa(nome, nasc_iso):
-    """Regra 3: N = reduzir(energia do nome + energia da data)."""
+    """Regra 3: N = reduzir(energia do nome + energia da data).
+
+    A COMPATIBILIDADE usa a base REDUZIDA da data (mestre=False). Regra do
+    Antonio: o 33 existe so na leitura, nao na compatibilidade — a MATRIZ nao
+    tem linha 33. Sem isto, a data que para em 11 mudaria o numero de
+    entrada na tabela e o casal/familia/equipe receberia outro grau.
+    """
     en = energia_nome(nome)
-    ed = energia_data(nasc_iso)
+    ed = energia_data(nasc_iso, mestre=False)
     if ed is None:
         return None
     return reduzir(en + ed)
