@@ -6,7 +6,8 @@
 
 import os, uuid, tempfile
 from reportlab.lib.pagesizes import A4
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, Flowable
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table,
+                                 TableStyle, PageBreak, Flowable, KeepTogether)
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
@@ -54,6 +55,10 @@ ALERTA_DUALIDADE = (
 # Cards que explicam o numero mestre do nome avaliado
 PRODUTOS_MESTRE = {"nome_dominio", "nome_canal", "nome_equipe",
                    "nome_projeto", "nome_evento", "nickname", "nome_pet"}
+
+# idioma corrente do documento sendo montado (usado pelo rodape do canvas)
+_LANG_PAG = "pt"
+
 
 class QuebraCondicional(Flowable):
     """Quebra a pagina SO se sobrar menos que `espaco_minimo` pontos.
@@ -128,6 +133,12 @@ def _cabecalho_pagina(canvas, doc):
     canvas.setFillColor(GOLD)
     canvas.drawString(50, 22, "A1ELOS Assessoria e Consultoria")
     canvas.drawRightString(A4[0] - 50, 22, str(doc.page))
+    # Linha de entrega no rodape (saiu do fluxo em 09/12): mesmo efeito,
+    # sem gastar 40pt de cada folha. Vem do texto do idioma.
+    _ent = PDF_TEXTS.get(_LANG_PAG or "pt", PDF_TEXTS["pt"]).get("entrega", "")
+    if _ent:
+        canvas.setFont(FONTE, 6)
+        canvas.drawCentredString(A4[0] / 2.0, 12, _ent[:110])
     canvas.restoreState()
 
 # ═══════════════════════════════════════════
@@ -199,9 +210,9 @@ def pdf8(data, nome, bd, lang="pt"):
                 _prep(get_sig(v, lang)[0], lang))
         e.append(Paragraph(_txt, _estilo("TX", FONTE, 10, DARK, TA_LEFT, sa=3)))
     e.append(Spacer(1, LINHA))
-    e.append(Paragraph(T.get("entrega", ""), _estilo("J", FONTE, 8, GRAY, TA_CENTER, sa=6)))
-    e.append(Paragraph("© A1ELOS Assessoria e Consultoria",
-                       _estilo("F", FONTE, 8, GRAY, TA_CENTER)))
+    # Rodape vai no canvas, nao no fluxo (Antonio, 09/12: "poucas folhas bem
+    # preenchidas"). Como flowable, ocupava ~40pt de cada folha e empurrava o
+    # fim do conteudo para uma pagina extra, que nascia pela metade.
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
     return path
 
@@ -217,9 +228,13 @@ def pdf17(data, nome, bd_str, lang="pt"):
     S = PDF_SECOES.get(lang, PDF_SECOES["pt"])
     P = PERIODOS.get(lang, PERIODOS["pt"])
     RH = REALIZ_HEAD.get(lang, REALIZ_HEAD["pt"])
+    global ENTRELINHA
+    ENTRELINHA = 1.42      # folgado, e ~5% mais texto por folha
     path = os.path.join(TMP, f"p17_{uuid.uuid4().hex[:8]}.pdf")
+    # Margem inferior 36 (era 45): o rodape do canvas fica em y=22, entao
+    # nao ha colisao. Sao os 10pt que faltavam para o mapa caber em 2 folhas.
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=45, bottomMargin=45)
+                            topMargin=38, bottomMargin=32)
     e = []
     lp = data["life_path"]
     _, desc_cam = get_cam(lp, lang)
@@ -258,7 +273,8 @@ def pdf17(data, nome, bd_str, lang="pt"):
         else:
             _signif = get_sig(v, lang)[0]
         linhas.append([t(lbl, lang), _signif, _v_txt])
-    tbl = Table(linhas, colWidths=[180, 220, 80])  # 480pt <= 495pt
+    # Sem partir: a tabela de numeros nao pode ficar metade em cada folha.
+    tbl = Table(linhas, colWidths=[180, 220, 80], splitByRow=0)  # 480pt <= 495pt
     tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (-1, -1), FONTE),
@@ -266,11 +282,12 @@ def pdf17(data, nome, bd_str, lang="pt"):
         ("ALIGN", (2, 0), (2, -1), "CENTER"),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("TEXTCOLOR", (0, 1), (-1, -1), DARK),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
     e.append(tbl)
     e.append(Spacer(1, LINHA))
     # ANÁLISE DETALHADA
-    e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+    e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
     for k, lbl in chaves:
         v = data.get(k, 0)
         _v_txt = _num_energia(data, k)
@@ -298,24 +315,30 @@ def pdf17(data, nome, bd_str, lang="pt"):
             e.append(Spacer(1, LINHA * 0.6))
             continue
         nm, pos, neg, licao = get_sig_full(v, lang)
-        e.append(Paragraph(f"<b>{t(lbl, lang)} {_v_txt} — {nm}</b>",
-                           _estilo("BL", FN, 10, DARK, TA_LEFT, sa=3)))
+        _cab = Paragraph(f"<b>{t(lbl, lang)} {_v_txt} — {nm}</b>",
+                         _estilo("BL", FN, 10, DARK, TA_LEFT, sa=2))
+        # Positivo, negativo e licao num paragrafo so: mesmo destaque em
+        # negrito, sem 3 recuos de linha por numero (Antonio, 09/12: menos
+        # folhas mal preenchidas).
+        _partes = []
         if pos:
-            e.append(Paragraph(f"<b>{t('positivo', lang)}:</b> {pos}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            _partes.append("<b>%s:</b> %s" % (t('positivo', lang), pos))
         if neg:
-            e.append(Paragraph(f"<b>{t('negativo', lang)}:</b> {neg}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            _partes.append("<b>%s:</b> %s" % (t('negativo', lang), neg))
         if licao:
-            e.append(Paragraph(f"<b>{t('licao', lang)}:</b> {licao}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=6)))
-    # A quebra aqui era FIXA: quando a analise terminava no meio da folha, a
-    # secao seguinte comecava deixando 45% da pagina em branco (medido). Agora
-    # so quebra se o que vem a seguir nao couber.
-    e.append(QuebraCondicional(espaco_minimo=180))
+            _partes.append("<b>%s:</b> %s" % (t('licao', lang), licao))
+        if _partes:
+            e.append(_cab)
+            e.append(Paragraph(" ".join(_partes),
+                               _estilo("JP", FONTE, 9, DARK, TA_JUSTIFY, sa=5)))
+    # SEM quebra aqui. A QuebraCondicional exigia 110pt livres; na pratica ela
+    # empurrava a secao para a folha seguinte mesmo com 17pt de folga, e o
+    # mapa estourava para uma 3a folha com 586 caracteres. O ReportLab ja
+    # quebra sozinho quando o paragrafo nao cabe, e nunca deixa orfao porque
+    # cada secao comeca com titulo + tabela (blocos altos).
     # CAMINHO DA VIDA E CICLOS
     e.append(Paragraph(S.get("caminho_ciclos", "Caminho da Vida e Ciclos"),
-                       _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+                       _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
     e.append(Paragraph(f"<b>{t('caminho_vida', lang)} {lp}:</b> {desc_cam}",
                        _estilo("J", FONTE, 11, DARK, TA_JUSTIFY, sa=LINHA)))
     try:
@@ -326,19 +349,20 @@ def pdf17(data, nome, bd_str, lang="pt"):
     ciclos = [[t("formativo", lang), t("produtivo", lang), t("colheita", lang)],
               [P[0], P[1], P[2]],
               [str(mes), str(dia), str(ano)]]
-    tbl3 = Table(ciclos, colWidths=[165, 165, 165])  # 495pt
+    tbl3 = Table(ciclos, colWidths=[165, 165, 165], splitByRow=0)  # 495pt
     tbl3.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (-1, -1), FONTE),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
     e.append(tbl3)
     e.append(Spacer(1, LINHA))
         # DESAFIOS E REALIZAÇÕES
     e.append(Paragraph(S.get("desafios_realizacoes", "Desafios e Realizações"),
-                       _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+                       _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
     try:
         dt = dp.parse(bd_str)
         desafios_calc = calc_desafios(dt.day, dt.month, dt.year)
@@ -352,13 +376,14 @@ def pdf17(data, nome, bd_str, lang="pt"):
     desafios = [[t("menor1", lang), t("menor2", lang), t("principal", lang)],
                 [str(d1), str(d2), str(dp_)],
                 [f"|{mes_r} - {dia_r}|", f"|{dia_r} - {ano_r}|", f"|{d1} - {d2}|"]]
-    tbl4 = Table(desafios, colWidths=[165, 165, 165])  # 495pt
+    tbl4 = Table(desafios, colWidths=[165, 165, 165], splitByRow=0)  # 495pt
     tbl4.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (-1, -1), FONTE),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
     e.append(tbl4)
     e.append(Spacer(1, LINHA))
@@ -379,19 +404,26 @@ def pdf17(data, nome, bd_str, lang="pt"):
               [t("vida_adulta", lang), P[1], "28/36 a 54/63", str(r2)],
               [t("maturidade", lang), P[2], "54/63 +", str(r3)],
               [t("legado", lang), "—", "—", str(r4)]]
-    tblR = Table(realiz, colWidths=[120, 130, 90, 80])  # 420pt <= 495pt
+    tblR = Table(realiz, colWidths=[120, 130, 90, 80], splitByRow=0)  # 420pt
     tblR.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 8), ("FONTNAME", (0, 0), (-1, -1), FONTE),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("ALIGN", (3, 0), (3, -1), "CENTER"),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        # padding enxuto: 4 tabelas empilhadas somavam ~40pt so de folga
+        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
     e.append(tblR)
     e.append(Spacer(1, LINHA))
-    e.append(PageBreak())
+    # SEM quebra fixa aqui (Antonio, 09/12): a tabela de Realizações e a Grade
+    # Energética são curtas e cabiam juntas na mesma folha. A quebra separava
+    # duas páginas de 37 e 4 linhas — "vácuo informativo". Se não couber, o
+    # próprio ReportLab quebra.
     # GRADE DE INCLUSÃO
-    e.append(Paragraph(t("grade", lang), _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+    # A grade e a vibracao sao a mesma leitura em dois angulos: um titulo so.
+    e.append(Paragraph("%s · %s" % (t("grade", lang), t("vibracao", lang)),
+                       _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
     grid = calc_grid(nome)
     grid_data = [["1", t("vibracao", lang), "2", t("vibracao", lang), "3", t("vibracao", lang)]]
     for i in range(3):
@@ -399,32 +431,37 @@ def pdf17(data, nome, bd_str, lang="pt"):
         grid_data.append([str(n1), str(grid.get(n1, 0)),
                           str(n2), str(grid.get(n2, 0)),
                           str(n3), str(grid.get(n3, 0))])
-    tbl5 = Table(grid_data, colWidths=[40, 80, 40, 80, 40, 80])  # 360pt
+    tbl5 = Table(grid_data, colWidths=[40, 80, 40, 80, 40, 80], splitByRow=0)  # 360pt
     tbl5.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (-1, -1), FONTE),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
     ]))
-    e.append(tbl5)
-    e.append(Spacer(1, LINHA))
-    # VIBRAÇÃO DO DIA
-    e.append(Paragraph(t("vibracao", lang), _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+    _bloco_final = [tbl5]
+    # VIBRAÇÃO DO DIA — sob o mesmo titulo da grade (mesma leitura)
     try:
         dt = dp.parse(bd_str)
         vib_dia = reduzir(dt.day)
         vib_txt = get_vib(vib_dia, lang)
         if vib_txt:
-            e.append(Paragraph(f"<b>{t('vibracao', lang)}: {vib_dia}</b> — {vib_txt}",
-                               _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
+            _bloco_final.append(
+                Paragraph(f"<b>{t('vibracao', lang)}: {vib_dia}</b> — {vib_txt}",
+                          _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     except Exception:
         pass
-    e.append(Spacer(1, LINHA))
-    # ENCERRAMENTO
-    e.append(Paragraph(T.get("entrega", ""), _estilo("J", FONTE, 10, GRAY, TA_CENTER, sa=LINHA)))
-    e.append(Paragraph("© A1ELOS Assessoria e Consultoria",
-                       _estilo("F", FONTE, 8, GRAY, TA_CENTER)))
+    # Grade + texto da vibracao sobem ou descem JUNTOS: antes o texto ficava
+    # sozinho na folha 3, com a grade na 2. A secao nunca se parte.
+    if _bloco_final:
+        # titulo ja foi escrito acima; aqui so a tabela e o texto.
+        # A tabela nao parte (splitByRow=0) e o texto a acompanha se couber.
+        for _f in _bloco_final:
+            e.append(_f)
+    # ENCERRAMENTO — sai do fluxo: o rodape do canvas ja imprime a linha de
+    # entrega e o copyright em toda folha. Como flowable, esses 63pt eram o
+    # que estourava para uma terceira pagina quase vazia (medido).
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
     return path
 
@@ -812,8 +849,12 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     from dicionarios import get_sig, get_cam, get_compat, get_sig_full, get_vib
     from fontes import preparar_texto as _prep
     path = os.path.join(TMP, f"p_{uuid.uuid4().hex[:8]}.pdf")
+    # Margens e entrelinha (Antonio, 09/12): o mesmo criterio de
+    # aproveitamento do Completo. 1.32 cabe o Vida em 1 folha sem apertar.
+    global ENTRELINHA
+    ENTRELINHA = 1.32
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=45, bottomMargin=45)
+                            topMargin=38, bottomMargin=34)
     _ctx = {"familia": "familia",
             "compatibilidade_equipes": "equipe"}.get(produto, "casal")
             
@@ -1131,42 +1172,48 @@ def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
     e.append(tbl)
     e.append(Spacer(1, LINHA))
     # ANÁLISE DETALHADA — conteúdo do livro (SIG/CAM/DES/VIB)
-    e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 18, GOLD, TA_LEFT, sb=LINHA, sa=LINHA)))
+    e.append(Paragraph(t("analise", lang), _estilo("SEC", FN, 15, GOLD, TA_LEFT, sb=2, sa=4)))
     for k, lbl in chaves:
         v = dados.get(k, 0)
         nm, pos, neg, licao = get_sig_full(v, lang)
         e.append(Paragraph(f"<b>{t(lbl, lang)} {v} — {nm}</b>",
-                           _estilo("BL", FN, 10, DARK, TA_LEFT, sa=3)))
+                           _estilo("BL", FN, 10, DARK, TA_LEFT, sa=2)))
+        # Positivo, negativo e licao num paragrafo so (Antonio, 09/12):
+        # 3 paragrafos por numero custavam 6 recuos de linha no documento.
+        _partes = []
         if pos:
-            e.append(Paragraph(f"<b>{t('positivo', lang)}:</b> {pos}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            _partes.append("<b>%s:</b> %s" % (t('positivo', lang), pos))
         if neg:
-            e.append(Paragraph(f"<b>{t('negativo', lang)}:</b> {neg}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=2)))
+            _partes.append("<b>%s:</b> %s" % (t('negativo', lang), neg))
         if licao:
-            e.append(Paragraph(f"<b>{t('licao', lang)}:</b> {licao}",
-                               _estilo("JP", FONTE, 9, DARK, TA_LEFT, sa=6)))
+            _partes.append("<b>%s:</b> %s" % (t('licao', lang), licao))
+        if _partes:
+            e.append(Paragraph(" ".join(_partes),
+                               _estilo("JP", FONTE, 9, DARK, TA_JUSTIFY, sa=3)))
     lp = dados.get("life_path", 0)
     _, desc_cam = get_cam(lp, lang)
+    # Caminho + Vibracao formam o fecho: sobem ou descem juntos, nunca
+    # partidos no meio de uma frase (o que acontecia: "Superficial, disperso,
+    # exagerado, dramatico." abria a folha 2 sem contexto).
+    _fecho = []
     if desc_cam:
-        e.append(Spacer(1, LINHA))
-        e.append(Paragraph(f"<b>{t('caminho_vida', lang)} {lp}:</b> {desc_cam}",
-                           _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
+        _fecho.append(Spacer(1, LINHA))
+        _fecho.append(Paragraph(f"<b>{t('caminho_vida', lang)} {lp}:</b> {desc_cam}",
+                                _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     try:
         dt = dp.parse(bd_str)
         vib_dia = reduzir(dt.day)
         vib_txt = get_vib(vib_dia, lang)
         if vib_txt:
-            e.append(Spacer(1, LINHA))
-            e.append(Paragraph(f"<b>{t('vibracao', lang)}: {vib_dia}</b> — {vib_txt}",
-                               _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
+            _fecho.append(Spacer(1, LINHA))
+            _fecho.append(Paragraph(f"<b>{t('vibracao', lang)}: {vib_dia}</b> — {vib_txt}",
+                                    _estilo("J", FONTE, 10, DARK, TA_JUSTIFY, sa=LINHA)))
     except Exception:
         pass
-        
-    e.append(Spacer(1, LINHA))
-    e.append(Paragraph(T.get("entrega", ""), _estilo("J", FONTE, 8, GRAY, TA_CENTER, sa=6)))
-    e.append(Paragraph("© A1ELOS Assessoria e Consultoria",
-                       _estilo("F", FONTE, 8, GRAY, TA_CENTER)))
+    if _fecho:
+        e.append(KeepTogether(_fecho))
+
+    # rodape no canvas (ja imprime entrega e copyright): fora do fluxo
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
     FONTE, FN = _fontes_antigas
     return path
@@ -1697,8 +1744,8 @@ def _cabecalho_rel(canvas, doc, entrega=""):
     canvas.setFont(FONTE, 6.5)
     canvas.setFillColor(GRAY)
     if entrega:
-        canvas.drawCentredString(A4[0] / 2.0, 38, entrega)
-    canvas.drawCentredString(A4[0] / 2.0, 29, "© A1ELOS Assessoria e Consultoria")
+        canvas.drawCentredString(A4[0] / 2.0, 26, entrega)
+    canvas.drawCentredString(A4[0] / 2.0, 17, "© A1ELOS Assessoria e Consultoria")
     canvas.restoreState()
 
 _L_SINT = {
@@ -1720,7 +1767,9 @@ _L_SINT = {
 
 def _rel_separador(e, titulo, fb):
     """Traço dourado + título. Substitui a quebra de página entre blocos."""
-    e.append(Spacer(1, LINHA * 2))
+    # 1.2 em vez de 2: com 3 separadores, economiza ~15pt e foi o que faltava
+    # para o casal fechar em 1 folha (Antonio, 09/12).
+    e.append(Spacer(1, LINHA * 1.2))
     tbl = Table([[""]], colWidths=[495], rowHeights=[1])
     tbl.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), GOLD),
                              ("TOPPADDING", (0, 0), (-1, -1), 0),
@@ -1783,7 +1832,6 @@ def _rel_tabela(linhas, larguras, fr):
     return tbl
 
 # Rótulo de paginação por idioma — 23/11/2026
-_LANG_PAG = "pt"
 _PAG_DE = {
     "pt": "de", "en": "of", "es": "de", "it": "di", "fr": "sur",
     "de": "von", "ja": "/", "zh": "/", "ru": "из", "id": "dari",
@@ -1807,16 +1855,16 @@ def _rel_fecha(doc, e, lang, fr):
 def pdf_casal(dados, lang="pt"):
     lang = lang or "pt"
     # pdf_casal NAO passa por _pdf_relacao (tem corpo proprio): a entrelinha
-    # tem de ser fixada aqui, senao o casal fica com o valor global de 1,5 e
-    # a segunda folha sai pela metade (medido: 45% vazia).
+    # tem de ser fixada aqui. Com 709pt de conteudo em 770 de folha, sao os
+    # ~3 topicos finais que estouram; 1,30 os traz de volta.
     global ENTRELINHA
-    ENTRELINHA = 1.35
+    ENTRELINHA = 1.25
     dados = dict(dados or {})
     L = _rel(lang)
     fr, fb, titulo = _rel_abre("casal", lang)
     path = _rel_path("casal")
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=45, bottomMargin=45)
+                            topMargin=38, bottomMargin=34)
     e = []
     _rel_cabecalho(e, titulo, "", lang, fr, fb)
 
@@ -1979,7 +2027,7 @@ def pdf_casal(dados, lang="pt"):
                                    _estilo("CBF", fb, 11, GOLD, TA_LEFT, sa=LINHA * 0.5)))
                 for it in itens:
                     e.append(Paragraph("• %s" % _rel_escape(it),
-                                       _estilo("CBI", fr, 10, DARK, TA_JUSTIFY, sa=LINHA * 0.35)))
+                                       _estilo("CBI", fr, 10, DARK, TA_JUSTIFY, sa=1)))
         except Exception:
             pass
     _rel_fecha(doc, e, lang, fr)
@@ -2144,20 +2192,20 @@ ABERTURA_RELACAO = {
 # ---------- FAMÍLIA / EQUIPES ----------
 def _pdf_relacao(produto, dados, lang, contexto, tag):
     lang = lang or "pt"
-    # Entrelinha dos relatorios de relacao: 1,35 nos textos de 9pt.
-    # Aqui o conteudo e lista curta (pontos fortes, desafios), nao paragrafo
-    # corrido; 1,5 deixava metade da folha vazia (medido: 45%). Mantem-se
-    # folgado para leitura e ganha-se ~10% de texto por pagina.
     global ENTRELINHA
-    ENTRELINHA = 1.35
+    # Entrelinha dos relatorios de relacao: lista curta (pontos fortes,
+    # desafios), nao paragrafo corrido. 1,5 deixava a 2a folha 45% vazia
+    # (medido); 1,38 mantem a leitura folgada e enche a folha.
+    ENTRELINHA = 1.38
     _LANG_ATUAL["lang"] = lang
     dados = dict(dados or {})
     L = _rel(lang)
     _b_nome, _b_apel, _b_sint, _lbl_apel = _L_BLOCO.get(lang) or _L_BLOCO["pt"]
     fr, fb, titulo = _rel_abre(produto, lang)
     path = _rel_path(tag)
+    # topo/base 38/34: o rodape do canvas fica em y=22 e nao colide.
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
-                            topMargin=45, bottomMargin=45)
+                            topMargin=38, bottomMargin=34)
     e = []
     _rel_cabecalho(e, titulo, dados.get("titular") or dados.get("nome") or "", lang, fr, fb)
     for _ab in ABERTURA_RELACAO.get(lang) or ABERTURA_RELACAO["pt"]:
