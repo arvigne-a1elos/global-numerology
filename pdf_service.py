@@ -860,13 +860,81 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
         e.append(tbl)
 
     # --- energia do endereco virtual (canal e dominio) ---
-    if produto in ("nome_canal", "nome_dominio"):
-        _base = str(ia.get("escolhido") or "")
-        for _url, _e in _enderecos(produto, _base, tipo_id, web=True):
-            e.append(Paragraph(
-                "<b>%s</b> — %s %s" % (_url, T["en"], _e),
-                est(8, False, GRAY, TA_CENTER, 2)))
-        e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 2)))            
+    # ===== AGGREGACAO DO NOME (Antonio, 09/12) =====
+    # O cliente digita o nome UMA vez; a pesquisa calcula TODOS os lugares
+    # onde ele vai usar esse nome, cada um com a sua energia. A pessoa precisa
+    # saber que ali a energia e outra e ajustar o que faz em cada lugar.
+    # Cada espaco rende uma linha; o texto e curto sempre, e o longo so quando
+    # a energia pretendida e atingida.
+    if produto in ("nome_canal", "nome_dominio", "nickname"):
+        from referencia.textos_energia import enderecos as _end
+        _base = ""
+        for _x in (ia.get("entradas") or []):
+            if str(_x.get("nome") or "").strip():
+                _base = str(_x["nome"]).strip()
+                break
+        if not _base:
+            _base = str(ia.get("escolhido") or "")
+        _alvo = ia.get("energia_alvo") or alvo
+
+        if produto == "nickname":
+            # As formas como o mesmo nick aparece em cada rede. A regra do
+            # "@" ja existe em referencia/cissay (SIMBOLO_WEB: @ = 1).
+            _slug = str(_base).strip().lstrip("@#").replace(" ", "").lower()
+            _formas = [
+                "@%s" % _slug,
+                "#%s" % _slug,
+                "www.instagram.com/%s" % _slug,
+                "www.tiktok.com/@%s" % _slug,
+                "www.x.com/%s" % _slug,
+                "www.twitch.tv/%s" % _slug,
+                "www.youtube.com/@%s" % _slug,
+                "t.me/%s" % _slug,
+            ]
+            _pares = []
+            # A soma BRUTA do endereco passa de 9 (ex.: "@a1elos" = 18). O
+            # produto sempre trabalha com 1 a 9 (e mestres), como o resto do
+            # site: aqui reduz. "@a1elos" da 9 e "#a1elos" da 8 — exatamente a
+            # diferenca que o Antonio descreveu.
+            from referencia.cissay import energia_nome_web as _enw, reduzir as _red
+            for _f in _formas:
+                _pares.append((_f, _red(_enw(_f))))
+        else:
+            from referencia.cissay import reduzir as _red2
+            _pares = [(_u, _red2(_e)) for _u, _e in _end(produto, _base, tipo_id, web=True)]
+
+        if _pares:
+            e.append(Paragraph("<b>%s</b>" % (
+                "Onde este nome vai aparecer" if lang == "pt" else
+                {"en": "Where this name will appear", "es": "Dónde aparecerá este nombre",
+                 "it": "Dove apparirà questo nome", "fr": "Où ce nom apparaîtra",
+                 "de": "Wo dieser Name erscheint", "ja": "この名前が表示される場所",
+                 "zh": "此名称将出现的位置", "ru": "Где появится это имя",
+                 "id": "Di mana nama ini akan muncul", "tr": "Bu ad nerede görünecek",
+                 "vi": "Tên này sẽ xuất hiện ở đâu", "he": "היכן השם הזה יופיע",
+                 "ar": "أين سيظهر هذا الاسم"}.get(lang, "Where this name will appear")),
+                est(10, True, GOLD, TA_LEFT, 3)))
+            _lin = [["#", "Onde", "Energia"]]
+            for _i, (_onde, _en) in enumerate(_pares, 1):
+                _marca = " ★" if _en == _alvo else ""
+                _lin.append([str(_i), str(_onde), "%s%s" % (_en, _marca)])
+            _tb = Table(_lin, colWidths=[22, 330, 60])
+            _tb.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), GOLD),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTSIZE", (0, 0), (-1, -1), 8), ("FONTNAME", (0, 0), (-1, -1), reg),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                ("BACKGROUND", (0, 1), (-1, -1), LGRAY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]))
+            e.append(_tb)
+            # texto curto por endereco: o que aquela energia pede
+            for _onde, _en in _pares:
+                _t = _curto(_en, lang, produto)
+                if _t:
+                    e.append(Paragraph("<b>%s</b> — %s: %s" % (
+                        _onde, _en, _t), est(8, False, DARK, TA_JUSTIFY, 2)))
+            e.append(Paragraph(_nota(lang), est(8, False, DARK, TA_JUSTIFY, 3)))            
     
     # --- texto das energias: longo ao acertar, curto para cada um que errou ---
     for _x in (ia.get("entradas") or []):
@@ -954,6 +1022,141 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
 # ═══════════════════════════════════════════
 # PRODUTOS GENÉRICOS (24 produtos, traduzido + conteúdo do livro)
 # ═══════════════════════════════════════════
+def _pdf_vida(dados, lang, nome, ano_ref=None):
+    """QUAL VIDA/ANO — o produto que nao entregava nada.
+
+    O card promete Fase de Vida, Ano Pessoal e Tendencias do ciclo. O dado
+    vem da MESMA conta do Mapa Express e do Completo (nome + nascimento); o
+    que muda e o recorte: aqui interessa o ANO em que a pessoa esta ou o ano
+    que ela quer pesquisar, e a FASE de vida em que ela esta agora.
+
+    Regra do Ano Pessoal (A1ELOS, a mesma do Calendario):
+        Caminho de Vida + Ano Universal (soma dos digitos do ano)
+    """
+    from produtos.calendario import _reduz_mestre
+    from referencia.cissay import energia_data, reduzir as _red
+    T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
+    fr, fb = fonte_para(lang)
+    from dicionarios import get_cam, get_sig_full
+    path = os.path.join(TMP, f"vida_{uuid.uuid4().hex[:8]}.pdf")
+    doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=52, rightMargin=52,
+                            topMargin=46, bottomMargin=40)
+    e = []
+    e.append(Spacer(1, 6))
+    e.append(Paragraph("QUAL VIDA / ANO", _estilo("V1", fb, 22, GOLD, TA_CENTER, sa=4)))
+    e.append(Paragraph(nome.upper(), _estilo("V2", fb, 14, DARK, TA_CENTER, sa=2)))
+    bd = str(dados.get("nascimento") or "")
+    if len(bd) == 10 and bd[4] == "-":
+        bd = "%s/%s/%s" % (bd[8:10], bd[5:7], bd[:4])
+    e.append(Paragraph(bd, _estilo("V3", fr, 10, GRAY, TA_CENTER, sa=8)))
+
+    # ---- o ano pesquisado ----
+    from datetime import date
+    try:
+        ano = int(str(ano_ref or dados.get("ano_ref") or date.today().year)[:4])
+    except (TypeError, ValueError):
+        ano = date.today().year
+
+    cv = energia_data(str(dados.get("nascimento") or "").replace("/", "-"))
+    if cv is None:
+        cv = dados.get("life_path") or 0
+    e_universal = _reduz_mestre(sum(int(c) for c in str(ano)))
+    e_pessoal = _reduz_mestre(cv + e_universal) if cv else None
+
+    # ---- em que fase da vida a pessoa esta ----
+    try:
+        _nas = str(dados.get("nascimento") or "")
+        _n2 = _nas.replace("/", "-")
+        _idade = ano - int(_n2[:4])
+    except Exception:
+        _idade = None
+
+    # ciclos: 1o ate 28/36, 2o ate 54/63, 3o depois (regra do livro)
+    _fim1 = max(36 - min(cv or 9, 36), 25) if cv else 28
+    _fim2 = _fim1 + 27
+
+    e.append(Paragraph("<b>O ano que você pesquisou: %s</b>" % ano,
+                       _estilo("V4", fb, 12, GOLD, TA_LEFT, sa=4)))
+    lin = [["O que", "Valor", "O que significa"]]
+    lin.append(["Caminho de Vida", str(cv), get_sig_full(cv, lang)[0] if cv else "—"])
+    lin.append(["Ano Universal (%s)" % ano, str(e_universal), "o tema que vale para todos neste ano"])
+    lin.append(["Ano Pessoal", str(e_pessoal), "o tema que vale para você neste ano"])
+    t1 = Table(lin, colWidths=[130, 50, 270])
+    t1.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), GOLD), ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
+        ("FONTSIZE", (0, 0), (-1, -1), 9), ("FONTNAME", (0, 0), (-1, -1), fr),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+        ("BACKGROUND", (0, 1), (-1, -1), LGRAY), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    e.append(t1)
+    e.append(Paragraph(
+        "Cálculo: Caminho de Vida (%s) + Ano Universal (%s) = %s. "
+        "O Ano Universal é a soma dos algarismos do ano; o Pessoal soma o seu "
+        "Caminho de Vida a ele." % (cv, e_universal, e_pessoal),
+        _estilo("V5", fr, 9, DARK, TA_JUSTIFY, sa=6)))
+
+    # ---- leitura do ano pessoal ----
+    if e_pessoal:
+        _nm, _pos, _neg, _lic = ("", "", "", "")
+        try:
+            _nm, _pos, _neg, _lic = get_sig_full(e_pessoal, lang)
+        except Exception:
+            pass
+        e.append(Paragraph("<b>Seu Ano Pessoal %s — %s</b>" % (e_pessoal, _nm),
+                           _estilo("V6", fb, 11, GOLD, TA_LEFT, sa=3)))
+        _pt = []
+        if _pos:
+            _pt.append("<b>Aspectos Positivos:</b> %s" % _pos)
+        if _neg:
+            _pt.append("<b>Aspectos Negativos:</b> %s" % _neg)
+        if _lic:
+            _pt.append("<b>Lição de Vida:</b> %s" % _lic)
+        if _pt:
+            e.append(Paragraph(" ".join(_pt), _estilo("V7", fr, 9, DARK, TA_JUSTIFY, sa=5)))
+
+    # ---- fase de vida ----
+    e.append(Paragraph("<b>Em que fase da vida você está</b>",
+                       _estilo("V8", fb, 12, GOLD, TA_LEFT, sa=3)))
+    if _idade is not None:
+        if _idade <= _fim1:
+            _fase = 1
+            _txt = ("Primeira fase (formação): até cerca de %s anos. É quando se "
+                    "aprende o ofício, se formam os vínculos e se experimenta. "
+                    "O que se constrói aqui serve de base para o resto." % _fim1)
+        elif _idade <= _fim2:
+            _fase = 2
+            _txt = ("Segunda fase (produção): de %s a cerca de %s anos. É a fase "
+                    "de realizar, assumir responsabilidade e colher resultado do "
+                    "que foi aprendido." % (_fim1, _fim2))
+        else:
+            _fase = 3
+            _txt = ("Terceira fase (colheita): depois dos %s anos. É a fase de "
+                    "transmitir, consolidar e colher o que foi semeado." % _fim2)
+        e.append(Paragraph("Você está com <b>%s anos</b> no ano pesquisado. %s"
+                           % (_idade, _txt), _estilo("V9", fr, 10, DARK, TA_JUSTIFY, sa=4)))
+
+    # ---- o caminho de vida, que governa todas as fases ----
+    if cv:
+        _cam_t, _cam_x = get_cam(cv, lang)
+        if _cam_x:
+            e.append(Paragraph("<b>Caminho de Vida %s — %s</b>" % (cv, _cam_t),
+                               _estilo("VA", fb, 11, GOLD, TA_LEFT, sa=3)))
+            e.append(Paragraph(_cam_x, _estilo("VB", fr, 10, DARK, TA_JUSTIFY, sa=5)))
+
+    # ---- o que fazer com isso ----
+    e.append(Paragraph("<b>Como usar esta leitura</b>",
+                       _estilo("VC", fb, 11, GOLD, TA_LEFT, sa=3)))
+    e.append(Paragraph(
+        "O Ano Pessoal muda a cada ano e cobre do dia 1º de janeiro a 31 de "
+        "dezembro do ano pesquisado. Ele descreve o tema dominante do período: "
+        "o que tende a fluir e o que tende a exigir cuidado. Não é uma sentença "
+        "— é o vento do ano. Quem conhece o vento escolhe melhor quando plantar "
+        "e quando esperar.", _estilo("VD", fr, 9, DARK, TA_JUSTIFY, sa=4)))
+
+    doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)
+    return path
+
+
 def _pdf_imovel(dados, lang, nome, comparativo=None):
     """Numero do Imovel: a leitura do endereco, nao um mapa de pessoa.
 
@@ -1074,6 +1277,23 @@ def _pdf_imovel(dados, lang, nome, comparativo=None):
 
 
 def pdf_produto(produto, dados, nome, bd_str, lang, dado=""):
+    # QUAL VIDA/ANO (Antonio, 09/12): gerador proprio. Antes caia no template
+    # generico, que repete a tabela do mapa e nao diz a FASE nem o ANO
+    # pesquisado — exatamente o que o card promete.
+    if produto == "vida":
+        try:
+            # `dado` traz o ANO pedido; o nome vem em `nome` ou no proprio
+            # dict (`nome_exib`). O nascimento esta em bd_str.
+            _dv = dict(dados or {})
+            if not _dv.get("nascimento"):
+                _dv["nascimento"] = bd_str
+            _nome_v = (nome if (nome and not str(nome).strip().isdigit())
+                       else _dv.get("nome_exib") or _dv.get("nome") or "")
+            return _pdf_vida(_dv, lang, _nome_v,
+                             _dv.get("ano_ref") or dado)
+        except Exception as _e_v:
+            print("[pdf] vida proprio falhou (%s); usando generico" % _e_v)
+
     # O calendario tem gerador PROPRIO (gerar_pdf_calendario) com tabela de
     # numeros, rastro do calculo e leituras. Sem este desvio ele caia no
     # template generico, que so lista os numeros: 12 linhas num A4.

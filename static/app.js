@@ -52,6 +52,32 @@ function _energiaSelecionada(idSel, produto) {
   var ideal = (typeof ENERGIA_IDEAL !== 'undefined' && ENERGIA_IDEAL[produto]) ? ENERGIA_IDEAL[produto] : '';
   return ideal ? String(ideal) : '';
 }
+/* QUAL VIDA/ANO A PARTIR DA CALCULADORA (Antonio, 09/12): o dado vem da
+   calculadora (nome + nascimento), mais o ANO que a pessoa quer pesquisar —
+   o atual ou outro. Antes o card so rolava a tela e nao entregava nada. */
+function comprarVidaDaCalculadora() {
+  var lang = (typeof getLang === 'function') ? getLang() : 'pt';
+  var n = (document.getElementById('calcNome') ? document.getElementById('calcNome').value : '').trim();
+  var dRaw = (document.getElementById('calcNasc') ? document.getElementById('calcNasc').value : '').trim();
+  var d = (typeof converterData === 'function') ? converterData(dRaw) : dRaw;
+  if (!n || !d) {
+    alert(t_preencha());
+    var sec = document.getElementById('calcSection') || document.getElementById('calculadora');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  var anoEl = document.getElementById('calcAno');
+  var ano = anoEl ? String(anoEl.value || '').trim() : '';
+  if (ano && !/^(19|20|21)\d{2}$/.test(ano)) {
+    alert((translations[lang] || translations.pt).ano_invalido || 'Ano inválido.');
+    return;
+  }
+  var q = '/criar-checkout?produto=vida&nome=' + encodeURIComponent(n)
+        + '&nascimento=' + encodeURIComponent(d) + '&lang=' + encodeURIComponent(lang);
+  if (ano) q += '&ano_ref=' + encodeURIComponent(ano);
+  window.location.href = q;
+}
+
 function pagarVida(){var n=document.getElementById('vidaNome').value.trim(),b=converterData(document.getElementById('vidaNasc').value);if(!n||!b){alert(t_preencha());return;}location.href='/criar-checkout?produto=vida&nome='+encodeURIComponent(n)+'&nascimento='+encodeURIComponent(b)+'&lang='+getLang();}
 function pagarIa(){
   var n = (document.getElementById('iaNome') ? document.getElementById('iaNome').value : '').trim();
@@ -842,7 +868,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=69c191f4')
+  fetch('/static/partials/produtos.html?v=aee1fc41')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

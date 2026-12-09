@@ -292,16 +292,29 @@ def slug(nome):
 
 # Padroes de endereco por produto. Acrescente ou remova linhas a vontade:
 # cada item e um texto com {s} (o nome) e {p} (a plataforma).
+# AGGREGACAO DO NOME (Antonio, 09/12): o cliente digita so o nome e o
+# produto calcula TODOS os enderecos onde esse nome vai aparecer — com o
+# sufixo do pais dele. Antes:
+#   - o padrao do canal era "<nome>.<plataforma>.com", que nao existe: o
+#     canal do YouTube e youtube.com/<nome>, nao a1elos.youtube.com;
+#   - tudo em http, e hoje e https;
+#   - faltava o caminho curto com /c/ e /@, que e como os canais vivem.
 PADROES_ENDERECO = {
-    "nome_canal":   ["http://www.{s}.{p}.com",
-                     "http://www.{s}.{p}.com.br",
-                     "http://www.{p}.com/{s}",
-                     "http://www.{p}.com.br/{s}",
-                     "http://www.{p}.tv/{s}"],
-    "nome_dominio": ["http://www.{s}.com",
-                     "http://www.{s}.com.br",
-                     "http://www.{s}.net",
-                     "http://www.{s}.org"],
+    "nome_canal": [
+        "https://www.youtube.com/@{s}",
+        "https://www.youtube.com/c/{s}",
+        "https://www.youtube.com/{s}",
+        "https://www.twitch.tv/{s}",
+        "https://www.tiktok.com/@{s}",
+        "https://www.instagram.com/{s}",
+    ],
+    "nome_dominio": [
+        "https://www.{s}.com",
+        "https://www.{s}.com.br",
+        "https://www.{s}.net",
+        "https://www.{s}.org",
+        "https://www.{s}.com.br/blog",
+    ],
 }
 
 def enderecos(produto, nome, plataforma="", web=True):

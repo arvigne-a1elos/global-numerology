@@ -1403,7 +1403,10 @@ def pay_success(request: Request):
         if prod in ("familia", "compatibilidade_equipes", "casal"):
             _nomes = [n.strip() for n in (dado or nome).split("|") if n.strip()]
             nome_exib = " & ".join(_nomes) if _nomes else nome
-        elif prod == "calendario":
+        elif prod in ("calendario", "vida"):
+            # VIDA/ANO (09/12): o `dado` deste produto e o ANO pedido, nao o
+            # nome. Usar "nome or dado" fazia o cabecalho imprimir "2026" como
+            # se fosse o nome do cliente.
             nome_exib = nome
         else:
             nome_exib = nome or dado or "Cliente"
@@ -1586,7 +1589,9 @@ def regenerar_pdf_por_meta(meta):
     sexo = (meta.get("sexo") or "").strip()
     if not bd:
         bd = "2000-01-01"
-    nome_exib = nome if prod == "calendario" else (dado or nome)
+    # VIDA/ANO: `dado` e o ANO; o nome vem de `nome`. Nos demais, `dado` e o
+    # dado do produto (nome, endereco...) e serve de exibicao.
+    nome_exib = nome if prod in ("calendario", "vida") else (dado or nome)
 
     def _analisar_imoveis():
         """TRES IMOVEIS (Antonio, 09/12): cada um com a sua energia, e o
@@ -1920,7 +1925,10 @@ async def criar_checkout_direto(lang: str = "pt", produto: str = "express",
                                 escopo: str = "nacional",
                                 energia: str = "", dado: str = "", dado2: str = "", dado3: str = "",
                                 tipo: str = "", numero_existente: str = "", sexo: str = "",
-                                area: str = "", detalhe: str = "", apelido: str = ""):    
+                                area: str = "", detalhe: str = "", apelido: str = "",
+                                ano_ref: str = "", grafia1: str = "", grafia2: str = "",
+                                grafia3: str = "", numero_existente2: str = "",
+                                numero_existente3: str = ""):
     if not stripe.api_key:
         raise HTTPException(503, "Stripe nao configurado")
     if produto == "coletivo":
@@ -1947,9 +1955,24 @@ async def criar_checkout_direto(lang: str = "pt", produto: str = "express",
         meta = {"energia": energia, "dado": dado, "dado2": dado2, "dado3": dado3,
                 "tipo_pet": tipo, "sexo": normalizar_sexo(sexo),
                 "area": area, "detalhe": detalhe}
+        if produto == "vida":
+            # VIDA/ANO: `dado` guarda o ANO (para o template), `nome` guarda o
+            # NOME do cliente (para o cabecalho). Antes o cabecalho imprimia o
+            # ano como se fosse o nome.
+            meta["nome"] = nome or nome_completo
+            meta["ano_ref"] = ano_ref or dado
     
         if apelido:
             meta["nome"] = apelido          # apelido vira o nome de exibição
+    if ano_ref:
+        meta["ano_ref"] = ano_ref          # VIDA/ANO: o ano pesquisado
+    if grafia1 or grafia2 or grafia3:
+        meta["grafia1"] = grafia1
+        meta["grafia2"] = grafia2
+        meta["grafia3"] = grafia3
+    if numero_existente2 or numero_existente3:
+        meta["numero_existente2"] = numero_existente2
+        meta["numero_existente3"] = numero_existente3
     meta["tipo"] = meta.get("tipo") or produto
     meta["nome"] = meta.get("nome") or nome
     meta["nascimento"] = meta.get("nascimento") or nascimento

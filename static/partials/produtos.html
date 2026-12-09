@@ -102,7 +102,8 @@
                 <button class="btn btn-full" onclick="toggleForm('form-nickname')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nickname" class="hidden" onsubmit="return false">    
                  <label id="nickNomeLabel" data-i18n-form="nickname">Nickname Digital</label>
-                 <input id="nicknameNome" type="text" placeholder="@seunick">
+                 <input id="nicknameNome" type="text" placeholder="Ex.: A1ELOS ou @a1elos — só o nome, sem link">
+                 <p style="color:#888;font-size:.75rem;margin:4px 0 0" data-i18n="ex_nick">Exemplo: A1ELOS. A pesquisa mostra a energia em cada rede: @a1elos, #a1elos, instagram, tiktok, x, twitch, youtube e telegram.</p>
                  <!-- E-mail e Instagram RETIRADOS (Antonio, 09/12): a
                       politica e sigilo total. Nao pedimos e-mail de cliente.
                       Pior: o que a pessoa digitasse ali virava `dado2` do
@@ -131,7 +132,8 @@
                 <form id="form-nome_dominio" class="hidden" onsubmit="return false">    
                  <label id="domLabel" data-i18n-form="nome_dominio">Nome do Domínio</label>
                  <p id="domDica" style="color:#888;font-size:.8rem;margin:0 0 10px"></p>
-                 <input id="dominioNome"  type="text" placeholder="meusite.com.br">
+                 <input id="dominioNome"  type="text" placeholder="Ex.: A1ELOS — só o nome, sem www">
+                 <p style="color:#888;font-size:.75rem;margin:4px 0 0" data-i18n="ex_dom">Exemplo: A1ELOS. A pesquisa mostra a energia de a1elos.com, .com.br, .net, .org e o blog.</p>
                  <input id="dominioNome2" type="text" placeholder="meusite.com">
                  <input id="dominioNome3" type="text" placeholder="meusite.net">
                  <label id="dominioEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
@@ -156,7 +158,8 @@
                 <button class="btn btn-full" onclick="toggleForm('form-nome_canal')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nome_canal" class="hidden" onsubmit="return false">    
                  <label data-i18n-form="nome_canal">Nome do Canal</label>
-                 <input id="canalNome" type="text" data-i18n-ph="ph_canal" placeholder="Nome do canal">
+                 <input id="canalNome" type="text" data-i18n-ph="ph_canal" placeholder="Ex.: A1ELOS — só o nome do canal">
+                 <p style="color:#888;font-size:.75rem;margin:4px 0 0" data-i18n="ex_canal">Exemplo: A1ELOS. A pesquisa mostra a energia do endereço em youtube (/@, /c/ e direto), twitch, tiktok e instagram.</p>
                  <label id="canalEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                  <p id="canalEnergiaDica" class="urna-dica"></p>
                  <div id="canalEnergiaSel" class="energia-selector"></div>
