@@ -964,6 +964,55 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   /* energia: a que veio do contexto vence a ideal */
   var energiaSel = ctx.energia ? parseInt(ctx.energia, 10) : (ui.energia || 0);
 
+  /* TEXTOS DO MODAL DE COLETA (10/12): estavam fixos em portugues e o
+     cliente em ingles via "Preencha e escolha a energia desejada" e "Nome 1".
+     Uma linha por idioma. */
+  var rotColeta = {
+    pt: { sub_pre:'Preencha e escolha a energia desejada', sub_ene:'Energia selecionada',
+          nome:'Nome', opc:'(opcional)', tem:'Informe até', tem2:'nomes. A IA sugere 1 bônus com a energia escolhida.',
+          energia:'Energia desejada (1-9):' },
+    en: { sub_pre:'Fill in and choose the desired energy', sub_ene:'Selected energy',
+          nome:'Name', opc:'(optional)', tem:'Enter up to', tem2:'names. The AI suggests one bonus with the chosen energy.',
+          energia:'Desired energy (1-9):' },
+    es: { sub_pre:'Complete y elija la energía deseada', sub_ene:'Energía seleccionada',
+          nome:'Nombre', opc:'(opcional)', tem:'Informe hasta', tem2:'nombres. La IA sugiere 1 bono con la energía elegida.',
+          energia:'Energía deseada (1-9):' },
+    it: { sub_pre:'Compila e scegli l\'energia desiderata', sub_ene:'Energia selezionata',
+          nome:'Nome', opc:'(facoltativo)', tem:'Inserisci fino a', tem2:'nomi. L\'IA suggerisce 1 bonus con l\'energia scelta.',
+          energia:'Energia desiderata (1-9):' },
+    fr: { sub_pre:'Remplissez et choisissez l\'énergie souhaitée', sub_ene:'Énergie sélectionnée',
+          nome:'Nom', opc:'(facultatif)', tem:'Indiquez jusqu\'à', tem2:'noms. L\'IA propose 1 bonus avec l\'énergie choisie.',
+          energia:'Énergie souhaitée (1-9) :' },
+    de: { sub_pre:'Ausfüllen und die gewünschte Energie wählen', sub_ene:'Gewählte Energie',
+          nome:'Name', opc:'(optional)', tem:'Geben Sie bis zu', tem2:'Namen ein. Die KI schlägt 1 Bonus mit der gewählten Energie vor.',
+          energia:'Gewünschte Energie (1-9):' },
+    ja: { sub_pre:'入力して希望のエネルギーを選んでください', sub_ene:'選択したエネルギー',
+          nome:'名前', opc:'（任意）', tem:'最大', tem2:'件の名前を入力してください。AIが選んだエネルギーのボーナスを1件提案します。',
+          energia:'希望のエネルギー（1-9）:' },
+    zh: { sub_pre:'请填写并选择希望的能量', sub_ene:'已选能量',
+          nome:'姓名', opc:'（可选）', tem:'最多填写', tem2:'个姓名。AI 会按所选能量推荐 1 个赠品。',
+          energia:'希望的能量（1-9）：' },
+    ru: { sub_pre:'Заполните и выберите желаемую энергию', sub_ene:'Выбранная энергия',
+          nome:'Имя', opc:'(необязательно)', tem:'Введите до', tem2:'имён. ИИ предложит 1 бонус с выбранной энергией.',
+          energia:'Желаемая энергия (1–9):' },
+    he: { sub_pre:'מלאו ובחרו את האנרגיה הרצויה', sub_ene:'אנרגיה נבחרת',
+          nome:'שם', opc:'(רשות)', tem:'הזינו עד', tem2:'שמות. ה-AI מציע בונוס אחד עם האנרגיה שנבחרה.',
+          energia:'אנרגיה רצויה (1-9):' },
+    ar: { sub_pre:'املأ واختر الطاقة المطلوبة', sub_ene:'الطاقة المختارة',
+          nome:'الاسم', opc:'(اختياري)', tem:'أدخل حتى', tem2:'أسماء. يقترح الذكاء الاصطناعي مكافأة واحدة بالطاقة المختارة.',
+          energia:'الطاقة المطلوبة (1-9):' },
+    id: { sub_pre:'Isi dan pilih energi yang diinginkan', sub_ene:'Energi terpilih',
+          nome:'Nama', opc:'(opsional)', tem:'Masukkan hingga', tem2:'nama. AI menyarankan 1 bonus dengan energi yang dipilih.',
+          energia:'Energi yang diinginkan (1-9):' },
+    tr: { sub_pre:'Doldurun ve istediğiniz enerjiyi seçin', sub_ene:'Seçilen enerji',
+          nome:'Ad', opc:'(isteğe bağlı)', tem:'En fazla', tem2:'ad girin. Yapay zeka seçilen enerjiyle 1 bonus önerir.',
+          energia:'İstenen enerji (1-9):' },
+    vi: { sub_pre:'Điền và chọn năng lượng mong muốn', sub_ene:'Năng lượng đã chọn',
+          nome:'Tên', opc:'(tùy chọn)', tem:'Nhập tối đa', tem2:'tên. AI gợi ý 1 quà tặng theo năng lượng đã chọn.',
+          energia:'Năng lượng mong muốn (1-9):' }
+  };
+  var RC = rotColeta[lang] || rotColeta.pt;
+
   var H = [];
   /* estilos inline pelo mesmo motivo do overlay: nao depender do style.css */
   H.push('<div class="modal-box" style="max-width:560px;background:#0f0f0f;'
@@ -971,8 +1020,8 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
        + 'max-height:85vh;overflow-y:auto;position:relative">');
   H.push('<h3 style="color:var(--gold);margin:0 0 4px">' + titulo + '</h3>');
   H.push('<p style="color:#888;font-size:.8rem;margin:0 0 16px">'
-       + (ctx.origem === 'energia' ? 'Energia ' + energiaSel + ' selecionada'
-          : 'Preencha e escolha a energia desejada') + '</p>');
+       + (ctx.origem === 'energia' ? RC.sub_ene + ' ' + energiaSel
+          : RC.sub_pre) + '</p>');
 
   /* --- PESSOAS: nome + data + apelido por pessoa ---
      Este bloco tem de vir ANTES do de nomes, porque um produto é ou do tipo
@@ -1041,13 +1090,13 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
     H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + labelNome + ':</p>');
     for (var i = 1; i <= ui.nomes; i++) {
       H.push('<input id="coletaNome' + i + '" class="modal-input" type="text" '
-           + 'placeholder="Nome ' + i + (i > 1 ? ' (opcional)' : '') + '" '
+           + 'placeholder="' + RC.nome + ' ' + i + (i > 1 ? ' ' + RC.opc : '') + '" '
            + 'style="margin-top:6px;width:100%;padding:10px;background:#111;color:#fff;'
            + 'border:1px solid #333;border-radius:6px">');
     }
     if (ui.nomes > 1) {
       H.push('<p style="color:#777;font-size:.72rem;margin:8px 0 0">'
-           + 'Informe até ' + ui.nomes + ' nomes. A IA sugere 1 bônus com a energia escolhida.</p>');
+           + RC.tem + ' ' + ui.nomes + ' ' + RC.tem2 + '</p>');
     }
   }
   /* --- data de nascimento (produtos de cálculo) --- */
@@ -1071,7 +1120,7 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   if (ui.energia !== null && ui.energia !== undefined) {
     /* SO 1 a 9 (Antonio, 09/12): as mestras sao resultado da leitura, nao
        escolha do cliente. */
-    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">Energia desejada (1-9):</p>');
+    H.push('<p style="color:#ccc;font-size:.85rem;margin:16px 0 6px">' + RC.energia + '</p>');
     H.push('<div id="coletaEnergia" class="energia-selector" data-energia="' + energiaSel + '" '
          + 'style="display:flex;flex-wrap:wrap;gap:8px">');
     for (var n = 1; n <= 9; n++) {
