@@ -36,6 +36,18 @@ _CAMINHOS = {
     "NotoNaskhArabic": [
         "static/fonts/NotoNaskhArabic-Regular.ttf", "fonts/NotoNaskhArabic-Regular.ttf",
     ],
+    # CJK EMBUTIDO (10/12): sem TTF de verdade, japones e chines imprimiam
+    # "\x00\x00" no PDF. As fontes CID do ReportLab (Heisei/STSong) nao
+    # servem: o ReportLab nao consegue mapear familia/estilo delas em
+    # Paragraph, e a STSong nem registra. Estas duas vem do Noto (SIL OFL).
+    "NotoSansJP": ["static/fonts/NotoSansJP-Regular.ttf",
+                   "fonts/NotoSansJP-Regular.ttf"],
+    "NotoSansSC": ["static/fonts/NotoSansSC-Regular.ttf",
+                   "fonts/NotoSansSC-Regular.ttf"],
+    "NotoSansJP-Bold": ["static/fonts/NotoSansJP-Regular.ttf",
+                        "fonts/NotoSansJP-Regular.ttf"],
+    "NotoSansSC-Bold": ["static/fonts/NotoSansSC-Regular.ttf",
+                        "fonts/NotoSansSC-Regular.ttf"],
 }
 
 def _registrar_ttf(nome_fonte, nome_registro):
@@ -73,7 +85,11 @@ def registrar_tudo():
     _registrar_ttf("NotoSansHebrew", "NotoSansHebrew")
     # Árabe
     _registrar_ttf("NotoNaskhArabic", "NotoNaskhArabic")
-    # CJK — fontes CID embutidas no ReportLab (sempre existem)
+    # CJK — TTF de verdade primeiro (imprime glifo); CID como ultimo recurso
+    _registrar_ttf("NotoSansJP", "NotoSansJP")
+    _registrar_ttf("NotoSansSC", "NotoSansSC")
+    _registrar_ttf("NotoSansJP-Bold", "NotoSansJP-Bold")
+    _registrar_ttf("NotoSansSC-Bold", "NotoSansSC-Bold")
     for cid in ("HeiseiKakuGo-W5", "HeiseiMin-W3", "STSong-Light"):
         try:
             pdfmetrics.registerFont(UnicodeCIDFont(cid))
@@ -103,8 +119,10 @@ FONTE_POR_IDIOMA = {
     # aqui: aplicar por cima do shaping do ReportLab inverte o texto.
     "he": ("DejaVu", "DejaVu-Bold"),
     "ar": ("DejaVu", "DejaVu-Bold"),
-    "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
-    "zh": ("STSong-Light", "STSong-Light"),
+    # ja/zh: TTF embutida. Antes apontavam para CID do ReportLab, que
+    # imprimia "\x00" (o texto estava traduzido, mas o glifo nao saia).
+    "ja": ("NotoSansJP", "NotoSansJP-Bold"),
+    "zh": ("NotoSansSC", "NotoSansSC-Bold"),
 }
 IDIOMAS_RTL = {"he", "ar"}
 

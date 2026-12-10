@@ -40,13 +40,23 @@ def caminho_vida(nascimento):
 def analisar_calendario(nome, mes, nascimento=""):
     """Analisa um mês no formato 'AAAA-MM' — REGRA A1ELOS."""
     # 1) Energia do Mês Universal = o próprio mês (mestres preservados)
+    # DEFEITO CORRIGIDO (10/12): quando o mes vinha invalido, `mm` e `ano`
+    # NUNCA eram definidos e o codigo os usava nas linhas seguintes, o que
+    # estourava "cannot access local variable 'mm'" e derrubava o PDF do
+    # calendario. Agora os dois recebem valor no except.
+    ano, mm = "", ""
     try:
         ano, mm = str(mes).split("-")
+        int(mm); int(ano)                  # valida antes de usar
         e_mes = _reduz_mestre(int(mm))
         e_ano = _reduz_mestre(sum(int(c) for c in ano))   # Ano Universal
     except (ValueError, TypeError):
         import logging; logging.getLogger(__name__).warning("Calendario: dado invalido: %s", str(mes)[:20])
         e_mes, e_ano = 1, 1
+        if not mm.isdigit():
+            mm = "1"
+        if not ano.isdigit():
+            ano = "0"
 
     # 2) Caminho de Vida (energia pessoal da pessoa)
     cv = caminho_vida(nascimento) if nascimento else None
@@ -65,7 +75,9 @@ def analisar_calendario(nome, mes, nascimento=""):
         f"Ano Universal: {ano} = {e_ano} · "
         f"Ano Pessoal: {cv}+{e_ano} = {ano_pessoal} · "
         f"Mês Pessoal: {ano_pessoal}+{int(mm)} = {bruto}"
-        + (f" → {pessoal_mes} (mestre {mestre_mes})" if mestre_mes else f" → {pessoal_mes}")
+        # A SETA (10/12): o "→" nao existe nas fontes japonesa/chinesa e
+        # saia "\x00" no PDF desses idiomas. "=" e universal.
+        + (f" = {pessoal_mes} (mestre {mestre_mes})" if mestre_mes else f" = {pessoal_mes}")
     )
 
     return {

@@ -180,7 +180,16 @@ def _cabecalho_pagina(canvas, doc):
     # sem gastar 40pt de cada folha. Vem do texto do idioma.
     _ent = PDF_TEXTS.get(_LANG_PAG or "pt", PDF_TEXTS["pt"]).get("entrega", "")
     if _ent:
-        canvas.setFont(FONTE, 6)
+        # FONTE DO IDIOMA NO RODAPE (10/12): o canvas usa a fonte global FONTE,
+        # que e DejaVu na maioria dos casos. DejaVu NAO tem glifo japones/
+        # chines, e o rodape saia "\x00\x00 - PDF/QR". Aqui a fonte vem do
+        # mapa do idioma corrente.
+        try:
+            from fontes import fonte_para as _fp
+            _f_rod = _fp(_LANG_PAG or "pt")[0]
+        except Exception:
+            _f_rod = FONTE
+        canvas.setFont(_f_rod, 6)
         canvas.drawCentredString(A4[0] / 2.0, 12, _ent[:110])
     canvas.restoreState()
 
@@ -190,6 +199,13 @@ def _cabecalho_pagina(canvas, doc):
 def pdf8(data, nome, bd, lang="pt"):
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     _fr, _fb = fonte_para(lang)
+    # RODAPE NO IDIOMA CERTO (10/12): _LANG_PAG alimenta a linha
+    # "Documento sigiloso" do rodape do canvas. Só _rel_fecha a definia,
+    # entao Express, Completo e Vida imprimiam o rodape em PORTUGUES nos
+    # 13 idiomas. Fixar aqui, onde o idioma ja esta resolvido, cobre os
+    # tres de uma vez.
+    global _LANG_PAG
+    _LANG_PAG = lang
     FONTE, FN = _fr, _fb
     from dicionarios import get_sig, t as _t
     from fontes import preparar_texto as _prep
@@ -273,11 +289,11 @@ def pdf8(data, nome, bd, lang="pt"):
             _posx = _negx = _licx = ""
         _px = []
         if _posx:
-            _px.append("<b>Aspectos Positivos:</b> %s" % _posx)
+            _px.append("<b>%s:</b> %s" % (t("positivo", lang), _posx))
         if _negx:
-            _px.append("<b>Aspectos Negativos:</b> %s" % _negx)
+            _px.append("<b>%s:</b> %s" % (t("negativo", lang), _negx))
         if _licx:
-            _px.append("<b>Lição de Vida:</b> %s" % _licx)
+            _px.append("<b>%s:</b> %s" % (t("licao", lang), _licx))
         if _px:
             e.append(Paragraph(" ".join(_px),
                                _estilo("TXA", FONTE, 8, DARK, TA_JUSTIFY, sa=4)))
@@ -294,6 +310,13 @@ def pdf8(data, nome, bd, lang="pt"):
 def pdf17(data, nome, bd_str, lang="pt"):
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     _fr, _fb = fonte_para(lang)
+    # RODAPE NO IDIOMA CERTO (10/12): _LANG_PAG alimenta a linha
+    # "Documento sigiloso" do rodape do canvas. Só _rel_fecha a definia,
+    # entao Express, Completo e Vida imprimiam o rodape em PORTUGUES nos
+    # 13 idiomas. Fixar aqui, onde o idioma ja esta resolvido, cobre os
+    # tres de uma vez.
+    global _LANG_PAG
+    _LANG_PAG = lang
     FONTE, FN = _fr, _fb
     from dicionarios import get_sig, get_cam, get_sig_full, get_des, get_vib
     from fontes import preparar_texto as _prep
@@ -560,6 +583,13 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None
     # chines saiam com caracteres nulos. Agora pega do fonte_para(lang).
     _fr, _fb = fonte_para(lang)
     global FONTE, FN
+    # RODAPE NO IDIOMA CERTO (10/12): _LANG_PAG alimenta a linha
+    # "Documento sigiloso" do rodape do canvas. Só _rel_fecha a definia,
+    # entao Express, Completo e Vida imprimiam o rodape em PORTUGUES nos
+    # 13 idiomas. Fixar aqui, onde o idioma ja esta resolvido, cobre os
+    # tres de uma vez.
+    global _LANG_PAG
+    _LANG_PAG = lang
     FONTE, FN = _fr, _fb
     S = PDF_SECOES.get(lang, PDF_SECOES["pt"])
     E = ENERGIA_LBL.get(lang, "Energia")
@@ -1012,11 +1042,11 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                     _pos = _neg = _lic = ""
                 _p2 = []
                 if _pos:
-                    _p2.append("<b>Aspectos Positivos:</b> %s" % _pos)
+                    _p2.append("<b>%s:</b> %s" % (t("positivo", lang), _pos))
                 if _neg:
-                    _p2.append("<b>Aspectos Negativos:</b> %s" % _neg)
+                    _p2.append("<b>%s:</b> %s" % (t("negativo", lang), _neg))
                 if _lic:
-                    _p2.append("<b>Lição de Vida:</b> %s" % _lic)
+                    _p2.append("<b>%s:</b> %s" % (t("licao", lang), _lic))
                 if _p2:
                     # 8.5pt (era 9): o bloco de "Vibracao de Nascimento"
                     # vazava 2 linhas para a folha 2 e criava folha orfa.
@@ -1043,11 +1073,11 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
                 _pos2 = _neg2 = _lic2 = ""
             _p3 = []
             if _pos2:
-                _p3.append("<b>Aspectos Positivos:</b> %s" % _pos2)
+                _p3.append("<b>%s:</b> %s" % (t("positivo", lang), _pos2))
             if _neg2:
-                _p3.append("<b>Aspectos Negativos:</b> %s" % _neg2)
+                _p3.append("<b>%s:</b> %s" % (t("negativo", lang), _neg2))
             if _lic2:
-                _p3.append("<b>Lição de Vida:</b> %s" % _lic2)
+                _p3.append("<b>%s:</b> %s" % (t("licao", lang), _lic2))
             if _p3:
                 e.append(Paragraph(" ".join(_p3),
                                    est(8, False, DARK, TA_JUSTIFY, 4)))
@@ -1154,11 +1184,11 @@ def _pdf_vida(dados, lang, nome, ano_ref=None):
                            _estilo("V6", fb, 11, GOLD, TA_LEFT, sa=3)))
         _pt = []
         if _pos:
-            _pt.append("<b>Aspectos Positivos:</b> %s" % _pos)
+            _pt.append("<b>%s:</b> %s" % (t("positivo", lang), _pos))
         if _neg:
-            _pt.append("<b>Aspectos Negativos:</b> %s" % _neg)
+            _pt.append("<b>%s:</b> %s" % (t("negativo", lang), _neg))
         if _lic:
-            _pt.append("<b>Lição de Vida:</b> %s" % _lic)
+            _pt.append("<b>%s:</b> %s" % (t("licao", lang), _lic))
         if _pt:
             e.append(Paragraph(" ".join(_pt), _estilo("V7", fr, 9, DARK, TA_JUSTIFY, sa=5)))
 
@@ -1272,11 +1302,11 @@ def _pdf_imovel(dados, lang, nome, comparativo=None):
                            _estilo("SU", fr, 10, DARK, TA_JUSTIFY, sa=6)))
     _partes = []
     if _pos:
-        _partes.append("<b>Aspectos Positivos:</b> %s" % _pos)
+        _partes.append("<b>%s:</b> %s" % (t("positivo", lang), _pos))
     if _neg:
-        _partes.append("<b>Aspectos Negativos:</b> %s" % _neg)
+        _partes.append("<b>%s:</b> %s" % (t("negativo", lang), _neg))
     if _lic:
-        _partes.append("<b>Lição de Vida:</b> %s" % _lic)
+        _partes.append("<b>%s:</b> %s" % (t("licao", lang), _lic))
     if _partes:
         e.append(Paragraph(" ".join(_partes),
                            _estilo("J", fr, 9, DARK, TA_JUSTIFY, sa=6)))
@@ -1935,14 +1965,18 @@ def pdf_urna(nome_completo, cargo_label, resultados, sugestoes, lang="pt"):
     codigo = uuid.uuid4().hex[:8]
     arquivo = f"static/relatorios/urna_{codigo}.pdf"
 
-    fonts = _fontes_urna()
-    fonte_base = "DejaVu" if fonts.get("DejaVu") else "Helvetica"
-    fonte_bold = "DejaVuBold" if fonts.get("DejaVuBold") else "Helvetica-Bold"
-    fonte_cjk = "CJKUrna" if fonts.get("CJK") else None
-
-    usar_cjk = lang in ("ja", "zh", "ru", "he", "ar")
-    f_normal = fonte_cjk if (usar_cjk and fonte_cjk) else fonte_base
-    f_bold = fonte_cjk if (usar_cjk and fonte_cjk) else fonte_bold
+    # FONTE DA URNA (10/12): antes ela montava a propria fonte e caia numa
+    # armadilha — quando nao havia TTF CJK, registrava a CID "HeiseiMin-W3"
+    # mas usava o nome "CJKUrna", que nao existe, e o ReportLab estourava
+    # "Can't map determine family/bold/italic". Isso derrubava o PDF da urna
+    # em TODOS os 14 idiomas. Agora usa o mapa unico do site (fontes.py).
+    try:
+        from fontes import fonte_para as _fonte_para
+        f_normal, f_bold = _fonte_para(lang)
+    except Exception:
+        fonts = _fontes_urna()
+        f_normal = "DejaVu" if fonts.get("DejaVu") else "Helvetica"
+        f_bold = "DejaVuBold" if fonts.get("DejaVuBold") else "Helvetica-Bold"
 
     L = LABELS_URNA.get(lang, LABELS_URNA["en"])
 
@@ -2027,7 +2061,114 @@ LEITURAS_ENERGIA = {
     22: "Mestre 22 — o construtor. Idealiza e materializa em grande escala; exige disciplina.",
 }
 
-def _leitura_energia(n):
+CAL_TXT = {
+ "pt": {"titulo":"CALENDÁRIO MENSAL ENERGÉTICO","nasc":"Nascimento","item":"Item","valor":"Valor",
+        "mes":"Mês de referência","cv":"Caminho de Vida (energia pessoal)","ap":"Ano Pessoal",
+        "em":"Energia do Mês (universal)","ep":"Energia Pessoal no Mês","mp":"Número-mestre registrado",
+        "calc":"COMO CALCULAMOS","sig":"O QUE ESTES NÚMEROS SIGNIFICAM",
+        "t_em":"Energia do Mês","t_ep":"Sua Energia neste Mês","t_ap":"Seu Ano Pessoal",
+        "uso":"Como usar este mês",
+        "uso_txt":"o Ano Pessoal mostra o tema do ano; a Energia Pessoal do Mês mostra o que pede atenção agora dentro desse tema. Quando os dois coincidem, o mês concentra o assunto do ano; quando divergem, o mês é preparação ou consequência do que o ano pede."},
+ "en": {"titulo":"MONTHLY ENERGY CALENDAR","nasc":"Date of birth","item":"Item","valor":"Value",
+        "mes":"Reference month","cv":"Life Path (personal energy)","ap":"Personal Year",
+        "em":"Month Energy (universal)","ep":"Personal Energy in the Month","mp":"Master number recorded",
+        "calc":"HOW WE CALCULATE","sig":"WHAT THESE NUMBERS MEAN",
+        "t_em":"Month Energy","t_ep":"Your Energy This Month","t_ap":"Your Personal Year",
+        "uso":"How to use this month",
+        "uso_txt":"the Personal Year shows the theme of the year; the Personal Energy of the Month shows what asks for attention now within that theme. When the two coincide, the month concentrates the subject of the year; when they differ, the month prepares or concludes what the year asks."},
+ "es": {"titulo":"CALENDARIO MENSUAL ENERGÉTICO","nasc":"Nacimiento","item":"Ítem","valor":"Valor",
+        "mes":"Mes de referencia","cv":"Camino de Vida (energía personal)","ap":"Año Personal",
+        "em":"Energía del Mes (universal)","ep":"Energía Personal en el Mes","mp":"Número maestro registrado",
+        "calc":"CÓMO CALCULAMOS","sig":"QUÉ SIGNIFICAN ESTOS NÚMEROS",
+        "t_em":"Energía del Mes","t_ep":"Su Energía en este Mes","t_ap":"Su Año Personal",
+        "uso":"Cómo usar este mes",
+        "uso_txt":"el Año Personal muestra el tema del año; la Energía Personal del Mes muestra lo que pide atención ahora dentro de ese tema. Cuando los dos coinciden, el mes concentra el asunto del año; cuando difieren, el mes es preparación o consecuencia de lo que pide el año."},
+ "it": {"titulo":"CALENDARIO MENSILE ENERGETICO","nasc":"Nascita","item":"Voce","valor":"Valore",
+        "mes":"Mese di riferimento","cv":"Cammino di Vita (energia personale)","ap":"Anno Personale",
+        "em":"Energia del Mese (universale)","ep":"Energia Personale nel Mese","mp":"Numero maestro registrato",
+        "calc":"COME CALCOLIAMO","sig":"COSA SIGNIFICANO QUESTI NUMERI",
+        "t_em":"Energia del Mese","t_ep":"La Tua Energia in Questo Mese","t_ap":"Il Tuo Anno Personale",
+        "uso":"Come usare questo mese",
+        "uso_txt":"l'Anno Personale mostra il tema dell'anno; l'Energia Personale del Mese mostra ciò che chiede attenzione ora dentro quel tema. Quando i due coincidono, il mese concentra l'argomento dell'anno; quando divergono, il mese è preparazione o conseguenza di ciò che l'anno chiede."},
+ "fr": {"titulo":"CALENDRIER MENSUEL ÉNERGÉTIQUE","nasc":"Naissance","item":"Élément","valor":"Valeur",
+        "mes":"Mois de référence","cv":"Chemin de Vie (énergie personnelle)","ap":"Année Personnelle",
+        "em":"Énergie du Mois (universelle)","ep":"Énergie Personnelle du Mois","mp":"Nombre maître enregistré",
+        "calc":"COMMENT NOUS CALCULONS","sig":"CE QUE SIGNIFIENT CES NOMBRES",
+        "t_em":"Énergie du Mois","t_ep":"Votre Énergie Ce Mois","t_ap":"Votre Année Personnelle",
+        "uso":"Comment utiliser ce mois",
+        "uso_txt":"l'Année Personnelle montre le thème de l'année ; l'Énergie Personnelle du Mois montre ce qui demande attention maintenant dans ce thème. Quand les deux coïncident, le mois concentre le sujet de l'année ; quand ils diffèrent, le mois est préparation ou conséquence de ce que l'année demande."},
+ "de": {"titulo":"MONATLICHER ENERGIEKALENDER","nasc":"Geburt","item":"Position","valor":"Wert",
+        "mes":"Bezugsmonat","cv":"Lebensweg (persönliche Energie)","ap":"Persönliches Jahr",
+        "em":"Monatsenergie (universal)","ep":"Persönliche Energie im Monat","mp":"Registrierte Meisterzahl",
+        "calc":"WIE WIR RECHNEN","sig":"WAS DIESE ZAHLEN BEDEUTEN",
+        "t_em":"Monatsenergie","t_ep":"Ihre Energie in diesem Monat","t_ap":"Ihr Persönliches Jahr",
+        "uso":"Wie Sie diesen Monat nutzen",
+        "uso_txt":"das Persönliche Jahr zeigt das Thema des Jahres; die Persönliche Energie des Monats zeigt, was jetzt innerhalb dieses Themas Aufmerksamkeit verlangt. Wenn beide übereinstimmen, bündelt der Monat das Thema des Jahres; wenn sie abweichen, ist der Monat Vorbereitung oder Folge dessen, was das Jahr verlangt."},
+ "ja": {"titulo":"月別エネルギーカレンダー","nasc":"生年月日","item":"項目","valor":"値",
+        "mes":"対象月","cv":"ライフパス（個人のエネルギー）","ap":"パーソナルイヤー",
+        "em":"月のエネルギー（普遍的）","ep":"今月の個人エネルギー","mp":"記録されたマスターナンバー",
+        "calc":"計算方法","sig":"これらの数字の意味",
+        "t_em":"月のエネルギー","t_ep":"今月のあなたのエネルギー","t_ap":"あなたのパーソナルイヤー",
+        "uso":"今月の活かし方",
+        "uso_txt":"パーソナルイヤーは一年のテーマを示し、今月の個人エネルギーはそのテーマの中で今注意を向けるべきことを示します。両者が一致する月は一年の課題が集中し、異なる月は一年が求めるものへの準備か結果となります。"},
+ "zh": {"titulo":"月度能量日历","nasc":"出生日期","item":"项目","valor":"数值",
+        "mes":"参考月份","cv":"生命路径（个人能量）","ap":"个人年",
+        "em":"月份能量（宇宙）","ep":"本月个人能量","mp":"记录的卓越数字",
+        "calc":"我们如何计算","sig":"这些数字的含义",
+        "t_em":"月份能量","t_ep":"您本月的能量","t_ap":"您的个人年",
+        "uso":"如何运用本月",
+        "uso_txt":"个人年显示全年的主题；本月个人能量显示在这一主题中当下需要关注的事。两者一致时，本月集中呈现全年的课题；两者不同时，本月是对全年所求的准备或结果。"},
+ "ru": {"titulo":"МЕСЯЧНЫЙ КАЛЕНДАРЬ ЭНЕРГИЙ","nasc":"Дата рождения","item":"Пункт","valor":"Значение",
+        "mes":"Расчётный месяц","cv":"Жизненный путь (личная энергия)","ap":"Личный год",
+        "em":"Энергия месяца (универсальная)","ep":"Личная энергия в месяце","mp":"Записанное мастер-число",
+        "calc":"КАК МЫ СЧИТАЕМ","sig":"ЧТО ЗНАЧАТ ЭТИ ЧИСЛА",
+        "t_em":"Энергия месяца","t_ep":"Ваша энергия в этом месяце","t_ap":"Ваш личный год",
+        "uso":"Как использовать этот месяц",
+        "uso_txt":"Личный год показывает тему года; личная энергия месяца показывает, что требует внимания сейчас внутри этой темы. Когда они совпадают, месяц концентрирует тему года; когда расходятся — месяц является подготовкой или следствием того, что требует год."},
+ "he": {"titulo":"לוח אנרגיה חודשי","nasc":"תאריך לידה","item":"פריט","valor":"ערך",
+        "mes":"חודש ההתייחסות","cv":"מסלול החיים (אנרגיה אישית)","ap":"שנה אישית",
+        "em":"אנרגיית החודש (אוניברסאלית)","ep":"אנרגיה אישית בחודש","mp":"מספר מאסטר רשום",
+        "calc":"כיצד אנו מחשבים","sig":"מה משמעות המספרים הללו",
+        "t_em":"אנרגיית החודש","t_ep":"האנרגיה שלך בחודש זה","t_ap":"השנה האישית שלך",
+        "uso":"כיצד להשתמש בחודש זה",
+        "uso_txt":"השנה האישית מציגה את נושא השנה; האנרגיה האישית של החודש מציגה מה דורש תשומת לב כעת בתוך הנושא הזה. כאשר השניים חופפים, החודש מרכז את נושא השנה; כאשר הם שונים, החודש הוא הכנה או תוצאה של מה שהשנה דורשת."},
+ "ar": {"titulo":"تقويم الطاقة الشهري","nasc":"تاريخ الميلاد","item":"البند","valor":"القيمة",
+        "mes":"شهر المرجع","cv":"مسار الحياة (الطاقة الشخصية)","ap":"السنة الشخصية",
+        "em":"طاقة الشهر (الكونية)","ep":"الطاقة الشخصية في الشهر","mp":"رقم الأستاذ المسجل",
+        "calc":"كيف نحسب","sig":"ماذا تعني هذه الأرقام",
+        "t_em":"طاقة الشهر","t_ep":"طاقتك في هذا الشهر","t_ap":"سنتك الشخصية",
+        "uso":"كيف تستفيد من هذا الشهر",
+        "uso_txt":"تُظهر السنة الشخصية موضوع السنة؛ وتُظهر الطاقة الشخصية للشهر ما يستدعي الانتباه الآن داخل هذا الموضوع. عندما يتطابق الاثنان، يركز الشهر على موضوع السنة؛ وعندما يختلفان، يكون الشهر تحضيرًا أو نتيجة لما تطلبه السنة."},
+ "id": {"titulo":"KALENDER ENERGI BULANAN","nasc":"Tanggal lahir","item":"Butir","valor":"Nilai",
+        "mes":"Bulan acuan","cv":"Jalur Hidup (energi pribadi)","ap":"Tahun Pribadi",
+        "em":"Energi Bulan (universal)","ep":"Energi Pribadi di Bulan Ini","mp":"Angka master tercatat",
+        "calc":"CARA KAMI MENGHITUNG","sig":"ARTI ANGKA-ANGKA INI",
+        "t_em":"Energi Bulan","t_ep":"Energi Anda Bulan Ini","t_ap":"Tahun Pribadi Anda",
+        "uso":"Cara memakai bulan ini",
+        "uso_txt":"Tahun Pribadi menunjukkan tema tahun itu; Energi Pribadi Bulan menunjukkan apa yang perlu perhatian sekarang di dalam tema tersebut. Bila keduanya sama, bulan itu memusatkan pokok tahun; bila berbeda, bulan itu persiapan atau akibat dari apa yang diminta tahun."},
+ "tr": {"titulo":"AYLIK ENERJİ TAKVİMİ","nasc":"Doğum tarihi","item":"Kalem","valor":"Değer",
+        "mes":"Referans ayı","cv":"Yaşam Yolu (kişisel enerji)","ap":"Kişisel Yıl",
+        "em":"Ayın Enerjisi (evrensel)","ep":"Ay İçindeki Kişisel Enerji","mp":"Kayıtlı usta sayı",
+        "calc":"NASIL HESAPLIYORUZ","sig":"BU SAYILAR NE ANLAMA GELİYOR",
+        "t_em":"Ayın Enerjisi","t_ep":"Bu Ayki Enerjiniz","t_ap":"Kişisel Yılınız",
+        "uso":"Bu ay nasıl kullanılır",
+        "uso_txt":"Kişisel Yıl, yılın temasını gösterir; Ayın Kişisel Enerjisi, bu temanın içinde şu anda nelere dikkat edilmesi gerektiğini gösterir. İkisi örtüştüğünde ay, yılın konusunu yoğunlaştırır; ayrıldığında ay, yılın istediğinin hazırlığı ya da sonucudur."},
+ "vi": {"titulo":"LỊCH NĂNG LƯỢNG HÀNG THÁNG","nasc":"Ngày sinh","item":"Mục","valor":"Giá trị",
+        "mes":"Tháng tham chiếu","cv":"Đường Đời (năng lượng cá nhân)","ap":"Năm Cá Nhân",
+        "em":"Năng Lượng Tháng (phổ quát)","ep":"Năng Lượng Cá Nhân Trong Tháng","mp":"Số bậc thầy đã ghi",
+        "calc":"CÁCH CHÚNG TÔI TÍNH","sig":"NHỮNG CON SỐ NÀY CÓ NGHĨA GÌ",
+        "t_em":"Năng Lượng Tháng","t_ep":"Năng Lượng Của Bạn Tháng Này","t_ap":"Năm Cá Nhân Của Bạn",
+        "uso":"Cách dùng tháng này",
+        "uso_txt":"Năm Cá Nhân cho thấy chủ đề của năm; Năng Lượng Cá Nhân của Tháng cho thấy điều gì cần chú ý ngay trong chủ đề đó. Khi hai điều trùng nhau, tháng tập trung vào chủ đề của năm; khi khác nhau, tháng là sự chuẩn bị hoặc hệ quả của điều năm đòi hỏi."},
+}
+
+
+def _leitura_energia(n, lang="pt"):
+    """Leitura do mes. O texto de LEITURAS_ENERGIA e portugues; nos demais
+    idiomas devolve vazio para o PDF nao vazar portugues (a secao de
+    significado vem de get_sig_full, que e traduzida)."""
+    if lang not in ("pt",):
+        return ""
     try:
         return LEITURAS_ENERGIA.get(int(n), "Energia em transição.")
     except (TypeError, ValueError):
@@ -2037,29 +2178,36 @@ def _leitura_energia(n):
 def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
     global ENTRELINHA
     ENTRELINHA = 1.30
+    CT = CAL_TXT.get(lang, CAL_TXT["pt"])
+    # FONTE DO IDIOMA (10/12): a funcao usava FONTE/FN globais, herdadas do
+    # PDF anterior. Em japones/chines isso imprimia "\x00" — texto traduzido,
+    # glifo inexistente. Fixar aqui cobre a funcao inteira.
+    global FONTE, FN, _LANG_PAG
+    FONTE, FN = fonte_para(lang)
+    _LANG_PAG = lang
     path = os.path.join(TMP, f"p_calendario_{uuid.uuid4().hex[:8]}.pdf")
     doc = SimpleDocTemplate(path, pagesize=A4, leftMargin=50, rightMargin=50,
                             topMargin=38, bottomMargin=34)
     e = []
     e.append(Spacer(1, 8))
-    e.append(Paragraph("CALENDÁRIO MENSAL ENERGÉTICO",
+    e.append(Paragraph(CT.get("titulo", "CALENDÁRIO MENSAL ENERGÉTICO"),
                        _estilo("cal_t", FN, 16, GOLD, TA_CENTER, sa=6)))
     e.append(Paragraph(nome_exib, _estilo("cal_n", FN, 12, DARK, TA_CENTER, sa=2)))
-    e.append(Paragraph(f"Nascimento: {dados.get('nascimento', '-')}",
+    e.append(Paragraph(f"{CT.get('nasc', 'Nascimento')}: {dados.get('nascimento', '-')}",
                        _estilo("cal_nb", FONTE, 9, GRAY, TA_CENTER, sa=6)))
 
     # --- Tabela dos números (rótulos elegantes, campos vazios ocultos) ---
     ROTULOS = {
-        "mes": "Mês de referência",
-        "caminho_vida": "Caminho de Vida (energia pessoal)",
-        "ano_pessoal": "Ano Pessoal",
-        "energia_mes": "Energia do Mês (universal)",
-        "energia_pessoal_mes": "Energia Pessoal no Mês",
-        "mes_pessoal_mestre": "Número-mestre registrado",
+        "mes": CT.get("mes", "Mês de referência"),
+        "caminho_vida": CT.get("cv", "Caminho de Vida (energia pessoal)"),
+        "ano_pessoal": CT.get("ap", "Ano Pessoal"),
+        "energia_mes": CT.get("em", "Energia do Mês (universal)"),
+        "energia_pessoal_mes": CT.get("ep", "Energia Pessoal no Mês"),
+        "mes_pessoal_mestre": CT.get("mp", "Número-mestre registrado"),
     }
     ORDEM = ["mes", "caminho_vida", "ano_pessoal",
              "energia_mes", "energia_pessoal_mes", "mes_pessoal_mestre"]
-    linhas = [["Item", "Valor"]]
+    linhas = [[CT.get("item", "Item"), CT.get("valor", "Valor")]]
     for chave in ORDEM:
         valor = dados.get(chave)
         if valor in (None, ""):
@@ -2070,6 +2218,10 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         ("BACKGROUND", (0, 0), (-1, 0), GOLD),
         ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
         ("FONTSIZE", (0, 0), (-1, -1), 9),
+        # FONTE NA TABELA (10/12): a Table usa Helvetica por padrao e IGNORA a
+        # fonte do Paragraph. Em japones/chines as celulas saiam "\x00\x00".
+        # FONTNAME por idioma corrige — mesma armadilha do disco/tabela.py.
+        ("FONTNAME", (0, 0), (-1, -1), FONTE),
         ("GRID", (0, 0), (-1, -1), 0.4, GRAY),
         ("BACKGROUND", (0, 1), (-1, -1), LGRAY),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -2081,7 +2233,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
     rastro = dados.get("rastro", "")
     if rastro:
         st_rastro = _estilo("cal_rastro", FONTE, 9, DARK, TA_LEFT)
-        box = Table([[Paragraph("<b>COMO CALCULAMOS</b>", st_rastro)],
+        box = Table([[Paragraph("<b>%s</b>" % CT.get("calc", "COMO CALCULAMOS"), st_rastro)],
                      [Paragraph(rastro.replace(" · ", "<br/>"), st_rastro)]],
                     colWidths=[485])
         box.setStyle(TableStyle([
@@ -2097,7 +2249,7 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         e.append(Spacer(1, 4))
 
     # --- Leituras compostas ---
-    e.append(Paragraph("O QUE ESTES NÚMEROS SIGNIFICAM",
+    e.append(Paragraph(CT.get("sig", "O QUE ESTES NÚMEROS SIGNIFICAM"),
                        _estilo("cal_sec", FN, 10, GOLD, TA_LEFT, sa=2)))
     mestre = dados.get("mes_pessoal_mestre")
     # O calendario listava os numeros e UMA linha de leitura por numero: 12
@@ -2106,9 +2258,9 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
     # tem: significado, aspecto positivo, negativo e licao.
     from dicionarios import get_sig_full
     for chave, titulo in [
-        ("energia_mes", "Energia do Mês"),
-        ("energia_pessoal_mes", "Sua Energia neste Mês"),
-        ("ano_pessoal", "Seu Ano Pessoal"),
+        ("energia_mes", CT.get("t_em", "Energia do Mês")),
+        ("energia_pessoal_mes", CT.get("t_ep", "Sua Energia neste Mês")),
+        ("ano_pessoal", CT.get("t_ap", "Seu Ano Pessoal")),
     ]:
         n = dados.get(chave)
         if n in (None, ""):
@@ -2127,15 +2279,15 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
         e.append(Paragraph(f"<b>{titulo} — {n}</b>"
                            + (f" · {_nm}" if _nm else ""),
                            _estilo("cal_l1", FN, 10, GOLD, TA_LEFT, sa=2)))
-        e.append(Paragraph(_leitura_energia(usar),
+        e.append(Paragraph(_leitura_energia(usar, lang),
                            _estilo("cal_l2", FONTE, 9, DARK, TA_JUSTIFY, sa=3)))
         _partes = []
         if _pos:
-            _partes.append("<b>Aspectos Positivos:</b> %s" % _pos)
+            _partes.append("<b>%s:</b> %s" % (t("positivo", lang), _pos))
         if _neg:
-            _partes.append("<b>Aspectos Negativos:</b> %s" % _neg)
+            _partes.append("<b>%s:</b> %s" % (t("negativo", lang), _neg))
         if _lic:
-            _partes.append("<b>Lição de Vida:</b> %s" % _lic)
+            _partes.append("<b>%s:</b> %s" % (t("licao", lang), _lic))
         if _partes:
             e.append(Paragraph(" ".join(_partes),
                                _estilo("cal_l3", FONTE, 9, DARK, TA_JUSTIFY, sa=6)))
@@ -2144,11 +2296,8 @@ def gerar_pdf_calendario(dados, lang="pt", nome_exib=""):
     if dados.get("rastro"):
         e.append(Spacer(1, 4))
         e.append(Paragraph(
-            "<b>Como usar este mês:</b> o Ano Pessoal mostra o tema do ano; "
-            "a Energia Pessoal do Mês mostra o que pede atenção agora "
-            "dentro desse tema. Quando os dois coincidem, o mês concentra "
-            "o assunto do ano; quando divergem, o mês é preparação ou "
-            "consequência do que o ano pede.",
+            "<b>%s:</b> %s" % (CT.get("uso", "Como usar este mês"),
+                                CT.get("uso_txt", "")),
             _estilo("cal_uso", FONTE, 9, DARK, TA_JUSTIFY, sa=6)))
 
     doc.build(e)

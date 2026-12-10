@@ -50,6 +50,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from referencia.precos import (VALORES, SIMBOLO, PRECO_DISPLAY,
                                PRODUTO_FAIXA, CASAS,
                                preco_local, preco_display)
+# t() traduz rotulos fixos de PDF (positivo/negativo/licao) nos 14 idiomas
+from dicionarios import t
 # ===== FONTES CJK (ja/zh) — restaura glifos kanji nos PDFs (07/11/2026) =====
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
@@ -1234,11 +1236,11 @@ def gerar_pdf_ong(dados, lang="pt", nome_exib=""):
                 continue
             _p = []
             if _pos:
-                _p.append("<b>Aspectos Positivos:</b> %s" % _pos)
+                _p.append("<b>%s:</b> %s" % (t("positivo", lang), _pos))
             if _neg:
-                _p.append("<b>Aspectos Negativos:</b> %s" % _neg)
+                _p.append("<b>%s:</b> %s" % (t("negativo", lang), _neg))
             if _lic:
-                _p.append("<b>Lição de Vida:</b> %s" % _lic)
+                _p.append("<b>%s:</b> %s" % (t("licao", lang), _lic))
             if _p:
                 e.append(Paragraph("<b>Energia %s — %s</b>" % (_en, _nm),
                                    estilo(9, True, GOLD, TA_LEFT, 0, 2, lang=lang)))
