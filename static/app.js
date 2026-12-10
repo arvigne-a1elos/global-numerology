@@ -969,7 +969,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=c8e40a31')
+  fetch('/static/partials/produtos.html?v=b242fa0b')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

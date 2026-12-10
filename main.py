@@ -2005,7 +2005,10 @@ def regenerar_pdf_por_meta(meta):
             _lista_ex = []
             for _k in ("numero_existente", "numero_existente2", "numero_existente3"):
                 _v = str(meta.get(_k) or "").strip()
-                if _v and len(_v) >= 3:
+                # NUMERO ELEITORAL TEM 2 DIGITOS (vereador) ate 5 (estadual/
+                # federal) e o senador 2. Exigir 3 descartava os numeros
+                # curtos que o cliente digitou na mascara nova (10/12).
+                if _v and len(_v) >= 2:
                     try:
                         _lista_ex.append({"numero": _v,
                                           "energia": _red(sum(int(d) for d in _v))})

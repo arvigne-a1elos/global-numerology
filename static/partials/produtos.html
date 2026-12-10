@@ -378,11 +378,11 @@
                 <button class="btn btn-full" onclick="toggleForm('form-eleitoral')" data-i18n="start_eleitoral">Calcular Nº Eleitoral</button>
                 <!-- Formulário do Nº Eleitoral (aparece ao clicar) -->
                 <form id="form-eleitoral" class="hidden" onsubmit="return false">    
-                    <label data-i18n-form="f_nome_candidato">Nome completo do candidato</label>
-                    <input id="eleiNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                    <label data-i18n="elei_tres">Informe até 3 nomes do candidato para comparar.</label>
-                    <input id="eleiNome2" type="text" placeholder="Nome 2 (opcional)">
-                    <input id="eleiNome3" type="text" placeholder="Nome 3 (opcional)">
+                    <label data-i18n-form="f_nome_candidato">Número eleitoral atual (ou pretendido)</label>
+                    <input id="eleiNome" type="text" inputmode="numeric" maxlength="7" data-i18n-ph="ph_num1" placeholder="Ex.: 45123">
+                    <label data-i18n="elei_tres">Informe até 3 números eleitorais para comparar.</label>
+                    <input id="eleiNome2" type="text" inputmode="numeric" maxlength="7" data-i18n-ph="ph_num2" placeholder="Número 2 (opcional)">
+                    <input id="eleiNome3" type="text" inputmode="numeric" maxlength="7" data-i18n-ph="ph_num3" placeholder="Número 3 (opcional)">
                     <label data-i18n-form="f_cargo2">Cargo</label>
                     <select id="eleiCargo">
                         <option value="vereador" data-i18n-form="c_vereador">Vereador</option>

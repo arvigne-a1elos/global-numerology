@@ -917,7 +917,10 @@ window.PRODUTO_UI = window.PRODUTO_UI || {
   nome_evento:  { nomes:3, energia:3, sexo:false, tipo:["show","congresso","festa","curso","palestra"] },
   /* --- produtos com seletor de energia --- */
   urna:        { nomes:3, energia:8, sexo:false, tipo:null },
-  eleitoral:   { nomes:3, energia:8, sexo:false, tipo:null },
+  /* ELEITORAL PEDE NUMERO, NAO NOME (Antonio, 10/12). O rotulo, o
+     placeholder e o teclado numerico vem de `numero:true`. O valor sai como
+     numero_existente/2/3, que e o campo que o servidor e o PDF ja leem. */
+  eleitoral:   { nomes:3, numero:true, energia:8, sexo:false, tipo:null },
   artistico:   { nomes:3, energia:2, sexo:false, tipo:null },
   bebe:        { nomes:3, energia:8, sexo:false, tipo:null },
   assinatura:  { nomes:3, energia:8, sexo:false, tipo:null },
@@ -970,48 +973,71 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
   var rotColeta = {
     pt: { sub_pre:'Preencha e escolha a energia desejada', sub_ene:'Energia selecionada',
           nome:'Nome', opc:'(opcional)', tem:'Informe até', tem2:'nomes. A IA sugere 1 bônus com a energia escolhida.',
-          energia:'Energia desejada (1-9):' },
+          energia:'Energia desejada (1-9):',
+          temNum:'Informe até 3 números eleitorais para comparar. Deixe em branco os que ainda não tem.' },
     en: { sub_pre:'Fill in and choose the desired energy', sub_ene:'Selected energy',
           nome:'Name', opc:'(optional)', tem:'Enter up to', tem2:'names. The AI suggests one bonus with the chosen energy.',
+          temNum:"Enter up to 3 electoral numbers to compare. Leave blank the ones you don't have yet.",
           energia:'Desired energy (1-9):' },
     es: { sub_pre:'Complete y elija la energía deseada', sub_ene:'Energía seleccionada',
           nome:'Nombre', opc:'(opcional)', tem:'Informe hasta', tem2:'nombres. La IA sugiere 1 bono con la energía elegida.',
+          temNum:"Informe hasta 3 números electorales para comparar. Deje en blanco los que aún no tiene.",
           energia:'Energía deseada (1-9):' },
     it: { sub_pre:'Compila e scegli l\'energia desiderata', sub_ene:'Energia selezionata',
           nome:'Nome', opc:'(facoltativo)', tem:'Inserisci fino a', tem2:'nomi. L\'IA suggerisce 1 bonus con l\'energia scelta.',
+          temNum:"Inserisci fino a 3 numeri elettorali da confrontare. Lascia vuoti quelli che non hai ancora.",
           energia:'Energia desiderata (1-9):' },
     fr: { sub_pre:'Remplissez et choisissez l\'énergie souhaitée', sub_ene:'Énergie sélectionnée',
           nome:'Nom', opc:'(facultatif)', tem:'Indiquez jusqu\'à', tem2:'noms. L\'IA propose 1 bonus avec l\'énergie choisie.',
+          temNum:"Indiquez jusqu'à 3 numéros électoraux à comparer. Laissez vides ceux que vous n'avez pas encore.",
           energia:'Énergie souhaitée (1-9) :' },
     de: { sub_pre:'Ausfüllen und die gewünschte Energie wählen', sub_ene:'Gewählte Energie',
           nome:'Name', opc:'(optional)', tem:'Geben Sie bis zu', tem2:'Namen ein. Die KI schlägt 1 Bonus mit der gewählten Energie vor.',
+          temNum:"Geben Sie bis zu 3 Wählernummern zum Vergleich ein. Lassen Sie die leer, die Sie noch nicht haben.",
           energia:'Gewünschte Energie (1-9):' },
     ja: { sub_pre:'入力して希望のエネルギーを選んでください', sub_ene:'選択したエネルギー',
           nome:'名前', opc:'（任意）', tem:'最大', tem2:'件の名前を入力してください。AIが選んだエネルギーのボーナスを1件提案します。',
+          temNum:"比較する選挙番号を最大3つ入力してください。まだお持ちでないものは空欄にしてください。",
           energia:'希望のエネルギー（1-9）:' },
     zh: { sub_pre:'请填写并选择希望的能量', sub_ene:'已选能量',
           nome:'姓名', opc:'（可选）', tem:'最多填写', tem2:'个姓名。AI 会按所选能量推荐 1 个赠品。',
+          temNum:"最多填写 3 个选举号码进行对比。还没有的请留空。",
           energia:'希望的能量（1-9）：' },
     ru: { sub_pre:'Заполните и выберите желаемую энергию', sub_ene:'Выбранная энергия',
           nome:'Имя', opc:'(необязательно)', tem:'Введите до', tem2:'имён. ИИ предложит 1 бонус с выбранной энергией.',
+          temNum:"Введите до 3 избирательных номеров для сравнения. Оставьте пустыми те, которых у вас ещё нет.",
           energia:'Желаемая энергия (1–9):' },
     he: { sub_pre:'מלאו ובחרו את האנרגיה הרצויה', sub_ene:'אנרגיה נבחרת',
           nome:'שם', opc:'(רשות)', tem:'הזינו עד', tem2:'שמות. ה-AI מציע בונוס אחד עם האנרגיה שנבחרה.',
+          temNum:"הזינו עד 3 מספרי בחירות להשוואה. השאירו ריק את אלה שאין לכם עדיין.",
           energia:'אנרגיה רצויה (1-9):' },
     ar: { sub_pre:'املأ واختر الطاقة المطلوبة', sub_ene:'الطاقة المختارة',
           nome:'الاسم', opc:'(اختياري)', tem:'أدخل حتى', tem2:'أسماء. يقترح الذكاء الاصطناعي مكافأة واحدة بالطاقة المختارة.',
+          temNum:"أدخل حتى 3 أرقام انتخابية للمقارنة. اترك فارغًا ما ليس لديك بعد.",
           energia:'الطاقة المطلوبة (1-9):' },
     id: { sub_pre:'Isi dan pilih energi yang diinginkan', sub_ene:'Energi terpilih',
           nome:'Nama', opc:'(opsional)', tem:'Masukkan hingga', tem2:'nama. AI menyarankan 1 bonus dengan energi yang dipilih.',
+          temNum:"Masukkan hingga 3 nomor pemilu untuk dibandingkan. Kosongkan yang belum Anda miliki.",
           energia:'Energi yang diinginkan (1-9):' },
     tr: { sub_pre:'Doldurun ve istediğiniz enerjiyi seçin', sub_ene:'Seçilen enerji',
           nome:'Ad', opc:'(isteğe bağlı)', tem:'En fazla', tem2:'ad girin. Yapay zeka seçilen enerjiyle 1 bonus önerir.',
+          temNum:"Karşılaştırmak için en fazla 3 seçim numarası girin. Henüz sahip olmadıklarınızı boş bırakın.",
           energia:'İstenen enerji (1-9):' },
     vi: { sub_pre:'Điền và chọn năng lượng mong muốn', sub_ene:'Năng lượng đã chọn',
           nome:'Tên', opc:'(tùy chọn)', tem:'Nhập tối đa', tem2:'tên. AI gợi ý 1 quà tặng theo năng lượng đã chọn.',
+          temNum:"Nhập tối đa 3 số bầu cử để so sánh. Để trống những số bạn chưa có.",
           energia:'Năng lượng mong muốn (1-9):' }
   };
   var RC = rotColeta[lang] || rotColeta.pt;
+  /* Numero eleitoral (10/12): o campo nao pede nome. */
+  var rotNumero = {
+    pt:'Número eleitoral', en:'Electoral number', es:'Número electoral',
+    it:'Numero elettorale', fr:'Numéro électoral', de:'Wählernummer',
+    ja:'選挙番号', zh:'选举号码', ru:'Избирательный номер',
+    he:'מספר בחירות', ar:'الرقم الانتخابي', id:'Nomor pemilu',
+    tr:'Seçim numarası', vi:'Số bầu cử'
+  };
+  var RN = rotNumero[lang] || rotNumero.pt;
 
   var H = [];
   /* estilos inline pelo mesmo motivo do overlay: nao depender do style.css */
@@ -1087,16 +1113,31 @@ window.abrirColeta = window.abrirColeta || function (produto, ctx) {
                  || (window.DADO_LABEL && window.DADO_LABEL.pt && window.DADO_LABEL.pt[produto])
                  || t.calc_nome
                  || 'Nome';
-    H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + labelNome + ':</p>');
-    for (var i = 1; i <= ui.nomes; i++) {
-      H.push('<input id="coletaNome' + i + '" class="modal-input" type="text" '
-           + 'placeholder="' + RC.nome + ' ' + i + (i > 1 ? ' ' + RC.opc : '') + '" '
-           + 'style="margin-top:6px;width:100%;padding:10px;background:#111;color:#fff;'
-           + 'border:1px solid #333;border-radius:6px">');
-    }
-    if (ui.nomes > 1) {
-      H.push('<p style="color:#777;font-size:.72rem;margin:8px 0 0">'
-           + RC.tem + ' ' + ui.nomes + ' ' + RC.tem2 + '</p>');
+    if (ui.numero) {
+      H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + RN + ':</p>');
+      for (var n1 = 1; n1 <= ui.nomes; n1++) {
+        H.push('<input id="coletaNome' + n1 + '" class="modal-input" type="text" '
+             + 'inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" '
+             + 'placeholder="' + RN + ' ' + n1 + (n1 > 1 ? ' ' + RC.opc : '') + '" '
+             + 'style="margin-top:6px;width:100%;padding:10px;background:#111;color:#fff;'
+             + 'border:1px solid #333;border-radius:6px">');
+      }
+      if (ui.nomes > 1) {
+        H.push('<p style="color:#777;font-size:.72rem;margin:8px 0 0">'
+             + RC.temNum + '</p>');
+      }
+    } else {
+      H.push('<p style="color:#ccc;font-size:.85rem;margin:0 0 6px">' + labelNome + ':</p>');
+      for (var i = 1; i <= ui.nomes; i++) {
+        H.push('<input id="coletaNome' + i + '" class="modal-input" type="text" '
+             + 'placeholder="' + RC.nome + ' ' + i + (i > 1 ? ' ' + RC.opc : '') + '" '
+             + 'style="margin-top:6px;width:100%;padding:10px;background:#111;color:#fff;'
+             + 'border:1px solid #333;border-radius:6px">');
+      }
+      if (ui.nomes > 1) {
+        H.push('<p style="color:#777;font-size:.72rem;margin:8px 0 0">'
+             + RC.tem + ' ' + ui.nomes + ' ' + RC.tem2 + '</p>');
+      }
     }
   }
   /* --- data de nascimento (produtos de cálculo) --- */
@@ -2475,6 +2516,25 @@ window.montarSeletorEnergia = window.montarSeletorEnergia || function(containerI
            + '&dado=' + encodeURIComponent(nomes[0]);
     if (nomes[1]) qs += '&dado2=' + encodeURIComponent(nomes[1]);
     if (nomes[2]) qs += '&dado3=' + encodeURIComponent(nomes[2]);
+    /* ELEITORAL (10/12): o produto trabalha com NUMERO. O que o cliente
+       digita vai como numero_existente/2/3, que e o campo que o servidor e o
+       PDF leem. Vai tambem em dado* para nao quebrar rota antiga. */
+    if (ui.numero) {
+      var _nums = [];
+      for (var k = 0; k < nomes.length; k++) {
+        var _sN = String(nomes[k] || '').replace(/\D+/g, '');
+        if (_sN) _nums.push(_sN);
+      }
+      if (!_nums.length) {
+        var tN = (window.translations && translations[lang]) || {};
+        alert(tN.preencher_numeros || 'Informe o número.');
+        return;
+      }
+      if (_nums[0]) qs += '&numero_existente=' + encodeURIComponent(_nums[0]);
+      if (_nums[1]) qs += '&numero_existente2=' + encodeURIComponent(_nums[1]);
+      if (_nums[2]) qs += '&numero_existente3=' + encodeURIComponent(_nums[2]);
+      nomes = _nums;
+    }
     qs += '&nome=' + encodeURIComponent(nomes[0]);
     var _nascD = val(document.getElementById('coletaNasc'));
     if (_nascD) {
