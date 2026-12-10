@@ -120,7 +120,7 @@ const languages = [
 
 // ===== TRADUÇÕES (14 IDIOMAS) =====
 const translations = {
-    pt: {
+    pt: { codigo_dica: "Digite o código em CAIXA ALTA, com os símbolos. Letra minúscula também é aceita.",
         hero_title: "MAPA NUMEROLÓGICO",
         hero_subtitle: "Descubra o que os números revelam sobre você",
         hero_desc: "Uma jornada de autoconhecimento baseada na numerologia pitagórica. Seu mapa pessoal revela talentos, desafios e caminhos através dos números que regem sua vida.",
@@ -401,7 +401,7 @@ const translations = {
         sig_destino: "Onde suas escolhas e seu potencial podem te levar no futuro.",
         }
     },
-    en: {
+    en: { codigo_dica: "Type the code in UPPERCASE, with the symbols. Lowercase is also accepted.",
         hero_title: "NUMEROLOGICAL MAP",
         hero_subtitle: "Discover what the numbers reveal about you",
         hero_desc: "A journey of self-knowledge based on Pythagorean numerology. Your personal map reveals talents, challenges and paths through the numbers that rule your life.",
@@ -665,7 +665,7 @@ const translations = {
         sig_destino: "Where your choices and your potential can take you in the future.",
        }
     },
-    es: { 
+    es: { codigo_dica: "Escriba el código en MAYÚSCULAS, con los símbolos. También se aceptan minúsculas.", 
         hero_title: "MAPA NUMEROLÓGICO",
         hero_subtitle: "Descubre lo que los números revelan sobre ti",
         hero_desc: "Un viaje de autoconocimiento basado en la numerología pitagórica. Tu mapa personal revela talentos, desafíos y caminos a través de los números que rigen tu vida.",
@@ -929,7 +929,7 @@ const translations = {
         sig_destino: "A dónde pueden llevarte tus elecciones y tu potencial en el futuro.",
         }
     },
-    it: { 
+    it: { codigo_dica: "Digita il codice in MAIUSCOLO, con i simboli. Sono accettate anche le minuscole.", 
         hero_title: "MAPA NUMEROLOGICO",
         hero_subtitle: "Scopri cosa rivelano i numeri su di te",
         hero_desc: "Un viaggio di conoscenza di sé basato sulla numerologia pitagorica. La tua mappa personale rivela talenti, sfide e percorsi attraverso i numeri che governano la tua vita.",
@@ -1193,7 +1193,7 @@ const translations = {
         download: "Scarica PDF",
         }   
     },
-    fr: {
+    fr: { codigo_dica: "Saisissez le code en MAJUSCULES, avec les symboles. Les minuscules sont aussi acceptées.",
         hero_title: "CARTE NUMÉROLOGIQUE",
         hero_subtitle: "Découvrez ce que les nombres révèlent sur vous",
         hero_desc: "Un voyage de connaissance de soi basé sur la numérologie pythagoricienne. Votre carte personnelle révèle talents, défis et chemins à travers les nombres qui régissent votre vie.",
@@ -1457,7 +1457,7 @@ const translations = {
         sig_destino: "Où vos choix et votre potentiel peuvent vous mener à l'avenir.",
         }    
     },
-    de: {
+    de: { codigo_dica: "Geben Sie den Code in GROSSBUCHSTABEN ein, mit den Symbolen. Kleinbuchstaben werden ebenfalls akzeptiert.",
         hero_title: "NUMEROLOGISCHE KARTE",
         hero_subtitle: "Entdecken Sie, was die Zahlen über Sie verraten",
         hero_desc: "Eine Reise der Selbsterkenntnis auf Basis der pythagoreischen Numerologie. Ihre persönliche Karte offenbart Talente, Herausforderungen und Wege durch die Zahlen, die Ihr Leben bestimmen.",
@@ -1721,7 +1721,7 @@ const translations = {
         sig_destino: "Wohin deine Entscheidungen und dein Potenzial dich in der Zukunft führen können.",
         }    
     },
-    ja: {
+    ja: { codigo_dica: "コードは記号を含め、大文字で入力してください。小文字でも受け付けます。",
         hero_title: "数秘術マップ",
         hero_subtitle: "数字があなたについて明かすことを発見しましょう",
         hero_desc: "ピタゴラス数秘術に基づく自己認識の旅。あなたの個人マップは、人生を支配する数字を通して才能、課題、道筋を明らかにします。",
@@ -1985,7 +1985,7 @@ const translations = {
         sig_destino: "あなたの選択と可能性が未来に導く場所。",
         }        
     },
-    zh: {
+    zh: { codigo_dica: "请用大写输入代码，并包含符号。小写字母同样接受。",
         hero_title: "数字命理图",
         hero_subtitle: "发现数字揭示的关于你的一切",
         hero_desc: "基于毕达哥拉斯数字命理学的自我认知之旅。你的个人图通过支配你生命的数字揭示才能、挑战和路径。",
@@ -2249,7 +2249,7 @@ const translations = {
         sig_destino: "你的选择和潜力能在未来带你走向何方。",
         }    
     },
-    ru: {
+    ru: { codigo_dica: "Введите код ЗАГЛАВНЫМИ буквами, вместе с символами. Строчные буквы тоже принимаются.",
         hero_title: "НУМЕРОЛОГИЧЕСКАЯ КАРТА",
         hero_subtitle: "Узнайте, что числа раскрывают о вас",
         investidores_titulo: "Инвесторы и партнёры",
@@ -2516,7 +2516,7 @@ const translations = {
         sig_destino: "Куда ваши выборы и ваш потенциал могут привести вас в будущем.",
         }    
     },
-    he: {
+    he: { codigo_dica: "הזינו את הקוד באותיות גדולות, כולל הסימנים. אותיות קטנות מתקבלות גם כן.",
         hero_title: "מפה נומרולוגית",
         hero_subtitle: "גלו מה המספרים חושפים עליכם",
         hero_desc: "מסע של גילוי עצמי המבוסס על נומרולוגיה פיתגורית. המפה האישית שלכם חושפת כישרונות, אתגרים ונתיבים דרך המספרים השולטים בחייכם.",
@@ -2780,7 +2780,7 @@ const translations = {
         sig_destino: "לאן הבחירות שלך והפוטנציאל שלך יכולים להוביל אותך בעתיד.",
         }    
     },
-    ar: {
+    ar: { codigo_dica: "أدخل الرمز بحروف كبيرة، مع الرموز. الحروف الصغيرة مقبولة أيضًا.",
         hero_title: "خريطة الأعداد",
         hero_subtitle: "اكتشف ما تكشفه الأرقام عنك",
         hero_desc: "رحلة لاكتشاف الذات مبنية على علم الأعداد الفيثاغوري. خريطتك الشخصية تكشف المواهب والتحديات والمسارات عبر الأرقام التي تحكم حياتك.",
@@ -3044,7 +3044,7 @@ const translations = {
         sig_destino: "أين يمكن أن تقودك خياراتك وإمكاناتك في المستقبل.",
         }    
     },
-    id: {
+    id: { codigo_dica: "Masukkan kode dalam HURUF BESAR, beserta simbolnya. Huruf kecil juga diterima.",
         hero_title: "PETA NUMEROLOGI",
         hero_subtitle: "Temukan apa yang angka-angka ungkapkan tentang Anda",
         hero_desc: "Perjalanan pengenalan diri berdasarkan numerologi Pythagoras. Peta pribadi Anda mengungkap bakat, tantangan, dan jalan melalui angka-angka yang mengatur hidup Anda.",
@@ -3323,7 +3323,7 @@ const translations = {
             sig_destino: "Ke mana pilihan dan potensi Anda dapat membawa Anda di masa depan.",
         }
     },
-    tr: {
+    tr: { codigo_dica: "Kodu BÜYÜK HARFLE, sembolleriyle birlikte girin. Küçük harf de kabul edilir.",
         hero_title: "NUMEROLOJİ HARİTASI",
         hero_subtitle: "Sayıların sizin hakkınızda neler ortaya koyduğunu keşfedin",
         hero_desc: "Pisagor numerolojisine dayalı bir öz keşif yolculuğu. Kişisel haritanız, hayatınızı yöneten sayılar aracılığıyla yeteneklerinizi, zorluklarınızı ve yollarınızı ortaya çıkarır.",
@@ -3602,7 +3602,7 @@ const translations = {
             sig_destino: "Seçimlerinizin ve potansiyelinizin sizi gelecekte nereye götürebileceği.",
         }
     }, 
-    vi: {
+    vi: { codigo_dica: "Nhập mã bằng CHỮ HOA, kèm các ký hiệu. Chữ thường cũng được chấp nhận.",
         hero_title: "BẢN ĐỒ THẦN SỐ",
         hero_subtitle: "Khám phá những gì các con số tiết lộ về bạn",
         hero_desc: "Một hành trình tự khám phá dựa trên thần số học Pythagoras. Bản đồ cá nhân của bạn hé lộ tài năng, thử thách và con đường qua những con số chi phối cuộc đời bạn.",

@@ -1618,7 +1618,8 @@ def pay_success(request: Request):
                     else:
                         import pdf_bonus as _pb
                         _pf_b = _pb._code_pdf(_lista_b, pedido=sid,
-                                              empresa=meta.get("empresa") or "")
+                                              empresa=meta.get("empresa") or "",
+                                              lang=meta.get("lang") or "pt")
                         _url_codigos = "/" + _pf_b.replace("\\", "/")
             except Exception as _e:
                 logger.error("bonus: nao consegui preparar os codigos para a pagina: %s", _e)
@@ -2510,7 +2511,8 @@ def _emitir_e_enviar_bonus(session, meta, sid):
     # Gerado sempre, mesmo sem e-mail — fica disponivel na pagina de sucesso.
     try:
         import pdf_bonus as _pb
-        _pdf_bonus = _pb._code_pdf(codigos, pedido=sid, empresa=empresa)
+        _pdf_bonus = _pb._code_pdf(codigos, pedido=sid, empresa=empresa,
+                                   lang=(meta.get("lang") or "pt"))
         logger.info("bonus: pdf do pedido %s em %s", sid, _pdf_bonus)
     except Exception as _e:
         logger.error("bonus: falha ao gerar o PDF do pedido %s: %s", sid, _e)
