@@ -893,7 +893,57 @@ async def sessao_encerrada(request: Request):
     return {"ok": True}
 
 # ===== EMAIL SIMPLES =====
+def _enviar_email_api_http(destinatario, assunto, corpo):
+    """API HTTP de e-mail (Resend) — porta 443, HTTPS.
+
+    POR QUE ISTO EXISTE (09/12): o Render Free bloqueia saida nas portas 25,
+    465, 587 e 2525 desde 16/09/2025. Medido: todas dao timeout, com qualquer
+    senha e qualquer servidor. Nao era credencial — era a rede. A API manda
+    por HTTPS na 443, que ninguem bloqueia, e o plano gratuito do Resend
+    cobre 3.000 e-mails por mes (100 por dia).
+
+    Sem RESEND_API_KEY a funcao devolve False e o envio cai no SMTP, para o
+    dia em que a hospedagem mudar.
+    """
+    chave = os.getenv("RESEND_API_KEY", "").strip()
+    if not chave:
+        return False
+    _rem = os.getenv("EMAIL_FROM") or FROM_EMAIL
+    if "<" not in _rem:
+        _rem = "A1ELOS <%s>" % _rem
+    try:
+        import httpx
+    except Exception:
+        try:
+            import requests as httpx  # type: ignore
+        except Exception:
+            logger.error("email: nem httpx nem requests disponiveis")
+            return False
+    try:
+        r = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": "Bearer " + chave,
+                     "Content-Type": "application/json"},
+            json={"from": _rem, "to": [destinatario],
+                  "subject": assunto, "text": corpo},
+            timeout=15)
+        if getattr(r, "status_code", 0) in (200, 201):
+            logger.info("email: entregue pela API HTTP para %s", destinatario)
+            return True
+        logger.error("email: API respondeu %s %s",
+                     getattr(r, "status_code", "?"), str(getattr(r, "text", ""))[:200])
+        return False
+    except Exception as e:
+        logger.error("email: falha na API HTTP: %s", e)
+        return False
+
+
 def _enviar_email_simples(destinatario, assunto, corpo):
+    # 1) API HTTP primeiro, quando configurada: e o caminho que funciona em
+    #    hospedagem que bloqueia SMTP (o caso do Render Free).
+    if os.getenv("RESEND_API_KEY", "").strip():
+        if _enviar_email_api_http(destinatario, assunto, corpo):
+            return True
     try:
         msg = MIMEMultipart()
         _from = FROM_EMAIL
@@ -904,20 +954,13 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg["To"] = destinatario
         msg["Subject"] = assunto
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
-        # ENVIO Locaweb (09/12): a caixa postal do a1elos.com.br e da Locaweb,
-        # que tem DOIS produtos com servidores diferentes:
-        #   caixa postal (o nosso) -> email-ssl.com.br, porta 465 com SSL
-        #   SMTP Locaweb (site)    -> smtplw.com.br, porta 587
-        # Nao sei daqui qual endpoint responde para esta conta (o sandbox
-        # bloqueia toda porta SMTP), entao tentamos em ordem e ficamos com o
-        # primeiro que autenticar. Assim o envio nao depende de adivinhacao.
+        # SMTP — mantido para quando a hospedagem liberar as portas.
         _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
         _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
         _host = os.getenv("SMTP_HOST") or "email-ssl.com.br"
         _porta = int(os.getenv("SMTP_PORT") or "465")
-        # UMA tentativa so por padrao. Com a lista inteira cada envio gastava
-        # 90 s em timeouts (medido em 09/12) — e o usuario ficava esperando
-        # numa pagina que nunca terminava. O fallback so entra se pedido.
+        # UMA tentativa so: com varias alternativas cada envio gastava 90 s em
+        # timeouts (medido em 09/12) e a pagina do cliente nunca terminava.
         _cands = [(_host, _porta)]
         if os.getenv("SMTP_FALLBACK", "") == "1":
             for _h, _p in (("email-ssl.com.br", 465),
@@ -943,10 +986,11 @@ def _enviar_email_simples(destinatario, assunto, corpo):
             except Exception as _e:
                 _erro = _e
                 logger.warning("SMTP %s:%s falhou: %s", _h, _p, _e)
-        raise _erro if _erro else RuntimeError("SMTP sem configuração")
+        raise _erro if _erro else RuntimeError("SMTP sem configuracao")
     except Exception as e:
         logger.error(f"SMTP: {e}")
         return False
+
 
 # ONG em 14 idiomas (08/12). Antes o PDF inteiro saia em PORTUGUES em
 # qualquer idioma: "VALIDACAO DE NOME DE ENTIDADE", "Natureza:", "Recomendacao:".
