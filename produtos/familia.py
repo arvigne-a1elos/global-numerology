@@ -58,7 +58,9 @@ def _limpar(nome):
 
 
 def _energia_nome(nome):
-    limpo = _limpar(nome)
+    # ROMANIZACAO (Antonio, 10/12): nome em japones/chines/russo somava zero.
+    from referencia.cissay import romanizar as _rom
+    limpo = _limpar(_rom(nome or ""))
     s = sum(_LETRAS.get(c, 0) for c in limpo)
     return reduzir(s), s
 

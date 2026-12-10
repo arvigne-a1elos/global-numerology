@@ -135,7 +135,12 @@ def _formas(cargo_key, lang, genero):
     return f  # (completo, abrev, abrev_total)
 
 def _energia_grafia(texto):
-    limpo = texto.upper().replace(" ", "").replace(".", "").replace("-", "").replace(",", "")
+    # ROMANIZACAO (Antonio, 10/12): o nome de urna em japones/chines/russo
+    # somava zero porque a tabela tem 26 letras latinas. Romaniza antes, e o
+    # detalhamento letra a letra sai nas letras latinas — que e o que o
+    # cliente le e consegue conferir.
+    from referencia.cissay import romanizar as _rom
+    limpo = _rom(str(texto)).upper().replace(" ", "").replace(".", "").replace("-", "").replace(",", "")
     letras = []
     st = 0
     for c in limpo:

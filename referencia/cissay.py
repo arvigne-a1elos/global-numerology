@@ -94,10 +94,108 @@ LETRAS_ESPECIAIS = {
     "Ħ": "H",   # maltês
 }
 
+# ===== ROMANIZACAO (Antonio, 10/12) =====
+# A tabela pitagorica tem 26 letras latinas. Nome em japones, chines, coreano,
+# russo, grego, arabe ou hebraico nao somava nada e o cliente pagava por um PDF
+# zerado. Decisao do Antonio: ROMANIZAR antes de calcular.
+#
+# Desenho: dependencia OPCIONAL. Se a biblioteca nao estiver instalada, o codigo
+# antigo continua valendo (nao quebra a importacao nem o deploy). As bibliotecas
+# de japones e chines pesam (10 MB e 3,6 MB) e por isso nao sao obrigatorias.
+
+_ROM = {}
+
+
+def _rom_jp(texto):
+    """Japones: kana e kanji -> hepburn (Yamada Hanako)."""
+    try:
+        import pykakasi
+        k = _ROM.get("jp")
+        if k is None:
+            k = pykakasi.kakasi()
+            _ROM["jp"] = k
+        return "".join(x.get("hepburn", "") for x in k.convert(texto))
+    except Exception:
+        return ""
+
+
+def _rom_zh(texto):
+    """Chines: ideogramas -> pinyin sem tom (Zhang Wei)."""
+    try:
+        from pypinyin import pinyin, Style
+        return " ".join(x[0] for x in pinyin(texto, style=Style.NORMAL))
+    except Exception:
+        return ""
+
+
+def _rom_ko(texto):
+    """Coreano: transparencia de compatibilidade do Hangul -> romanizacao."""
+    try:
+        from unidecode import unidecode
+        return unidecode(texto)
+    except Exception:
+        return ""
+
+
+def _rom_geral(texto):
+    """Russo, grego, arabe, hebraico, tailandes e o resto: unidecode."""
+    try:
+        from unidecode import unidecode
+        return unidecode(texto)
+    except Exception:
+        return ""
+
+
+def romanizar(nome):
+    """Troca o alfabeto nao latino pelo latino, preservando o resto.
+
+    Nome ja latino volta quase igual (so o acento do vietnamita, do turco, etc.
+    passa pela normalizacao de acentos que ja existia). Nome misto tem cada
+    parte romanizada. Se nada puder ser romanizado, devolve o original — nunca
+    inventa letra.
+    """
+    texto = str(nome or "")
+    if not texto.strip():
+        return texto
+
+    def _bloco(t):
+        # japones: hiragana, katakana, kanji de uso comum
+        if any('\u3040' <= c <= '\u30ff' or '\u4e00' <= c <= '\u9fff'
+               or '\u3400' <= c <= '\u4dbf' for c in t):
+            r = _rom_jp(t)
+            if r.strip():
+                return r
+        # hangul
+        if any('\uac00' <= c <= '\ud7af' for c in t):
+            r = _rom_ko(t)
+            if r.strip():
+                return r
+        return ""
+
+    # separa por caracteres latinos x nao-latinos e romaniza so o trecho nao-latino
+    saida, buffer = [], ""
+    for c in texto:
+        latino = (c.isascii() or '\u00c0' <= c <= '\u024f')
+        if latino:
+            if buffer:
+                saida.append(_bloco(buffer) or _rom_geral(buffer) or buffer)
+                buffer = ""
+            saida.append(c)
+        else:
+            buffer += c
+    if buffer:
+        saida.append(_bloco(buffer) or _rom_geral(buffer) or buffer)
+    return "".join(saida)
+
+
 def normalizar_nome(nome):
     """Remove acentos preservando a letra-base. É=E, Á=A, Ç=C.
-    Aplica as substituições de LETRAS_ESPECIAIS antes de remover acentos."""
+    Aplica as substituições de LETRAS_ESPECIAIS antes de remover acentos.
+    ROMANIZA o que nao for latino (japones, chines, russo, arabe...), para que
+    nome em outro alfabeto tenha energia em vez de zero."""
     n = str(nome).upper()
+    if any(ord(c) > 0x024F for c in n):
+        n = romanizar(str(nome)).upper()
     for orig, sub in LETRAS_ESPECIAIS.items():
         n = n.replace(orig, sub)
     n = unicodedata.normalize("NFD", n)
