@@ -938,6 +938,9 @@ def _enviar_email_api_http(destinatario, assunto, corpo):
         return False
 
 
+_ULTIMO_ERRO_EMAIL = ""
+
+
 def _enviar_email_brevo(destinatario, assunto, corpo):
     """API HTTP da Brevo — painel em PORTUGUES, gratis 300 e-mails/dia.
 
@@ -977,11 +980,16 @@ def _enviar_email_brevo(destinatario, assunto, corpo):
         if getattr(r, "status_code", 0) in (200, 201, 202):
             logger.info("email: entregue pela Brevo para %s", destinatario)
             return True
-        logger.error("email: Brevo respondeu %s %s",
-                     getattr(r, "status_code", "?"), str(getattr(r, "text", ""))[:200])
+        _err = "Brevo %s: %s" % (getattr(r, "status_code", "?"),
+                                 str(getattr(r, "text", ""))[:300])
+        logger.error("email: %s", _err)
+        global _ULTIMO_ERRO_EMAIL
+        _ULTIMO_ERRO_EMAIL = _err
         return False
     except Exception as e:
         logger.error("email: falha na Brevo: %s", e)
+        global _ULTIMO_ERRO_EMAIL
+        _ULTIMO_ERRO_EMAIL = "%s: %s" % (type(e).__name__, e)
         return False
 
 
@@ -2552,6 +2560,12 @@ def admin_testar_email(token: str = "", para: str = ""):
         res["resend"] = _enviar_email_api_http(
             destino, "A1ELOS — teste de envio", "Teste do envio pelo site.")
     res["sucesso"] = bool(res.get("brevo") or res.get("resend"))
+    res["ultimo_erro"] = _ULTIMO_ERRO_EMAIL
+    try:
+        import httpx as _h
+        res["ip_de_saida_do_render"] = _h.get("https://api.ipify.org", timeout=10).text.strip()
+    except Exception:
+        res["ip_de_saida_do_render"] = "?"
     return res
 
 
