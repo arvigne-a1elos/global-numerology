@@ -2392,6 +2392,64 @@ async def receber_sugestao(
                         "Nova Sugestão A1ELOS", corpo)
     return {"ok": True}
 
+@app.get("/admin/testar-smtp")
+def admin_testar_smtp(token: str = "", enviar: int = 0, para: str = ""):
+    """DIAGNOSTICO (09/12): diz QUAL endpoint SMTP responde e se o login passa.
+    Existe porque o sandbox de desenvolvimento bloqueia toda porta SMTP — sem
+    isto eu teria que adivinhar entre email-ssl.com.br e smtplw.com.br.
+    Nao envia nada por padrao (enviar=0): so conecta, faz o handshake e o
+    login. Com enviar=1 manda uma mensagem de teste para `para`."""
+    _adm = os.getenv("ADMIN_TOKEN") or ""
+    if not _adm:
+        raise HTTPException(status_code=404)
+    if token != _adm:
+        raise HTTPException(status_code=403)
+    _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
+    _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
+    _host = os.getenv("SMTP_HOST") or "email-ssl.com.br"
+    _porta = int(os.getenv("SMTP_PORT") or "465")
+    _cands = [(_host, _porta)]
+    for _h, _p in (("email-ssl.com.br", 465), ("smtp.locaweb.com.br", 587),
+                   ("smtp.locaweb.com.br", 465), ("smtplw.com.br", 587),
+                   ("smtp.locaweb.com.br", 25)):
+        if (_h, _p) not in _cands:
+            _cands.append((_h, _p))
+    res = []
+    for _h, _p in _cands:
+        item = {"host": _h, "porta": _p, "conectou": False, "login": False,
+                "enviou": False, "erro": None}
+        try:
+            if _p == 465:
+                srv = smtplib.SMTP_SSL(_h, _p, timeout=15)
+            else:
+                srv = smtplib.SMTP(_h, _p, timeout=15)
+            item["conectou"] = True
+            if _p != 465:
+                try:
+                    srv.starttls()
+                except Exception:
+                    pass
+            srv.login(_usuario, _senha)
+            item["login"] = True
+            if enviar and para:
+                from email.message import EmailMessage as _EM
+                em = _EM()
+                em["From"] = FROM_EMAIL
+                em["To"] = para
+                em["Subject"] = "A1ELOS - teste de SMTP"
+                em.set_content("Teste do envio pelo site. Endpoint: %s:%s" % (_h, _p))
+                srv.send_message(em)
+                item["enviou"] = True
+            srv.quit()
+            res.append(item)
+            break
+        except Exception as _e:
+            item["erro"] = "%s: %s" % (type(_e).__name__, str(_e)[:160])
+            res.append(item)
+    return {"remetente": FROM_EMAIL, "usuario": _usuario,
+            "tentativas": res, "funcionou": any(r["login"] for r in res)}
+
+
 @app.get("/admin/sugestoes")
 async def admin_sugestoes(request: Request, token: str = "", so_aproveitadas: int = 0):
     """Lista as sugestoes para a curadoria.
