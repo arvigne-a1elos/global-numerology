@@ -577,7 +577,25 @@ def pdf17(data, nome, bd_str, lang="pt"):
 # ═══════════════════════════════════════════
 # NÚMERO ELEITORAL (traduzido)
 # ═══════════════════════════════════════════
-def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None, nome_candidato=""):
+CT_ELEIT = {
+ "pt": {"titulo": "Energia do nome do candidato", "sub": "A energia 8 e a que carrega poder, autoridade e dinheiro — a ideal para uma campanha. As demais grafias sao medidas do mesmo jeito, e a leitura diz o que cada uma representa.", "col_nome": "Nome", "col_energia": "Energia", "col_leitura": "Leitura", "oit": "Energia 8: poder, autoridade e dinheiro — a ideal numa campanha.", "out": "Nao e a energia 8: a campanha nao carrega poder e dinheiro com esta grafia."},
+ "en": {"titulo": "Energy of the candidate's name", "sub": "Energy 8 is the one that carries power, authority and money — ideal for a campaign. The other spellings are measured the same way, and the reading says what each one represents.", "col_nome": "Name", "col_energia": "Energy", "col_leitura": "Reading", "oit": "Energy 8: power, authority and money — ideal in a campaign.", "out": "Not energy 8: the campaign does not carry power and money with this spelling."},
+ "es": {"titulo": "Energia del nombre del candidato", "sub": "La energia 8 es la que lleva poder, autoridad y dinero — la ideal para una campana. Las demas grafias se miden igual, y la lectura dice que representa cada una.", "col_nome": "Nombre", "col_energia": "Energia", "col_leitura": "Lectura", "oit": "Energia 8: poder, autoridad y dinero — la ideal en una campana.", "out": "No es la energia 8: la campana no lleva poder y dinero con esta grafia."},
+ "it": {"titulo": "Energia del nome del candidato", "sub": "L'energia 8 e quella che porta potere, autorita e denaro — l'ideale per una campagna. Le altre grafie si misurano allo stesso modo, e la lettura dice cosa rappresenta ciascuna.", "col_nome": "Nome", "col_energia": "Energia", "col_leitura": "Lettura", "oit": "Energia 8: potere, autorita e denaro — l'ideale in una campagna.", "out": "Non e l'energia 8: la campagna non porta potere e denaro con questa grafia."},
+ "fr": {"titulo": "Energie du nom du candidat", "sub": "L'energie 8 est celle qui porte pouvoir, autorite et argent — l'ideale pour une campagne. Les autres graphies sont mesurees de la meme facon, et la lecture dit ce que chacune represente.", "col_nome": "Nom", "col_energia": "Energie", "col_leitura": "Lecture", "oit": "Energie 8 : pouvoir, autorite et argent — l'ideale en campagne.", "out": "Ce n'est pas l'energie 8 : la campagne ne porte pas pouvoir et argent avec cette graphie."},
+ "de": {"titulo": "Energie des Kandidatennamens", "sub": "Energie 8 ist die, die Macht, Autoritat und Geld tragt — ideal fur eine Kampagne. Die anderen Schreibweisen werden genauso gemessen, und die Lesung sagt, wofur jede steht.", "col_nome": "Name", "col_energia": "Energie", "col_leitura": "Lesung", "oit": "Energie 8: Macht, Autoritat und Geld — ideal im Wahlkampf.", "out": "Nicht Energie 8: der Wahlkampf tragt mit dieser Schreibweise keine Macht und kein Geld."},
+ "ja": {"titulo": "候補者名のエネルギー", "sub": "エネルギー8は力、権威、金銭を運ぶ数で、選挙戦に最適です。他の表記も同じ方法で測り、それぞれの意味を記します。", "col_nome": "名前", "col_energia": "エネルギー", "col_leitura": "読み解き", "oit": "エネルギー8：力・権威・金銭 — 選挙戦に最適。", "out": "エネルギー8ではありません。この表記では選挙戦に力と金銭が伴いません。"},
+ "zh": {"titulo": "候选人姓名的能量", "sub": "能量8承载权力、权威与金钱，最适合竞选。其他写法也用同样的方式衡量，并说明各自代表什么。", "col_nome": "姓名", "col_energia": "能量", "col_leitura": "解读", "oit": "能量8：权力、权威与金钱 — 竞选的理想之选。", "out": "不是能量8：这种写法无法为竞选带来权力与金钱。"},
+ "ru": {"titulo": "Энергия имени кандидата", "sub": "Энергия 8 несёт власть, авторитет и деньги — идеальна для кампании. Другие написания измеряются так же, и чтение объясняет, что означает каждое.", "col_nome": "Имя", "col_energia": "Энергия", "col_leitura": "Толкование", "oit": "Энергия 8: власть, авторитет и деньги — идеальна в кампании.", "out": "Это не энергия 8: кампания не несёт власть и деньги с таким написанием."},
+ "he": {"titulo": "האנרגיה של שם המועמד", "sub": "אנרגיה 8 היא זו שנושאת כוח, סמכות וכסף — אידיאלית לקמפיין. שאר הכתיבים נמדדים באותו אופן, והקריאה מסבירה מה כל אחד מייצג.", "col_nome": "שם", "col_energia": "אנרגיה", "col_leitura": "פרשנות", "oit": "אנרגיה 8: כוח, סמכות וכסף — אידיאלית בקמפיין.", "out": "לא אנרגיה 8: הקמפיין אינו נושא כוח וכסף בכתיב הזה."},
+ "ar": {"titulo": "طاقة اسم المرشح", "sub": "الطاقة 8 هي التي تحمل القوة والسلطة والمال — وهي المثالية للحملة. وتُقاس بقية الكتابات بالطريقة نفسها، ويوضح القراءة ما تمثله كل واحدة.", "col_nome": "الاسم", "col_energia": "الطاقة", "col_leitura": "القراءة", "oit": "الطاقة 8: قوة وسلطة ومال — مثالية في الحملة.", "out": "ليست الطاقة 8: الحملة لا تحمل قوة ومالًا بهذه الكتابة."},
+ "id": {"titulo": "Energi nama kandidat", "sub": "Energi 8 adalah yang membawa kekuasaan, wibawa, dan uang — ideal untuk kampanye. Ejaan lain diukur dengan cara sama, dan pembacaannya menjelaskan arti masing-masing.", "col_nome": "Nama", "col_energia": "Energi", "col_leitura": "Pembacaan", "oit": "Energi 8: kekuasaan, wibawa, dan uang — ideal dalam kampanye.", "out": "Bukan energi 8: kampanye tidak membawa kekuasaan dan uang dengan ejaan ini."},
+ "tr": {"titulo": "Aday adinin enerjisi", "sub": "Enerji 8 guc, otorite ve para tasiyan sayidir — bir kampanya icin idealdir. Diger yazimlar da ayni sekilde olculur ve okuma her birinin neyi temsil ettigini soyler.", "col_nome": "Ad", "col_energia": "Enerji", "col_leitura": "Okuma", "oit": "Enerji 8: guc, otorite ve para — kampanyada ideal.", "out": "Enerji 8 degil: kampanya bu yazimla guc ve para tasimaz."},
+ "vi": {"titulo": "Nang luong ten ung vien", "sub": "Nang luong 8 la nang luong mang quyen luc, uy tin va tien bac — ly tuong cho mot chien dich. Cac cach viet khac cung duoc do nhu vay, va phan luan giai cho biet moi cach dai dien cho dieu gi.", "col_nome": "Ten", "col_energia": "Nang luong", "col_leitura": "Luan giai", "oit": "Nang luong 8: quyen luc, uy tin va tien bac — ly tuong trong chien dich.", "out": "Khong phai nang luong 8: chien dich khong mang quyen luc va tien bac voi cach viet nay."},
+}
+
+def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None,
+                  nome_candidato="", nomes_candidato=None):
     T = PDF_TEXTS.get(lang, PDF_TEXTS["pt"])
     # FONTE DO IDIOMA (08/12): usava FONTE/FN globais (DejaVu), entao japones e
     # chines saiam com caracteres nulos. Agora pega do fonte_para(lang).
@@ -632,7 +650,10 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None
         e.append(Paragraph(S.get("energia_8_ideal", "Energia 8 - IDEAL:"),
                            _estilo("B", FN, TAM_C - 1, DARK, TA_LEFT, sa=LINHA * 0.3)))
         for s in ideais:
-            e.append(Paragraph(f"✅ {s['numero']} — {E} 8",
+            # O "✅" nao existe nas fontes dos 14 idiomas e imprimia "\x00"
+            # no PDF (medido 10/12: 5 zeros por pagina no eleitoral).
+            # "»" existe em todas.
+            e.append(Paragraph(f"» {s['numero']} — {E} 8",
                                _estilo("X", FONTE, TAM_C, colors.HexColor("#4CAF50"),
                                        TA_LEFT, sa=LINHA * 0.2)))
             if "explicacao_calculo" in s:
@@ -667,6 +688,46 @@ def pdf_eleitoral(ss, cl, sugestoes, ne=None, lang="pt", numeros_existentes=None
                     f"que a 8 traz. Se puder escolher outro, prefira um da lista "
                     f"acima: mantem a sigla e muda so os ultimos digitos.",
                     _estilo("J", FONTE, TAM_C - 1, DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
+    # TRES NOMES DO CANDIDATO (Antonio, 10/12). A energia 8 e a que
+    # interessa a uma campanha; as outras aparecem com o que representam.
+    _nomes = [n for n in (nomes_candidato or ([nome_candidato] if nome_candidato else [])) if n]
+    if _nomes:
+        _CT = CT_ELEIT.get(lang, CT_ELEIT["pt"])
+        e.append(Spacer(1, LINHA))
+        e.append(Paragraph(_CT["titulo"],
+                           _estilo("SE", FN, 12, GOLD, TA_LEFT, sb=LINHA, sa=LINHA * 0.5)))
+        e.append(Paragraph(_CT["sub"],
+                           _estilo("J", FONTE, TAM_C - 1, DARK, TA_JUSTIFY, sa=LINHA * 0.4)))
+        _linhas_n = [[_CT["col_nome"], _CT["col_energia"], _CT["col_leitura"]]]
+        for _n in _nomes:
+            try:
+                from nome_energia import energia_nome_dual as _end
+                _d = _end(_n)
+                _en = _d.get("energia") if isinstance(_d, dict) else None
+                _base = _d.get("energia_base") if isinstance(_d, dict) else None
+                _mest = _d.get("mestre") if isinstance(_d, dict) else ""
+            except Exception:
+                _en = _base = None
+                _mest = ""
+            if _en is None:
+                continue
+            _txt_en = ("%s (%s)" % (_base, _mest)) if _mest else str(_en)
+            _lei = _CT["oit"] if (str(_en) == "8" or str(_base) == "8") else _CT["out"]
+            _linhas_n.append([_n, _txt_en, _lei])
+        if len(_linhas_n) > 1:
+            _tb = Table(_linhas_n, colWidths=[150, 60, 275])
+            _tb.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), GOLD),
+                ("TEXTCOLOR", (0, 0), (-1, 0), WHITE),
+                ("FONTNAME", (0, 0), (-1, -1), FONTE),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("GRID", (0, 0), (-1, -1), 0.4, GRAY),
+                ("BACKGROUND", (0, 1), (-1, -1), LGRAY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("ALIGN", (1, 0), (1, -1), "CENTER"),
+            ]))
+            e.append(_tb)
+
     e.append(Paragraph("© A1ELOS — Numerologia aplicada ao sucesso eleitoral",
                        _estilo("F", FONTE, 8, GRAY, TA_CENTER, sb=EL * 2)))
     doc.build(e, onFirstPage=_cabecalho_pagina, onLaterPages=_cabecalho_pagina)

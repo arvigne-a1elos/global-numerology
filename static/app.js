@@ -135,14 +135,18 @@ function pagarEleitoral(){
   var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
   var nome = v('eleiNome'), sigla = v('eleiSigla');
   if (!nome || !sigla) { alert(t_preencha()); return; }
+  /* 3 NOMES DO CANDIDATO (10/12) e SEM SEXO — a pedido do Antonio: o
+     produto mede numero, nao pessoa. Os nomes vao em nome_completo/dado2/
+     dado3 (o servidor monta a lista) e a sigla em `numero`. */
   location.href = '/criar-checkout?produto=eleitoral'
-    + '&nome=' + encodeURIComponent(nome)
-    + '&sigla=' + encodeURIComponent(sigla)
+    + '&nome_completo=' + encodeURIComponent(nome)
+    + '&dado2=' + encodeURIComponent(v('eleiNome2'))
+    + '&dado3=' + encodeURIComponent(v('eleiNome3'))
+    + '&numero=' + encodeURIComponent(sigla)
     + '&cargo=' + encodeURIComponent(v('eleiCargo') || 'vereador')
-    + '&sexo=' + encodeURIComponent(_sexoDe('eleiSexo'))
-    + '&existente=' + encodeURIComponent(v('eleiExistente'))
-    + '&existente2=' + encodeURIComponent(v('eleiExistente2'))
-    + '&existente3=' + encodeURIComponent(v('eleiExistente3'))
+    + '&numero_existente=' + encodeURIComponent(v('eleiExistente'))
+    + '&numero_existente2=' + encodeURIComponent(v('eleiExistente2'))
+    + '&numero_existente3=' + encodeURIComponent(v('eleiExistente3'))
     + '&energia=' + encodeURIComponent(_energiaSelecionada('eleitoralEnergiaSel', 'eleitoral'))
     + '&lang=' + getLang();
 }
@@ -287,7 +291,6 @@ function pagarAssinatura(){
     + '&dado2=' + encodeURIComponent(n2)
     + '&dado3=' + encodeURIComponent(n3)
     + '&energia=' + encodeURIComponent(_energiaSelecionada('assinaturaEnergiaSel', 'assinatura'))
-    + '&sexo=' + encodeURIComponent(_sexoDe('assinaturaSexo'))
     + '&lang=' + getLang();
 }
 function pagarNegocio(){
@@ -956,7 +959,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=e11569d7')
+  fetch('/static/partials/produtos.html?v=c8200219')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

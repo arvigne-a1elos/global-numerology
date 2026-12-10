@@ -372,17 +372,15 @@
                 <form id="form-eleitoral" class="hidden" onsubmit="return false">    
                     <label data-i18n-form="f_nome_candidato">Nome completo do candidato</label>
                     <input id="eleiNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
+                    <label data-i18n="elei_tres">Informe até 3 nomes do candidato para comparar.</label>
+                    <input id="eleiNome2" type="text" placeholder="Nome 2 (opcional)">
+                    <input id="eleiNome3" type="text" placeholder="Nome 3 (opcional)">
                     <label data-i18n-form="f_cargo2">Cargo</label>
                     <select id="eleiCargo">
                         <option value="vereador" data-i18n-form="c_vereador">Vereador</option>
                         <option value="dep_estadual" data-i18n-form="c_estadual">Deputado Estadual</option>
                         <option value="dep_federal" data-i18n-form="c_federal">Deputado Federal</option>
                         <option value="senador" data-i18n-form="c_senador">Senador</option>
-                    </select>
-                    <label id="eleiSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
-                    <select id="eleiSexo">
-                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
-                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
                     </select>
                     <label data-i18n-form="f_sigla">Sigla do partido</label>
                     <input id="eleiSigla" type="text" data-i18n-ph="ph_sigla" placeholder="Sigla">
@@ -572,11 +570,6 @@
                     <input id="assinaturaTexto3" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Assinatura 3 (opcional)">
                     <label id="assinaturaEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="assinaturaEnergiaDica" class="urna-dica"></p>
-                    <label id="assinaturaSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
-                    <select id="assinaturaSexo">
-                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
-                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
-                    </select>
                     <div id="assinaturaEnergiaSel" class="energia-selector"></div>
                     <button class="btn btn-full" onclick="pagarAssinatura()" data-i18n-form="pesquisar_btn">Pesquisar</button>
                 </form>

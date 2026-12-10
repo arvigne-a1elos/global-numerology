@@ -1984,7 +1984,11 @@ def regenerar_pdf_por_meta(meta):
                            {"sigla": str(_sg).zfill(2), "cargo_label": _cl2,
                             "sugestoes": _sugs, "numero_existente": _ni,
                             "numeros_existentes": _lista_ex,
-                            "nome_candidato": str(meta.get("nome_completo") or meta.get("nome") or "")},
+                            "nome_candidato": str(meta.get("nome_completo") or meta.get("nome") or ""),
+                            "nomes_candidato": [n for n in [
+                                str(meta.get("nome_completo") or meta.get("nome") or "").strip(),
+                                str(meta.get("dado2") or "").strip(),
+                                str(meta.get("dado3") or "").strip()] if n]},
                            lang, "Candidato %s" % _cl2, "")
         except Exception as _e:
             logger.error("pdf eleitoral: %s", _e)
