@@ -784,7 +784,7 @@ PAG_SUCESSO_TRAD = {
            "escaneie": "أو امسح (أو انقر) لفتح المستند", "baixar2": "⬇️ تحميل PDF"},
 }
 
-def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url_pdf=""):
+def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url_pdf="", codigos_bonus=None):
     b64 = ""
     T2 = PAG_SUCESSO_TRAD.get(lang, PAG_SUCESSO_TRAD["pt"])
     if pdf_path and os.path.exists(pdf_path):
@@ -809,6 +809,26 @@ def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url
             f'<p style="color:#C9A94E;font-size:.75rem;letter-spacing:.14em;'
             f'font-weight:700;margin:0 0 10px">{t}</p>'
             f'<p{dir_attr} style="color:#b8b8b8;font-size:.9rem;line-height:1.65;margin:0">{txt}</p></div>')
+
+    # CODIGOS DE BONUS NA TELA (09/12): o Render Free bloqueia as portas de
+    # SMTP, entao o e-mail pode nao sair. Os codigos sao gravados no banco
+    # ANTES do envio, mas o comprador so os via por e-mail: pagava, nao
+    # recebia e precisava pedir reenvio. Agora aparecem na pagina de sucesso,
+    # que o e-mail passe ou nao.
+    _bonus_html = ""
+    if codigos_bonus:
+        _itens_b = "".join(
+            f'<li style="margin:6px 0;font-family:monospace;font-size:1.05rem;'
+            f'color:#C9A94E;letter-spacing:.06em">{c}</li>'
+            for c in codigos_bonus)
+        _bonus_html = (
+            f'<div style="max-width:560px;background:#151515;border:1px solid #C9A94E;'
+            f'border-radius:10px;padding:18px 24px;margin:24px auto 0;text-align:left">'
+            f'<p style="color:#C9A94E;font-size:.75rem;letter-spacing:.14em;'
+            f'font-weight:700;margin:0 0 10px">SEUS CÓDIGOS DE BÔNUS</p>'
+            f'<ul style="margin:0;padding-left:20px">{_itens_b}</ul>'
+            f'<p style="color:#b8b8b8;font-size:.8rem;margin:12px 0 0">'
+            f'Guarde esta página: cada código é de uso único.</p></div>')
     beacon = ""
     if nome_arq:
         beacon = (
@@ -821,7 +841,7 @@ def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url
                else f'<b>{nome}</b>様の{prod_nome}{T2["gerado"]}'
     return (f'<html><body style="background:#0a0a0a;color:#fff;text-align:center;padding:40px;'
             f'font-family:sans-serif"><h1 style="color:#C9A94E">{T2["titulo"]}</h1>'
-            f'<p>{saudacao}</p>{btn}{nota}{beacon}'
+            f'<p>{saudacao}</p>{btn}{_bonus_html}{nota}{beacon}'
             f'<a href="/" style="color:#C9A94E">{T2["voltar"]}</a></body></html>')
 
 pagina_sucesso = _pagina_sucesso_local
@@ -1459,6 +1479,16 @@ def pay_success(request: Request):
         finally:
             db.close()
 
+        # CODIGOS DO BONUS NA PAGINA (09/12): os codigos so existiam no e-mail.
+        # Como o Render Free bloqueia SMTP, o comprador pagava e nao recebia
+        # nada. Aqui eles sao buscados pelo pedido e mostrados na tela.
+        _codigos_pagina = []
+        if prod == "coletivo":
+            try:
+                _codigos_pagina = [c["codigo"] for c in _bonus.listar_por_pedido(sid)]
+            except Exception as _e:
+                logger.error("bonus: nao consegui listar codigos para a pagina: %s", _e)
+
         pn = PRODUTOS.get(lang, PRODUTOS["pt"]).get(prod, prod)
         pf = regenerar_pdf_por_meta(meta)
 
@@ -1482,7 +1512,8 @@ def pay_success(request: Request):
                 qr_b64 = base64.b64encode(buf.getvalue()).decode()
             except Exception as qe:
                 logger.error(f"QRCode: {qe}")
-        html = pagina_sucesso(pf, nome_exib, pn, lang, nome_arq=nome_arq, url_pdf=url_rel)
+        html = pagina_sucesso(pf, nome_exib, pn, lang, nome_arq=nome_arq,
+                              url_pdf=url_rel, codigos_bonus=_codigos_pagina)
         
         # Injeta o QRCode junto do botão de download (fallback silencioso)
         if qr_b64:
