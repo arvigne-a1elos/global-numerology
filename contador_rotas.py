@@ -133,6 +133,36 @@ def registrar(app, SessionLocal, Visita):
         finally:
             db.close()
 
+    # -------------------------------------------------------- diagnostico
+    @app.get("/api/visitas/diagnostico")
+    def visitas_diag(request: Request, token: str = ""):
+        """Mostra o que o Cloudflare/Render entrega neste site.
+
+        Serve para saber se cidade e regiao chegam de verdade: o Cloudflare
+        manda CF-IPCountry sempre, mas cidade depende de o proxy da hospedagem
+        repassar o cabecalho. Medido antes de prometer cidade ao Antonio.
+        """
+        from fastapi.responses import JSONResponse
+        if not _token_ok(token):
+            return JSONResponse({"ok": False, "erro": "token invalido"},
+                                status_code=403)
+        chaves = ("CF-IPCountry", "CF-IPCity", "CF-IPRegion", "CF-Timezone",
+                  "CF-IPLatitude", "CF-IPLongitude", "CF-Connecting-IP",
+                  "X-Forwarded-For", "True-Client-IP", "X-Real-IP",
+                  "Referer", "User-Agent")
+        achados = {}
+        for k in chaves:
+            v = request.headers.get(k) or request.headers.get(k.lower()) or ""
+            if k in ("CF-Connecting-IP", "X-Forwarded-For", "X-Real-IP",
+                     "True-Client-IP") and v:
+                v = "presente (%d chars)" % len(v)     # nao expor IP
+            achados[k] = v or "(ausente)"
+        # tudo que veio com prefixo cf-
+        extra = {k: v for k, v in request.headers.items()
+                 if k.lower().startswith("cf-") and k not in chaves}
+        return JSONResponse({"ok": True, "cabecalhos": achados,
+                             "outros_cf": extra})
+
     # ------------------------------------------------------------- painel
     @app.get("/api/visitas/painel")
     def visitas_painel(token: str = "", dias: int = 30):
