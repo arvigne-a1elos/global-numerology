@@ -2526,6 +2526,35 @@ async def receber_sugestao(
                         "Nova Sugestão A1ELOS", corpo)
     return {"ok": True}
 
+@app.get("/admin/testar-email")
+def admin_testar_email(token: str = "", para: str = ""):
+    """Dispara um e-mail de verdade pelos caminhos de API HTTP (Brevo/Resend).
+
+    DIAGNOSTICO (10/12): prova ponta a ponta que a chave funciona e que o
+    remetente esta aceito pelo provedor. Preso ao ADMIN_TOKEN.
+    """
+    _adm = os.getenv("ADMIN_TOKEN") or ""
+    if not _adm:
+        raise HTTPException(status_code=404)
+    if token != _adm:
+        raise HTTPException(status_code=403)
+    destino = (para or "").strip() or FROM_EMAIL
+    res = {"remetente": FROM_EMAIL,
+           "brevo_configurada": bool(os.getenv("BREVO_API_KEY", "").strip()),
+           "resend_configurada": bool(os.getenv("RESEND_API_KEY", "").strip()),
+           "destino": destino}
+    if os.getenv("BREVO_API_KEY", "").strip():
+        res["brevo"] = _enviar_email_brevo(
+            destino, "A1ELOS — teste de envio",
+            "Teste do envio pelo site global-numerology.\n\n"
+            "Se esta mensagem chegou, o caminho de e-mail esta funcionando.")
+    if os.getenv("RESEND_API_KEY", "").strip():
+        res["resend"] = _enviar_email_api_http(
+            destino, "A1ELOS — teste de envio", "Teste do envio pelo site.")
+    res["sucesso"] = bool(res.get("brevo") or res.get("resend"))
+    return res
+
+
 @app.get("/admin/testar-smtp")
 def admin_testar_smtp(token: str = "", enviar: int = 0, para: str = "", hosts: str = ""):
     """DIAGNOSTICO (09/12): diz QUAL endpoint SMTP responde e se o login passa.
