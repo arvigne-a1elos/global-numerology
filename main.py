@@ -189,6 +189,14 @@ class Sugestao(Base):
     criada_em = Column(DateTime, default=datetime.utcnow)
     avaliada_em = Column(DateTime, nullable=True)
 
+# contador de visitas (10/12): so numeros e lugar, nunca o IP do visitante
+try:
+    import contador as _contador
+    Visita = _contador.criar_modelo(Base)
+except Exception as _e_cont:
+    logger.error(f"contador indisponivel: {_e_cont}")
+    Visita = None
+
 try:
     Base.metadata.create_all(bind=engine)
 except Exception as e:
@@ -3049,3 +3057,24 @@ def vis_painel_js():
                           'var SOBERANO = "/static/";')
     return Response(content=corpo, media_type="application/javascript",
                     headers={"Cache-Control": "public, max-age=3600"})
+
+
+# ===== CONTADOR DE VISITAS (10/12) =====
+# Por que aqui e nao num servico de terceiro: nao existe geolocalizacao por IP
+# gratuita que aguente um contador, e o site ja esta atras do Cloudflare, que
+# entrega pais e cidade no cabecalho sem custo. Os 6 sites usam este mesmo
+# contador por uma linha de <script>.
+try:
+    if Visita is not None:
+        import contador_rotas as _cont_rotas
+        _cont_rotas.registrar(app, SessionLocal, Visita)
+
+        @app.get("/api/visitas.js")
+        def __visitas_js():
+            from fastapi.responses import FileResponse
+            _aqui = os.path.dirname(os.path.abspath(__file__))
+            return FileResponse(os.path.join(_aqui, "static", "visitas.js"),
+                                media_type="application/javascript",
+                                headers={"Cache-Control": "public, max-age=3600"})
+except Exception as _e_rot:
+    logger.error(f"rotas do contador nao ligadas: {_e_rot}")
