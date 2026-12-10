@@ -938,7 +938,64 @@ def _enviar_email_api_http(destinatario, assunto, corpo):
         return False
 
 
+def _enviar_email_brevo(destinatario, assunto, corpo):
+    """API HTTP da Brevo — painel em PORTUGUES, gratis 300 e-mails/dia.
+
+    POR QUE A BREVO E NAO A RESEND (09/12): o Antonio nao le ingles e estava
+    apanhando do painel da Resend. A Brevo tem a interface inteira traduzida e
+    o mesmo caminho por HTTPS na porta 443, que o Render Free nao bloqueia.
+    """
+    chave = os.getenv("BREVO_API_KEY", "").strip()
+    if not chave:
+        return False
+    _rem = os.getenv("EMAIL_FROM") or FROM_EMAIL
+    _nome = "A1ELOS"
+    if "<" in _rem:
+        try:
+            _nome, _rem = _rem.split("<")
+            _rem = _rem.replace(">", "").strip()
+            _nome = _nome.strip() or "A1ELOS"
+        except Exception:
+            _rem = FROM_EMAIL
+    try:
+        import httpx
+    except Exception:
+        try:
+            import requests as httpx  # type: ignore
+        except Exception:
+            logger.error("email: nem httpx nem requests disponiveis")
+            return False
+    try:
+        r = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": chave, "accept": "application/json",
+                     "Content-Type": "application/json"},
+            json={"sender": {"name": _nome, "email": _rem},
+                  "to": [{"email": destinatario}],
+                  "subject": assunto, "textContent": corpo},
+            timeout=15)
+        if getattr(r, "status_code", 0) in (200, 201, 202):
+            logger.info("email: entregue pela Brevo para %s", destinatario)
+            return True
+        logger.error("email: Brevo respondeu %s %s",
+                     getattr(r, "status_code", "?"), str(getattr(r, "text", ""))[:200])
+        return False
+    except Exception as e:
+        logger.error("email: falha na Brevo: %s", e)
+        return False
+
+
 def _enviar_email_simples(destinatario, assunto, corpo):
+    # Ordem: Brevo (painel em portugues) -> Resend -> SMTP. Os dois primeiros
+    # vao por HTTPS na 443, que o Render Free nao bloqueia; o SMTP fica de
+    # reserva para o dia em que a hospedagem liberar as portas.
+    if os.getenv("BREVO_API_KEY", "").strip():
+        if _enviar_email_brevo(destinatario, assunto, corpo):
+            return True
+    if os.getenv("RESEND_API_KEY", "").strip():
+        if _enviar_email_api_http(destinatario, assunto, corpo):
+            return True
+
     # 1) API HTTP primeiro, quando configurada: e o caminho que funciona em
     #    hospedagem que bloqueia SMTP (o caso do Render Free).
     if os.getenv("RESEND_API_KEY", "").strip():
