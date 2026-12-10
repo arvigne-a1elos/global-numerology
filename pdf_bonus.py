@@ -170,7 +170,19 @@ def _code_pdf(codes, pedido="", empresa="", lang="pt"):
             _grade(e, por_prod[p], st_code, 2)
             e.append(PageBreak())
 
-    doc.build(e)
+    # DUNS no rodape dos codigos (Antonio, 10/12): e o numero reconhecido
+    # internacionalmente; o CNPJ nao diz nada a um parceiro estrangeiro.
+    _rodape = "A1ELOS Assessoria e Consultoria · DUNS 942242668"
+
+    def _pe(canvas, doc_):
+        canvas.saveState()
+        canvas.setFont(F, 7)
+        canvas.setFillColor(GRAY)
+        canvas.drawCentredString(A4[0] / 2.0, 10 * mm, _rodape)
+        canvas.drawRightString(A4[0] - 15 * mm, 10 * mm, str(doc_.page))
+        canvas.restoreState()
+
+    doc.build(e, onFirstPage=_pe, onLaterPages=_pe)
     return path
 
 

@@ -126,4 +126,4 @@ Se algo não bater, guarde o PDF e entre em contato **antes** de distribuir.
 
 ---
 
-*A1ELOS Assessoria e Consultoria — CNPJ 14.004.313/0001-22*
+*A1ELOS Assessoria e Consultoria — DUNS 942242668*

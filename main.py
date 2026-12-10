@@ -2468,6 +2468,8 @@ def _corpo_email_bonus(empresa, codigos, pedido):
     L.append(f"Pedido: {pedido}")
     L.append("")
     L.append("A1ELOS Assessoria e Consultoria")
+    # DUNS no e-mail (Antonio, 10/12): reconhecido internacionalmente.
+    L.append("DUNS 942242668")
     return "\n".join(L)
 
 
