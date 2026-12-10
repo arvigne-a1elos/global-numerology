@@ -325,36 +325,41 @@
                 </ul>
                 <button class="btn btn-full" onclick="toggleForm('form-urna')" data-i18n="start_urna">Iniciar Validação</button>
                 <!-- Formulário do Nome de Urna (aparece ao clicar) -->
-                <form id="form-urna" class="hidden" onsubmit="return false">    
-                    <label data-i18n-form="f_nome">Nome completo da pessoa</label>
-                    <input id="urnaNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                    
-                    
-                    <label data-i18n-form="f_cargo">Cargo</label>
-                    <select id="urnaCargo">
-                        <option value="vereador" data-i18n-form="c_vereador">Vereador</option>
-                        <option value="dep_estadual" data-i18n-form="c_estadual">Deputado Estadual</option>
-                        <option value="dep_federal" data-i18n-form="c_federal">Deputado Federal</option>
-                        <option value="senador" data-i18n-form="c_senador">Senador</option>
-                    </select>
-                    <label id="urnaGeneroLabel" data-i18n-form="f_genero">Gênero</label>
-                    <select id="urnaGenero">
-                        <option value="masculino" id="urnaGenMasc" data-i18n-form="f_masculino">Masculino</option>
-                        <option value="feminino" id="urnaGenFem" data-i18n-form="f_feminino">Feminino</option>
-                    </select>
-                    <p id="urnaAviso" class="urna-aviso"></p>
-                    <label data-i18n="urna_tres">Informe até 3 nomes de urna para comparar.</label>
-                    <input id="urnaNome1" type="text" placeholder="Nome de urna 1">
-                    <input id="urnaNome2" type="text" placeholder="Nome de urna 2 (opcional)">
-                    <input id="urnaNome3" type="text" placeholder="Nome de urna 3 (opcional)">
-                    <input id="urnaNome4" type="hidden" value="">
-                    <input id="urnaNome5" type="hidden" value="">
-                    
-                    </div>
-                    <label id="urnaEnergiaLabel" class="urna-label"></label>
-                    <p id="urnaEnergiaDica" class="urna-dica"></p>
-                    <div id="urnaEnergiaSel" class="energia-selector"></div>
-                    <button class="btn btn-full" onclick="pagarUrna()" data-i18n-form="start_urna">Iniciar Validação</button>
+                <form id="form-urna" class="hidden" onsubmit="return false">
+<p class="section-sub" style="margin-bottom:12px" data-i18n="urna_tres">Informe até 3 grafias para comparar (ex.: nome completo, nome curto, com apelido).</p>
+    <div class="form-group"><label data-i18n="urna_g1">Grafia 1</label><input type="text" id="urnaNome" data-i18n-ph="ph_nome_completo" placeholder="Nome completo"></div>
+    <div class="form-group"><label data-i18n="urna_g2">Grafia 2 (opcional)</label><input type="text" id="urnaNomeExtra2" data-i18n-ph="ph_nome_completo" placeholder="Outra grafia"></div>
+    <div class="form-group"><label data-i18n="urna_g3">Grafia 3 (opcional)</label><input type="text" id="urnaNomeExtra3" data-i18n-ph="ph_nome_completo" placeholder="Outra grafia"></div>
+    <div class="form-group"><label data-i18n="f_cargo">Cargo em Disputa</label>
+      <select id="urnaCargo" onchange="atualizarGrafiasUrna()">
+        <option value="vereador" data-i18n="c_vereador">Vereador</option>
+        <option value="dep_estadual" data-i18n="c_estadual">Dep. Estadual</option>
+        <option value="dep_federal" data-i18n="c_federal">Dep. Federal</option>
+        <option value="senador" data-i18n="c_senador">Senador</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label id="urnaGeneroLabel"></label>
+      <select id="urnaGenero" onchange="atualizarGrafiasUrna()">
+        <option value="masculino" id="urnaGenMasc"></option>
+        <option value="feminino" id="urnaGenFem"></option>
+      </select>
+    </div>
+   
+    <!-- 👇 SELEÇÃO DE ENERGIA (1-9, 8 ideal) - COLE AQUI -->
+    <div class="form-group">
+      <label id="urnaEnergiaLabel"></label>
+      <div id="urnaEnergiaSel" class="energia-sel"></div>
+      <p id="urnaEnergiaDica" class="energia-dica"></p>
+    </div>
+    <h3 style="color:var(--gold);margin:20px 0 10px" data-i18n="urna_options">As 5 grafias deste nome:</h3>
+    <p id="urnaAviso" style="color:#888;font-size:.8rem;margin-bottom:12px"></p>
+    <div class="form-group urna-grafia"><span class="urna-prefixo" id="urnaPrefixo1"></span><input type="text" id="urnaNome1" autocomplete="off"></div>
+    <div class="form-group urna-grafia"><span class="urna-prefixo" id="urnaPrefixo2"></span><input type="text" id="urnaNome2" autocomplete="off"></div>
+    <div class="form-group urna-grafia"><span class="urna-prefixo" id="urnaPrefixo3"></span><input type="text" id="urnaNome3" autocomplete="off"></div>
+    <div class="form-group urna-grafia"><span class="urna-prefixo" id="urnaPrefixo4"></span><input type="text" id="urnaNome4" autocomplete="off"></div>
+    <div class="form-group urna-grafia"><span class="urna-prefixo" id="urnaPrefixo5"></span><input type="text" id="urnaNome5" autocomplete="off"></div>
+    <button class="btn btn-full" id="urnaBtn" onclick="pagarUrna()" data-i18n="pay_urna">🔒 Pagar R$ 26 — Resultado em PDF + QRCode</button>
                 </form>
             </div>
         
@@ -389,8 +394,8 @@
                     <input id="eleiSigla" type="text" data-i18n-ph="ph_sigla" placeholder="Sigla">
                     <label data-i18n-form="f_num_atual">Número atual (opcional, para análise de vibração)</label>
                     <input id="eleiExistente" type="text" data-i18n-ph="ph_ex_45123" placeholder="Ex.: 12345">
-                        <input id="eleiExistente2" type="text" placeholder="Numero 2 (opcional)">
-                        <input id="eleiExistente3" type="text" placeholder="Numero 3 (opcional)">
+                    <input id="eleiExistente2" type="text" data-i18n-ph="ph_num2" placeholder="Número 2 (opcional)">
+                    <input id="eleiExistente3" type="text" data-i18n-ph="ph_num3" placeholder="Número 3 (opcional)">
                     <label id="eleitoralEnergiaLabel" class="urna-label"></label>
                     <p id="eleitoralEnergiaDica" class="urna-dica"></p>
                     <div id="eleitoralEnergiaSel" class="energia-selector"></div>
@@ -740,6 +745,6 @@
                     <button class="btn btn-full" onclick="enviarPedidoNegociacao()" data-i18n="neg_solicitar">Solicitar proposta</button>
                  <p id="negStatus" style="color:#C9A94E;font-size:.85rem;margin:8px 0 0;"></p>
                </div>
-            </div>            
-       </div>
+            </div>
+    </div>
 </section>

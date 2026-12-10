@@ -82,8 +82,12 @@ function pagarVida(){var n=document.getElementById('vidaNome').value.trim(),b=co
 function pagarIa(){
   var n = (document.getElementById('iaNome') ? document.getElementById('iaNome').value : '').trim();
   if (!n) { alert(t_preencha()); return; }
+  /* iaEnergiaSel nao existe: o campo do "Pesquisa IA de Nomes" e um input
+     numerico #iaEnergia (1-9). _energiaSelecionada devolvia sempre o ideal e
+     a energia digitada pelo cliente se perdia. (10/12) */
+  var e = (document.getElementById('iaEnergia') ? document.getElementById('iaEnergia').value : '').trim();
   location.href = '/criar-checkout?produto=ia&nome=' + encodeURIComponent(n)
-    + '&energia=' + encodeURIComponent(_energiaSelecionada('iaEnergiaSel', 'ia')) + '&lang=' + getLang();
+    + (e ? '&energia=' + encodeURIComponent(e) : '') + '&lang=' + getLang();
 }
 
 /* FUNCOES QUE FALTAVAM (10/12). Quatro botoes chamavam pagarNickname,
@@ -965,7 +969,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=88d659f2')
+  fetch('/static/partials/produtos.html?v=d32c31c3')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');
