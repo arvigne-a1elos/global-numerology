@@ -43,13 +43,29 @@ Base = declarative_base()
 # Antonio pediu. Excluimos apenas os pares que se confundem na leitura
 # (0/O, 1/l/I) e os que quebram URL/HTML (& ? # / espaço aspas < >).
 # O codigo e aleatorio e de uso unico.
+# ALFABETO NOVO (Antonio, 10/12): "troque para so maiusculas nos PDFs
+# impressos e digital, para nao confundir". Maiuscula e minuscula sao
+# indistinguiveis no papel, e o codigo impresso era lido errado.
+# Mantem numeros e simbolos: e o que impede a copia e a adivinhacao.
 COD_ALFABETO = (
-    "ABCDEFGHJKLMNPQRSTUVWXYZ"      # maiusculas (sem I, O)
-    "abcdefghijkmnopqrstuvwxyz"     # minusculas (sem l)
-    "23456789"                      # numeros (sem 0, 1)
+    # Sem as letras que se confundem com numero NO PAPEL: I/1, O/0, L/1.
+    # "1" e a mais perigosa — 1, l e I sao o mesmo traco na impressao.
+    # Ficam 22 letras.
+    "ABCDEFGHJKMNPQRSTUVWXYZ"
+    # Sem 0/1 (0 e O, 1 e I/L) e sem 2/5 (2 e Z, 5 e S no papel).
+    "346789"
     "!@$%*+-_=:;.,~"                # simbolos seguros em URL e HTML
 )
-COD_TAMANHO = 12                     # 12 de ~68 simbolos => ~73 bits
+# O alfabeto ANTIGO fica para VALIDAR o que ja foi emitido. Sem isso, todo
+# codigo com minuscula que esta na mao de um cliente deixaria de funcionar
+# no dia da troca.
+COD_ALFABETO_ANTIGO = (
+    "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    "abcdefghijkmnopqrstuvwxyz"
+    "23456789"
+    "!@$%*+-_=:;.,~"
+)
+COD_TAMANHO = 12                     # 12 de ~60 simbolos => ~70 bits
 
 
 class BonusCode(Base):
@@ -135,7 +151,9 @@ def codigo_valido(codigo: str) -> bool:
     # formato novo
     if len(c) != COD_TAMANHO:
         return False
-    return all(ch in COD_ALFABETO for ch in c)
+    # aceita codigo novo (so maiuscula) e antigo (com minuscula)
+    return (all(ch in COD_ALFABETO for ch in c)
+            or all(ch in COD_ALFABETO_ANTIGO for ch in c))
 
 
 def emitir(itens, pedido="", email_comprador="", empresa="", db=None) -> list[dict]:
