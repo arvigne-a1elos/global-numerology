@@ -915,11 +915,13 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
         _host = os.getenv("SMTP_HOST") or "email-ssl.com.br"
         _porta = int(os.getenv("SMTP_PORT") or "465")
+        # UMA tentativa so por padrao. Com a lista inteira cada envio gastava
+        # 90 s em timeouts (medido em 09/12) — e o usuario ficava esperando
+        # numa pagina que nunca terminava. O fallback so entra se pedido.
         _cands = [(_host, _porta)]
-        if os.getenv("SMTP_SEM_FALLBACK", "") != "1":
+        if os.getenv("SMTP_FALLBACK", "") == "1":
             for _h, _p in (("email-ssl.com.br", 465),
                            ("smtp.locaweb.com.br", 587),
-                           ("smtp.locaweb.com.br", 465),
                            ("smtplw.com.br", 587)):
                 if (_h, _p) not in _cands:
                     _cands.append((_h, _p))
@@ -928,11 +930,11 @@ def _enviar_email_simples(destinatario, assunto, corpo):
             try:
                 # 465 = SSL implicito; 587/25 = starttls
                 if _p == 465:
-                    with smtplib.SMTP_SSL(_h, _p, timeout=20) as s:
+                    with smtplib.SMTP_SSL(_h, _p, timeout=8) as s:
                         s.login(_usuario, _senha)
                         s.send_message(msg)
                 else:
-                    with smtplib.SMTP(_h, _p, timeout=20) as s:
+                    with smtplib.SMTP(_h, _p, timeout=8) as s:
                         s.starttls()
                         s.login(_usuario, _senha)
                         s.send_message(msg)
@@ -2646,7 +2648,15 @@ async def reenviar_bonus(req: ReenviarBonusReq):
             _bonus.marcar_emitido([c["codigo"] for c in codigos])
         except Exception:
             pass
-    return {"ok": bool(ok), "quantidade": len(codigos)}
+    # SE O E-MAIL NAO SAI, OS CODIGOS VAO NA RESPOSTA (09/12). Antes o reenvio
+    # devolvia ok:false e nada mais: com o SMTP bloqueado pelo Render Free, o
+    # comprador ficava sem os codigos por qualquer caminho. Agora, quando o
+    # envio falha, a propria resposta os entrega para a tela.
+    resp = {"ok": bool(ok), "quantidade": len(codigos)}
+    if not ok:
+        resp["codigos"] = [c["codigo"] for c in codigos]
+        resp["aviso"] = "O e-mail nao pode ser enviado; guarde os codigos abaixo."
+    return resp
 
 
 @app.get("/api/bonus/painel")
