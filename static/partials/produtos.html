@@ -325,8 +325,8 @@
                 <form id="form-urna" class="hidden" onsubmit="return false">    
                     <label data-i18n-form="f_nome">Nome completo da pessoa</label>
                     <input id="urnaNome" type="text" data-i18n-ph="ph_nome_completo" placeholder="Nome completo">
-                    <input id="urnaNomeExtra2" type="text" placeholder="Grafia 2 (opcional)">
-                    <input id="urnaNomeExtra3" type="text" placeholder="Grafia 3 (opcional)">
+                    
+                    
                     <label data-i18n-form="f_cargo">Cargo</label>
                     <select id="urnaCargo">
                         <option value="vereador" data-i18n-form="c_vereador">Vereador</option>
@@ -340,26 +340,13 @@
                         <option value="feminino" id="urnaGenFem" data-i18n-form="f_feminino">Feminino</option>
                     </select>
                     <p id="urnaAviso" class="urna-aviso"></p>
-                    <label data-i18n-form="urna_options">Grafias do nome de urna</label>
-                    <div class="urna-grafia">
-                        <span class="urna-prefixo" id="urnaPrefixo1" data-valor=""></span>
-                        <input id="urnaNome1" type="text" data-i18n-ph="ph_nome_1" placeholder="Grafia 1">
-                    </div>
-                    <div class="urna-grafia">
-                        <span class="urna-prefixo" id="urnaPrefixo2" data-valor=""></span>
-                        <input id="urnaNome2" type="text" data-i18n-ph="ph_nome_2" placeholder="Grafia 2">
-                    </div>
-                    <div class="urna-grafia">
-                        <span class="urna-prefixo" id="urnaPrefixo3" data-valor=""></span>
-                        <input id="urnaNome3" type="text" data-i18n-ph="ph_nome_3" placeholder="Grafia 3">
-                    </div>
-                    <div class="urna-grafia">
-                        <span class="urna-prefixo" id="urnaPrefixo4" data-valor=""></span>
-                        <input id="urnaNome4" type="text" data-i18n-ph="ph_nome_4" placeholder="Grafia 4">
-                    </div>
-                    <div class="urna-grafia">
-                        <span class="urna-prefixo" id="urnaPrefixo5" data-valor=""></span>
-                        <input id="urnaNome5" type="text" data-i18n-ph="ph_nome_5" placeholder="Grafia 5">
+                    <label data-i18n="urna_tres">Informe até 3 nomes de urna para comparar.</label>
+                    <input id="urnaNome1" type="text" placeholder="Nome de urna 1">
+                    <input id="urnaNome2" type="text" placeholder="Nome de urna 2 (opcional)">
+                    <input id="urnaNome3" type="text" placeholder="Nome de urna 3 (opcional)">
+                    <input id="urnaNome4" type="hidden" value="">
+                    <input id="urnaNome5" type="hidden" value="">
+                    
                     </div>
                     <label id="urnaEnergiaLabel" class="urna-label"></label>
                     <p id="urnaEnergiaDica" class="urna-dica"></p>
@@ -391,6 +378,11 @@
                         <option value="dep_estadual" data-i18n-form="c_estadual">Deputado Estadual</option>
                         <option value="dep_federal" data-i18n-form="c_federal">Deputado Federal</option>
                         <option value="senador" data-i18n-form="c_senador">Senador</option>
+                    </select>
+                    <label id="eleiSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
+                    <select id="eleiSexo">
+                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
+                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
                     </select>
                     <label data-i18n-form="f_sigla">Sigla do partido</label>
                     <input id="eleiSigla" type="text" data-i18n-ph="ph_sigla" placeholder="Sigla">
@@ -503,34 +495,24 @@
                 </ul>
                 <button class="btn btn-full" onclick="toggleForm('form-artistico')" data-i18n="pesquisar_btn">Iniciar Validação</button>
                 <!-- Formulário do Artístico (aparece ao clicar) -->
-                <form id="form-artistico" class="hidden" onsubmit="return false">     
+                <form id="form-artistico" class="hidden" onsubmit="return false">
                     <label data-i18n-form="f_artistico">Nome artístico completo</label>
                     <input id="arteNome" type="text" data-i18n-ph="ph_nome_artistico" placeholder="Nome artístico">
-                    <label data-i18n-form="f_grafias">Grafias do nome artístico</label>
-                    <div class="arte-grafia">
-                        <span class="arte-prefixo" data-valor=""></span>
-                        <input id="arteNome1" type="text" data-i18n-ph="ph_nome_1" placeholder="Grafia 1">
-                    </div>
-                    <div class="arte-grafia">
-                        <span class="arte-prefixo" data-valor=""></span>
-                        <input id="arteNome2" type="text" data-i18n-ph="ph_nome_2" placeholder="Grafia 2">
-                    </div>
-                    <div class="arte-grafia">
-                        <span class="arte-prefixo" data-valor=""></span>
-                        <input id="arteNome3" type="text" data-i18n-ph="ph_nome_3" placeholder="Grafia 3">
-                    </div>
-                    <div class="arte-grafia">
-                        <span class="arte-prefixo" data-valor=""></span>
-                        <input id="arteNome4" type="text" data-i18n-ph="ph_nome_4" placeholder="Grafia 4">
-                    </div>
-                    <div class="arte-grafia">
-                        <span class="arte-prefixo" data-valor=""></span>
-                        <input id="arteNome5" type="text" data-i18n-ph="ph_nome_5" placeholder="Grafia 5">
-                    </div>
-                    <label id="arteEnergiaLabel" class="urna-label"></label>
+                    <label data-i18n="arte_tres">Informe até 3 nomes artísticos para comparar.</label>
+                    <input id="arteNome1" type="text" data-i18n-ph="ph_nome_1" placeholder="Nome 1">
+                    <input id="arteNome2" type="text" data-i18n-ph="ph_nome_2" placeholder="Nome 2 (opcional)">
+                    <input id="arteNome3" type="text" data-i18n-ph="ph_nome_3" placeholder="Nome 3 (opcional)">
+                    <input id="arteNome4" type="hidden" value="">
+                    <input id="arteNome5" type="hidden" value="">
+                    <label id="arteSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
+                    <select id="arteSexo">
+                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
+                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
+                    </select>
+                    <label id="arteEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="arteEnergiaDica" class="urna-dica"></p>
                     <div id="arteEnergiaSel" class="energia-selector"></div>
-                    <button class="btn btn-full" onclick="pagarArte()" data-i18n-form="start_urna">Iniciar Validação</button>
+                    <button class="btn btn-full" onclick="pagarArtistico()" data-i18n="iniciar_validacao">Iniciar Validação</button>
                 </form>
             </div>
         
@@ -556,6 +538,11 @@
                     <label data-i18n="f_bebe_data">Data prevista de nascimento (opcional)</label>
                     <input id="bebeNasc" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-mask-data="1">
                     <input id="bebeSobrenome" type="hidden" value="">
+                    <label id="bebeSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
+                    <select id="bebeSexo">
+                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
+                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
+                    </select>
                     <label id="bebeEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="bebeEnergiaDica" class="urna-dica"></p>
                     <div id="bebeEnergiaSel" class="energia-selector"></div>
@@ -585,6 +572,11 @@
                     <input id="assinaturaTexto3" type="text" data-i18n-ph="ph_sua_assinatura" placeholder="Assinatura 3 (opcional)">
                     <label id="assinaturaEnergiaLabel" class="urna-label" data-i18n-form="f_energia">Energia desejada</label>
                     <p id="assinaturaEnergiaDica" class="urna-dica"></p>
+                    <label id="assinaturaSexoLabel" class="urna-label" data-i18n-form="f_sexo">Sexo</label>
+                    <select id="assinaturaSexo">
+                        <option value="masculino" data-i18n-form="f_masculino">Masculino</option>
+                        <option value="feminino" data-i18n-form="f_feminino">Feminino</option>
+                    </select>
                     <div id="assinaturaEnergiaSel" class="energia-selector"></div>
                     <button class="btn btn-full" onclick="pagarAssinatura()" data-i18n-form="pesquisar_btn">Pesquisar</button>
                 </form>

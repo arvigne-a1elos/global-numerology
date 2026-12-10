@@ -86,7 +86,88 @@ function pagarIa(){
     + '&energia=' + encodeURIComponent(_energiaSelecionada('iaEnergiaSel', 'ia')) + '&lang=' + getLang();
 }
 
+/* FUNCOES QUE FALTAVAM (10/12). Quatro botoes chamavam pagarNickname,
+   pagarArtistico, pagarUrna e pagarEleitoral — e NENHUMA das quatro existia
+   no app.js. O clique nao fazia nada: o cliente pagava R$ 8 e nao saia PDF.
+   Medido com grep: onclick=2 em cada, function=0. */
+function pagarNickname(){
+  var e = document.getElementById('nicknameNome');
+  var n = e ? String(e.value || '').trim() : '';
+  if (!n) { alert(t_preencha()); return; }
+  location.href = '/criar-checkout?produto=nickname'
+    + '&dado=' + encodeURIComponent(n)
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('nicknameEnergiaSel', 'nickname'))
+    + '&sexo=' + encodeURIComponent(_sexoDe('nicknameSexo'))
+    + '&lang=' + getLang();
+}
+
+function pagarArtistico(){
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var n1 = v('arteNome1') || v('arteNome');
+  var n2 = v('arteNome2'), n3 = v('arteNome3');
+  if (!n1 && !n2 && !n3) { alert(t_preencha()); return; }
+  location.href = '/criar-checkout?produto=artistico'
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('arteEnergiaSel', 'artistico'))
+    + '&sexo=' + encodeURIComponent(_sexoDe('arteSexo'))
+    + '&lang=' + getLang();
+}
+
+function pagarUrna(){
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var nomeCompleto = v('urnaNome');
+  if (!nomeCompleto) { alert(t_preencha()); return; }
+  var n1 = v('urnaNome1'), n2 = v('urnaNome2'), n3 = v('urnaNome3');
+  location.href = '/criar-checkout?produto=urna'
+    + '&nome=' + encodeURIComponent(nomeCompleto)
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
+    + '&cargo=' + encodeURIComponent(v('urnaCargo') || 'vereador')
+    + '&sexo=' + encodeURIComponent(v('urnaGenero') || 'masculino')
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('urnaEnergiaSel', 'urna'))
+    + '&lang=' + getLang();
+}
+
+function pagarEleitoral(){
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var nome = v('eleiNome'), sigla = v('eleiSigla');
+  if (!nome || !sigla) { alert(t_preencha()); return; }
+  location.href = '/criar-checkout?produto=eleitoral'
+    + '&nome=' + encodeURIComponent(nome)
+    + '&sigla=' + encodeURIComponent(sigla)
+    + '&cargo=' + encodeURIComponent(v('eleiCargo') || 'vereador')
+    + '&sexo=' + encodeURIComponent(_sexoDe('eleiSexo'))
+    + '&existente=' + encodeURIComponent(v('eleiExistente'))
+    + '&existente2=' + encodeURIComponent(v('eleiExistente2'))
+    + '&existente3=' + encodeURIComponent(v('eleiExistente3'))
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('eleitoralEnergiaSel', 'eleitoral'))
+    + '&lang=' + getLang();
+}
+
 // ===== NÚMERO DO IMÓVEL — 3 campos, validação silenciosa (sem alert) =====
+/* pega o elemento VISÍVEL entre os de mesmo id — o site tem DOIS formularios
+   com o mesmo id (index.html e partials/produtos.html) e o getElementById
+   devolve o invisivel. Era a causa do "Formulario do calendario nao
+   encontrado" em 10/12: pagarCalendario chamava _calPegaVisivel, que nunca
+   existiu, e o modal nao abria. */
+function _elemVisivel(ids){
+  for (var j = 0; j < ids.length; j++){
+    var todos = document.querySelectorAll('[id="' + ids[j] + '"]');
+    for (var i = 0; i < todos.length; i++){
+      if (todos[i].getClientRects().length > 0) return todos[i];
+    }
+  }
+  for (var k = 0; k < ids.length; k++){
+    var e = document.getElementById(ids[k]);
+    if (e) return e;
+  }
+  return null;
+}
+var _calPegaVisivel = _elemVisivel;
+
 function _imovelPegaVisivel(ids){
   for (var j = 0; j < ids.length; j++){
     var todos = document.querySelectorAll('[id="' + ids[j] + '"]');
@@ -170,6 +251,15 @@ function pagarCalendario(){
     + '&dado=' + encodeURIComponent(mes)
     + '&lang=' + getLang();
 }
+/* SEXO (Antonio, 10/12): todo produto que SUGERE nome pergunta o sexo —
+   sem isso o banco devolvia nome feminino para empresa individual. Analise
+   biologica apenas, masculino ou feminino. */
+function _sexoDe(id){
+  var e = document.getElementById(id);
+  var v = e ? String(e.value || '').trim().toLowerCase() : '';
+  return (v === 'feminino' || v === 'f') ? 'feminino' : 'masculino';
+}
+
 function pagarBebe(){
   // TRES NOMES (Antonio, 09/12) e data OPCIONAL: o bebe pode ainda nao ter
   // nascido. Sem data, o produto mede so a energia dos nomes.
@@ -183,6 +273,7 @@ function pagarBebe(){
     + '&dado2=' + encodeURIComponent(n2)
     + '&dado3=' + encodeURIComponent(n3)
     + '&energia=' + encodeURIComponent(_energiaSelecionada('bebeEnergiaSel', 'bebe'))
+    + '&sexo=' + encodeURIComponent(_sexoDe('bebeSexo'))
     + '&lang=' + getLang();
   if (nasc) q += '&nascimento=' + encodeURIComponent((typeof converterData === 'function') ? converterData(nasc) : nasc);
   location.href = q;
@@ -195,7 +286,9 @@ function pagarAssinatura(){
     + '&dado=' + encodeURIComponent(n1)
     + '&dado2=' + encodeURIComponent(n2)
     + '&dado3=' + encodeURIComponent(n3)
-    + '&energia=' + encodeURIComponent(_energiaSelecionada('assinaturaEnergiaSel', 'assinatura')) + '&lang=' + getLang();
+    + '&energia=' + encodeURIComponent(_energiaSelecionada('assinaturaEnergiaSel', 'assinatura'))
+    + '&sexo=' + encodeURIComponent(_sexoDe('assinaturaSexo'))
+    + '&lang=' + getLang();
 }
 function pagarNegocio(){
   var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
@@ -863,7 +956,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=e41ad04a')
+  fetch('/static/partials/produtos.html?v=e11569d7')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

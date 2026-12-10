@@ -1930,6 +1930,12 @@ def regenerar_pdf_por_meta(meta):
                 _nomes = [str(meta.get(k) or "").strip()
                           for k in ("nome1", "nome2", "nome3", "nome4", "nome5")]
                 _nomes = [n for n in _nomes if n]
+            # O form novo manda dado/dado2/dado3 (10/12). Sem isso o PDF da
+            # urna so mostrava a 1a grafia mesmo com 3 preenchidas.
+            if not _nomes:
+                _nomes = [str(meta.get(k) or "").strip()
+                          for k in ("dado", "dado2", "dado3")]
+                _nomes = [n for n in _nomes if n]
             if not _nomes:
                 _nomes = [_nc] if _nc else []
             if not _nomes:
@@ -2124,13 +2130,26 @@ async def criar_checkout_direto(lang: str = "pt", produto: str = "express",
     if produto not in PRODUTO_FAIXA:
         raise HTTPException(400, "Produto invalido")
     meta = {}
+    # URNA E ELEITORAL (10/12): o formulario enviava dado/dado2/dado3, sexo,
+    # os 3 numeros existentes e a sigla — e este bloco DESCARTAVA tudo. O PDF
+    # saia sem as grafias e sem o sexo. Agora aceita as duas formas: os nomes
+    # avulsos (nome1..5) e os campos genericos (dado/dado2/dado3).
     if produto == "urna":
-        meta = {"nome_completo": nome_completo, "cargo": cargo, "nome": nome_completo,
-                "nome1": nome1, "nome2": nome2, "nome3": nome3,
-                "nome4": nome4, "nome5": nome5}
+        _g = [nome1, nome2, nome3] if (nome1 or nome2 or nome3) else [dado, dado2, dado3]
+        meta = {"nome_completo": nome_completo or nome, "cargo": cargo,
+                "nome": nome_completo or nome,
+                "nome1": _g[0], "nome2": _g[1], "nome3": _g[2],
+                "nome4": nome4, "nome5": nome5,
+                "sexo": normalizar_sexo(sexo), "genero": sexo}
     elif produto == "eleitoral":
-        meta = {"sigla": numero, "cargo": cargo,
-                "nome_completo": nome_completo, "numero_existente": numero_existente}
+        # numero_existente2/3 e o nome: o PDF ja mostra os tres
+        meta = {"sigla": numero or dado, "cargo": cargo,
+                "nome_completo": nome_completo or nome,
+                "nome": nome_completo or nome,
+                "numero_existente": numero_existente or dado,
+                "numero_existente2": numero_existente2 or dado2,
+                "numero_existente3": numero_existente3 or dado3,
+                "sexo": normalizar_sexo(sexo)}
     elif produto == "nome_ong":
         n_principal = nome1 or nome2 or nome3
         meta = {"nome": n_principal, "dado": n_principal,

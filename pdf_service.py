@@ -1081,7 +1081,11 @@ def _pdf_ia_nomes(produto, dados, lang, ia):
             if _p3:
                 e.append(Paragraph(" ".join(_p3),
                                    est(8, False, DARK, TA_JUSTIFY, 4)))
-    if ia.get("sugestao"):
+    # NICKNAME DIGITAL SEM SUGESTAO (Antonio, 10/12): "ficou algo sem sentido
+    # e o material esta bem completo sem isso". Sugerir um nome feminino a
+    # uma empresa individual nao ajuda — o produto mede a energia dos
+    # enderecos que a pessoa ja usa. Some a caixa, fica o resto inteiro.
+    if ia.get("sugestao") and produto != "nickname":
         _t = _longo(alvo, lang, produto)
         if _t:
             e.append(Spacer(1, 4))
