@@ -112,6 +112,9 @@ def _code_pdf(codes, pedido="", empresa="", lang="pt"):
         e.append(Paragraph(
             "%d códigos — imprima, recorte e entregue um a cada pessoa."
             % total, st_s))
+        e.append(Paragraph(
+            "Registre sempre em CAIXA ALTA. Os símbolos fazem parte do código.",
+            st_s))
         e.append(Spacer(1, 6))
         _grade(e, por_prod[ordem[0]], st_code, 3)
     else:
@@ -147,6 +150,17 @@ def _code_pdf(codes, pedido="", empresa="", lang="pt"):
             "O código interno (A1-LOTE-PRODUTO) identifica o que foi "
             "comprado sem revelar o código de resgate. Cada código vale uma "
             "vez, em qualquer produto do site.", st_p))
+        e.append(Spacer(1, 6))
+        e.append(Paragraph(
+            "<b>REGISTRE O CÓDIGO EM CAIXA ALTA.</b> O código usa só letras "
+            "maiúsculas, números e símbolos. Escreva sempre em MAIÚSCULAS na "
+            "sua lista ou cadastro — é o formato que não gera dúvida no papel "
+            "e ao passar por telefone. O site também aceita minúscula, mas a "
+            "sua lista precisa ser confiável.", st_p))
+        e.append(Spacer(1, 4))
+        e.append(Paragraph(
+            "Os símbolos (! @ $ % * + - _ = : ; . , ~) fazem parte do código "
+            "e devem ser repassados: são eles que impedem a cópia.", st_p))
         e.append(PageBreak())
 
         for p in ordem:

@@ -124,12 +124,16 @@ def gerar_codigo() -> str:
 
 
 def normalizar(codigo: str) -> str:
-    """Limpa o que o cliente digitou: espaco nas pontas e hifen de leitura.
+    """Limpa o que o cliente digitou e SOBE a caixa.
 
-    NAO converte maiuscula em minuscula: o codigo diferencia os dois, e
-    trocar a caixa faria um codigo valido parecer invalido.
+    MUDOU EM 10/12: o alfabeto passou a ser so maiusculo (a pedido do
+    Antonio, para nao confundir na impressao), entao subir a caixa agora e
+    seguro e resolve o cliente que digita em minuscula. Antes isso era
+    proibido porque o codigo antigo DIFERIA maiuscula de minuscula — os
+    codigos antigos continuam validos por codigo_valido(), que aceita os
+    dois alfabetos.
     """
-    return (codigo or "").strip()
+    return (codigo or "").strip().upper()
 
 
 def codigo_valido(codigo: str) -> bool:
@@ -151,9 +155,13 @@ def codigo_valido(codigo: str) -> bool:
     # formato novo
     if len(c) != COD_TAMANHO:
         return False
-    # aceita codigo novo (so maiuscula) e antigo (com minuscula)
+    # aceita codigo novo (so maiuscula) e antigo (com minuscula).
+    # c pode ter vindo em minuscula do teclado do cliente: a normalizacao ja
+    # sobe a caixa, mas a validacao confere as duas formas por seguranca.
     return (all(ch in COD_ALFABETO for ch in c)
-            or all(ch in COD_ALFABETO_ANTIGO for ch in c))
+            or all(ch in COD_ALFABETO_ANTIGO for ch in c)
+            or all(ch in COD_ALFABETO_ANTIGO for ch in c.upper())
+            or all(ch in COD_ALFABETO for ch in c.upper()))
 
 
 def emitir(itens, pedido="", email_comprador="", empresa="", db=None) -> list[dict]:

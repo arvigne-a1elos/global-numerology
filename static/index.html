@@ -315,7 +315,9 @@
             <p class="section-sub" data-i18n="bi_sub">Recebeu um código? Insira abaixo e ative para gerar seu presente — sem pagamento.</p>
             <div class="form-group">
                 <label for="biCodigo" data-i18n="bi_label">Código Bônus</label>
-                <input type="text" id="biCodigo" data-i18n-ph="ph_codigo_bonus" placeholder="Ex: 9Wj6-9Z~X2vD" style="text-align:center;letter-spacing:2px;font-weight:bold" autocomplete="off">
+                <input type="text" id="biCodigo" data-i18n-ph="ph_codigo_bonus" placeholder="Ex: 9WJ6-9Z~X2VD" style="text-align:center;letter-spacing:2px;font-weight:bold" autocomplete="off">
+                <p class="codigo-aviso" style="color:#888;font-size:.72rem;margin:4px 0 0;text-align:center">
+                  Digite o código em CAIXA ALTA, com os símbolos. Letra minúscula também é aceita.</p>
             </div>
             <button class="btn btn-full" onclick="ativarBonusInserido()" data-i18n="bi_btn">🎁 Ativar Código</button>
             <p id="biStatus" class="hint" style="text-align:center;margin-top:12px;color:var(--gold)"></p>
@@ -428,7 +430,7 @@
 <script src="/static/translations.js?v=c1738729"></script>
 <!-- <script src="/static/it_patch.js?v=1"></script> -->    
 <script src="/static/banners.js?v=c1d14687"></script>
-<script src="/static/app.js?v=d025217d"></script>
+<script src="/static/app.js?v=28c6f409"></script>
 <script src="/static/produtos.js?v=ef88767d"></script>
 <!-- VIS leve: painel de divulgacao, desenhado no navegador do visitante.
      Sem Pillow e sem fonte CJK no servidor (ver VIS-LEVE.md no repo VIS). -->
@@ -512,7 +514,9 @@
     </div>
     <hr style="border-color:#333;margin:16px 0">
     <label data-i18n-form="f_codigo_bonus">Código de bônus</label>
-    <input type="text" id="iaCodigoBonus" data-i18n-ph="ph_codigo_bonus" placeholder="Ex: 9Wj6-9Z~X2vD" style="text-align:center;letter-spacing:2px;font-weight:bold" autocomplete="off">
+    <input type="text" id="iaCodigoBonus" data-i18n-ph="ph_codigo_bonus" placeholder="Ex: 9WJ6-9Z~X2VD" style="text-align:center;letter-spacing:2px;font-weight:bold" autocomplete="off">
+    <p class="codigo-aviso" style="color:#888;font-size:.72rem;margin:4px 0 0;text-align:center">
+      Digite o código em CAIXA ALTA, com os símbolos. Letra minúscula também é aceita.</p>
     <button class="btn btn-full" onclick="ativarBonusIA()">🎁 Ativar Código</button>
     <p id="iaBonusStatus" class="hint" style="text-align:center;margin-top:8px;color:var(--gold)"></p>
   </div>

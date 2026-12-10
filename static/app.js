@@ -875,7 +875,9 @@ window.enviarMensagem = window.enviarMensagem || function(){
     });
 };
 window.ativarBonusInserido = window.ativarBonusInserido || function(){
-  var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim();
+  /* CAIXA ALTA (Antonio, 10/12): o codigo e so maiusculo agora. Sobe a
+     caixa aqui tambem, para o cliente poder digitar como quiser. */
+  var cod = (document.getElementById('biCodigo') ? document.getElementById('biCodigo').value : '').trim().toUpperCase();
   var st = document.getElementById('biStatus');
   if (!cod) { if (st) st.textContent = t_preencha(); return; }
   fetch('/ativar-bonus', {
@@ -915,7 +917,7 @@ window.ativarBonusInserido = window.ativarBonusInserido || function(){
 };
 
 window.ativarBonusIA = window.ativarBonusIA || function(){
-  var cod = (document.getElementById('iaCodigoBonus') ? document.getElementById('iaCodigoBonus').value : '').trim();
+  var cod = (document.getElementById('iaCodigoBonus') ? document.getElementById('iaCodigoBonus').value : '').trim().toUpperCase();
   var st = document.getElementById('iaBonusStatus');
   if (!cod) { if (st) st.textContent = t_preencha(); return; }
   fetch('/ativar-bonus', {
