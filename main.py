@@ -2048,6 +2048,57 @@ def regenerar_pdf_por_meta(meta):
             pf = None
     return pf        
         
+def _injetar_qr(html, qr_b64, lang, url_rel):
+    """Insere o QR na pagina de sucesso. Extraido da rota principal para as
+    tres rotas usarem o MESMO bloco — antes so /api/pay/success tinha."""
+    try:
+        T2 = PAG_SUCESSO_TRAD.get(lang, PAG_SUCESSO_TRAD["pt"])
+        bloco_qr = (
+            '<div style="margin:25px auto;text-align:center">'
+            f'<p style="color:#C9A94E;font-size:1rem">{T2["escaneie"]}</p>'
+            f'<a class="btn" href="{url_rel}?download=1">{T2["baixar2"]}</a>'
+            '<br><br>'
+            f'<img src="data:image/png;base64,{qr_b64}" alt="QR Code do relatorio" '
+            'style="width:210px;height:210px;background:#fff;padding:10px;border-radius:8px">'
+            f'<p style="color:#b8b8b8;font-size:.75rem;margin-top:8px">'
+            'Aponte a camera do celular para o codigo.</p></div>')
+        if "</body>" in html:
+            html = html.replace("</body>", bloco_qr + "</body>", 1)
+    except Exception as e:
+        logger.error("QR na pagina: %s", e)
+    return html
+
+
+def _publicar_e_qr(pf, url_rel):
+    """Copia o PDF para /static/relatorios e devolve (qr_b64, nome_arq).
+
+    DEFEITO CORRIGIDO (10/12): urna e eleitoral NAO geravam QR. A rota
+    /api/pay/success montava o QR inline e as outras duas chamavam a pagina
+    de sucesso sem ele — o cliente desses dois produtos recebia o PDF e
+    nenhum QR, embora o site prometa QRCode em todos os 24 cards.
+    Agora e um caminho so, usado pelos tres.
+    """
+    if not (pf and os.path.exists(pf)):
+        return "", ""
+    try:
+        os.makedirs(DIR_RELATORIOS, exist_ok=True)
+        _limpar_expirados()
+        nome_arq = f"{uuid.uuid4().hex}.pdf"
+        with open(pf, "rb") as f_orig, open(os.path.join(DIR_RELATORIOS, nome_arq), "wb") as f_novo:
+            f_novo.write(f_orig.read())
+        qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H,
+                           box_size=10, border=2)
+        qr.add_data(url_rel)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return base64.b64encode(buf.getvalue()).decode(), nome_arq
+    except Exception as e:
+        logger.error("QRCode: %s", e)
+        return "", ""
+
+
 @app.get("/api/pay/urna-success")
 def pay_urna_success(request: Request):
     sid = request.query_params.get("session_id", "")
@@ -2070,7 +2121,12 @@ def pay_urna_success(request: Request):
         dados_urna = {"nome_completo": nc, "cargo_label": cl,
                       "resultados": res, "sugestoes": sugs, "ideal": ideal}
         pf = gerar_pdf("urna", dados_urna, lang, nc, "")
-        html = pagina_sucesso(pf, nc, PRODUTOS.get(lang, PRODUTOS["pt"]).get("urna", "Urna"), lang)
+        url_rel = BASE_URL + "/r/" + sid
+        qr_b64, nome_arq = _publicar_e_qr(pf, url_rel)
+        html = pagina_sucesso(pf, nc, PRODUTOS.get(lang, PRODUTOS["pt"]).get("urna", "Urna"),
+                              lang, nome_arq=nome_arq, url_pdf=url_rel if nome_arq else "")
+        if qr_b64:
+            html = _injetar_qr(html, qr_b64, lang, url_rel)
         if pf and os.path.exists(pf):
             os.remove(pf)
         return HTMLResponse(html)
@@ -2105,8 +2161,13 @@ def pay_eleitoral_success(request: Request):
         dados_ele = {"sigla": ss, "cargo_label": cl2,
                      "sugestoes": sugs, "numero_existente": ni}
         pf = gerar_pdf("eleitoral", dados_ele, lang, f"Candidato {cl2}", "")
+        url_rel = BASE_URL + "/r/" + sid
+        qr_b64, nome_arq = _publicar_e_qr(pf, url_rel)
         html = pagina_sucesso(pf, f"Candidato {cl2}",
-                              PRODUTOS.get(lang, PRODUTOS["pt"]).get("eleitoral", "Eleitoral"), lang)
+                              PRODUTOS.get(lang, PRODUTOS["pt"]).get("eleitoral", "Eleitoral"),
+                              lang, nome_arq=nome_arq, url_pdf=url_rel if nome_arq else "")
+        if qr_b64:
+            html = _injetar_qr(html, qr_b64, lang, url_rel)
         if pf and os.path.exists(pf):
             os.remove(pf)
         return HTMLResponse(html)
