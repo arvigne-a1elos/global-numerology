@@ -90,7 +90,7 @@ def registrar(app, SessionLocal, Visita):
         return bool(esperado) and token == esperado
 
     @app.get("/api/visitas/resumo")
-    def visitas_resumo(token: str = "", dias: int = 30):
+    def visitas_resumo(token: str = "", dias: int = 30, site: str = ""):
         from fastapi.responses import JSONResponse
         if not _token_ok(token):
             return JSONResponse({"ok": False, "erro": "token invalido"},
@@ -100,6 +100,10 @@ def registrar(app, SessionLocal, Visita):
         db = SessionLocal()
         try:
             q = db.query(Visita)
+            # FILTRO POR SITE (10/12): Antonio quer ver cada site separado.
+            # Sem o parametro, o painel mostra os 6 juntos.
+            if site:
+                q = q.filter(Visita.site == site)
             total = q.count()
             recentes = q.filter(Visita.dia >= corte)
             hoje = datetime.utcnow().strftime("%Y-%m-%d")
@@ -167,14 +171,15 @@ def registrar(app, SessionLocal, Visita):
 
     # ------------------------------------------------------------- painel
     @app.get("/api/visitas/painel")
-    def visitas_painel(token: str = "", dias: int = 30):
+    def visitas_painel(token: str = "", dias: int = 30, site: str = ""):
         from fastapi.responses import HTMLResponse, JSONResponse
         if not _token_ok(token):
             return JSONResponse({"ok": False, "erro": "token invalido"},
                                 status_code=403)
         import json
-        dados = json.loads(visitas_resumo(token=token, dias=dias)
-                           .body.decode("utf-8"))
+        dados = json.loads(visitas_resumo(token=token, dias=dias,
+                                          site=site).body.decode("utf-8"))
+        dados["filtro_site"] = site
         return HTMLResponse(_painel(dados))
 
 
@@ -242,6 +247,8 @@ def _painel(d):
             '<div style="font-size:1.6rem;font-weight:700;color:#4A3F1C">%s</div>'
             '</div>' % (rot, val))
 
+    _titulo = ("Visitas — %s" % d["filtro_site"]) if d.get("filtro_site") \
+        else "Visitas dos sites A1ELOS"
     dias_itens = [{"chave": x["dia"], "n": x["n"]}
                   for x in d.get("por_dia", [])][:14]
 
@@ -263,14 +270,29 @@ def _painel(d):
 <style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;
 background:#FBF8F0;color:#2E2A1E;margin:0;padding:16px}
 .wrap{max-width:820px;margin:0 auto}</style></head><body><div class="wrap">
-<h1 style="font-size:1.15rem;margin:0 0 4px">Visitas dos sites A1ELOS</h1>
+<h1 style="font-size:1.15rem;margin:0 0 4px">__TITULO__</h1>
 <p style="color:#8A7B4F;font-size:.78rem;margin:0 0 14px">
 Uma visita por pessoa a cada 30 minutos. Robô não conta. O IP do visitante
 não é guardado.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">"""
     html += "".join(cartoes) + "</div>"
+    # atalhos: um botao por site, o mesmo painel filtrado
+    import os as _os
+    _tk = _os.getenv("ADMIN_TOKEN") or ""
+    _atual = d.get("filtro_site") or ""
+    _nomes = [("", "Todos os sites")] + [(x["chave"], x["chave"])
+                                        for x in d.get("sites", []) if x["chave"]]
+    _botoes = "".join(
+        '<a href="/api/visitas/painel?token=%s&site=%s" style="display:inline-block;'
+        'margin:0 6px 6px 0;padding:7px 12px;border-radius:20px;text-decoration:none;'
+        'font-size:.78rem;border:1px solid %s;color:%s;background:%s">%s</a>'
+        % (_tk, _s, "#C9A227" if _s == _atual else "#E8DFC8", "#4A3F1C",
+           "#F5EBCB" if _s == _atual else "#fff", _n)
+        for _s, _n in _nomes)
+    html += '<div style="margin-bottom:14px">%s</div>' % _botoes
     html += "".join(blocos)
     html += ("""<p style="color:#A79B78;font-size:.7rem;text-align:center;"""
              """margin:18px 0">A1ELOS · contador próprio, sem serviço de """
              """terceiro</p></div></body></html>""")
+    html = html.replace("__TITULO__", _titulo)
     return html
