@@ -2393,7 +2393,7 @@ async def receber_sugestao(
     return {"ok": True}
 
 @app.get("/admin/testar-smtp")
-def admin_testar_smtp(token: str = "", enviar: int = 0, para: str = ""):
+def admin_testar_smtp(token: str = "", enviar: int = 0, para: str = "", hosts: str = ""):
     """DIAGNOSTICO (09/12): diz QUAL endpoint SMTP responde e se o login passa.
     Existe porque o sandbox de desenvolvimento bloqueia toda porta SMTP — sem
     isto eu teria que adivinhar entre email-ssl.com.br e smtplw.com.br.
@@ -2408,10 +2408,20 @@ def admin_testar_smtp(token: str = "", enviar: int = 0, para: str = ""):
     _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
     _host = os.getenv("SMTP_HOST") or "email-ssl.com.br"
     _porta = int(os.getenv("SMTP_PORT") or "465")
-    _cands = [(_host, _porta)]
-    for _h, _p in (("email-ssl.com.br", 465), ("smtp.locaweb.com.br", 587),
-                   ("smtp.locaweb.com.br", 465), ("smtplw.com.br", 587),
-                   ("smtp.locaweb.com.br", 25)):
+    _cands = []
+    # porta/host customizados por query, para eu testar sem novo deploy
+    for _par in (hosts or "").split(","):
+        _par = _par.strip()
+        if ":" in _par:
+            _hh, _pp = _par.rsplit(":", 1)
+            try:
+                _cands.append((_hh, int(_pp)))
+            except Exception:
+                pass
+    for _h, _p in ((_host, _porta), ("email-ssl.com.br", 465),
+                   ("smtp.locaweb.com.br", 587), ("smtp.locaweb.com.br", 465),
+                   ("smtplw.com.br", 587), ("smtp.locaweb.com.br", 2525),
+                   ("email-ssl.com.br", 2525), ("smtp.locaweb.com.br", 25)):
         if (_h, _p) not in _cands:
             _cands.append((_h, _p))
     res = []
