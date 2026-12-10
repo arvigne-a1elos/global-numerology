@@ -948,6 +948,7 @@ def _enviar_email_brevo(destinatario, assunto, corpo):
     apanhando do painel da Resend. A Brevo tem a interface inteira traduzida e
     o mesmo caminho por HTTPS na porta 443, que o Render Free nao bloqueia.
     """
+    global _ULTIMO_ERRO_EMAIL
     chave = os.getenv("BREVO_API_KEY", "").strip()
     if not chave:
         return False
@@ -983,12 +984,10 @@ def _enviar_email_brevo(destinatario, assunto, corpo):
         _err = "Brevo %s: %s" % (getattr(r, "status_code", "?"),
                                  str(getattr(r, "text", ""))[:300])
         logger.error("email: %s", _err)
-        global _ULTIMO_ERRO_EMAIL
         _ULTIMO_ERRO_EMAIL = _err
         return False
     except Exception as e:
         logger.error("email: falha na Brevo: %s", e)
-        global _ULTIMO_ERRO_EMAIL
         _ULTIMO_ERRO_EMAIL = "%s: %s" % (type(e).__name__, e)
         return False
 
