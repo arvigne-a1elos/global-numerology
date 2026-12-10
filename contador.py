@@ -1,41 +1,47 @@
-"""Contador de visitas da A1ELOS — quantas, de que pais e de que cidade.
+"""Contador de visitas da A1ELOS — quantas visitas, de que PAIS.
 
 PEDIDO DO ANTONIO (10/12/2026): "um contador de visitas pode me ser util em
 todos esses sites que estou montando... Um que diga de que lugar do mundo
 recebi a visita, se possivel for."
+REFINADO NO MESMO DIA: "Nao preciso de cidades, so de paises."
 
-DESENHO — o que dava e o que nao dava:
+DE ONDE VEM O PAIS, sem custo e sem cartao:
 
-  * Nao existe API gratuita de geolocalizacao por IP que aguente o volume de
-    um contador (as gratuitas param em 1.000 consultas/mes e pedem cartao).
-    MAS o site esta atras do Cloudflare, e o Cloudflare entrega o pais e a
-    cidade em cabecalho (CF-IPCountry, CF-IPCity) sem custo nenhum. Medido em
-    10/12: server: cloudflare com cf-ray na resposta. Essa e a fonte.
-  * O IP do visitante NUNCA e gravado: so um hash com sal do dia, para nao
-    contar a mesma pessoa duas vezes na mesma visita. Nome dele fica fora do
-    banco — e o que a LGPD chama de dado pessoal.
-  * Se o pedido nao passar pelo Cloudflare (acesso direto ao onrender), cai no
-    fuso horario do navegador para saber o pais. Mais grosso, mas nunca zero.
+  * O site esta atras do Cloudflare (medido em 10/12: `server: cloudflare`
+    com `cf-ray` na resposta). O Cloudflare entrega `CF-IPCountry` em TODA
+    requisicao, gratuitamente — e o dado e bom (vem da base dele, nao de
+    chute).
+  * Medido no mesmo dia: `CF-IPCity` e `CF-IPRegion` NAO chegam (o proxy da
+    hospedagem nao repassa). Foi por isso que a cidade saiu do contador: o
+    Antonio pediu so pais, e cidade ali seria consulta externa por visita
+    para preencher uma coluna que ele nao vai olhar.
+  * Sem o cabecalho do Cloudflare (acesso direto ao onrender), cai no fuso do
+    navegador: 'America/Sao_Paulo' -> BR. Mais grosso, mas nunca zero.
+  * Nenhuma API externa, nenhuma consulta por IP, nenhuma chave. Nada para
+    expirar, nada para pagar, nada fazendo o Render hibernar esperando
+    resposta de terceiro.
 
-Gravacao: uma linha por visita em `visitas`, com dia, hora, pais, cidade,
-pagina, origem (de onde veio o clique) e um id anonimo do visitante.
+O que NUNCA e gravado: o IP do visitante. Ele vira um hash com sal do dia,
+serve so para nao contar a mesma pessoa duas vezes na mesma visita, e e
+descartado. Nome, e-mail e IP ficam fora do banco.
+
+Gravacao: uma linha por visita em `visitas` — dia, hora, pais, pagina, de
+onde veio o clique, aparelho e o hash anonimo do visitante.
 """
 import hashlib
 import os
-import secrets
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from sqlalchemy import (Column, DateTime, Index, Integer, String, Text,
-                        func)
+from sqlalchemy import Column, DateTime, Index, Integer, String
 
-# ---------------------------------------------------------------- modelo
+# Paises que o Cloudflare as vezes devolve e que nao sao pais: XX = nao
+# identificado, T1 = Tor, A1/A2/O1 = redes anonimas. Entram como
+# "desconhecido" e nao somam no ranking.
+_PAIS_INVALIDO = {"", "XX", "T1", "A1", "A2", "O1"}
 
 
 def criar_modelo(Base):
-    """Declara a tabela `visitas` na Base que o main.py ja tem.
-
-    Fica numa funcao para o main.py so chamar depois de definir a Base dele.
-    """
+    """Declara a tabela `visitas` na Base que o main.py ja tem."""
 
     class Visita(Base):
         __tablename__ = "visitas"
@@ -45,10 +51,7 @@ def criar_modelo(Base):
         site = Column(String(40), index=True)         # global-numerology, VIS...
         pagina = Column(String(200))
         pais = Column(String(2), index=True)          # ISO2: BR, US, JP
-        cidade = Column(String(80))
-        regiao = Column(String(80))
         fuso = Column(String(60))
-        idioma = Column(String(12))
         origem = Column(String(200))                   # de onde veio o clique
         dispositivo = Column(String(10))               # movel / mesa
         visitante = Column(String(32), index=True)     # hash anonimo do dia
@@ -62,16 +65,11 @@ def criar_modelo(Base):
 
 # ------------------------------------------------------- leitura do pedido
 
-# Paises que o Cloudflare as vezes identifica como XX (nao identificado) ou T1
-# (Tor). Nao sao pais: entram como "desconhecido" e nao somam no ranking.
-_PAIS_INVALIDO = {"", "XX", "T1", "A1", "A2", "O1"}
-
-
 def fuso_para_pais(fuso):
     """Pais pelo fuso do navegador — o fallback quando nao ha Cloudflare.
 
-    'America/Sao_Paulo' -> 'BR'. Mais grosso que o Cloudflare (um fuso cobre
-    varios paises), por isso so entra quando o cabecalho nao veio.
+    'America/Sao_Paulo' -> 'BR'. Um fuso cobre mais de um pais, por isso so
+    entra quando o cabecalho nao veio.
     """
     if not fuso:
         return ""
@@ -81,7 +79,6 @@ def fuso_para_pais(fuso):
         return ""
     if fuso in FUSO_PAIS:
         return FUSO_PAIS[fuso]
-    # fuso com cidade que nao esta na tabela: tenta a regiao (America/...)
     partes = fuso.split("/")
     if len(partes) >= 2:
         for chave, pais in FUSO_PAIS.items():
@@ -104,20 +101,6 @@ def _pais(request, fuso_nav):
     return ""
 
 
-def _cabecalho(request, nome, limite=80):
-    """Cabecalho ja decodificado (o Cloudflare manda cidade em percent-encode)."""
-    v = request.headers.get(nome) or request.headers.get(nome.lower()) or ""
-    if not v:
-        return ""
-    try:
-        from urllib.parse import unquote
-        v = unquote(v)
-    except Exception:
-        pass
-    v = v.replace("+", " ")     # Porto+Alegre e Porto Alegre
-    return " ".join(v.split())[:limite]
-
-
 def _dispositivo(request):
     ua = (request.headers.get("User-Agent") or "").lower()
     if not ua:
@@ -128,11 +111,11 @@ def _dispositivo(request):
 
 
 def _origem(request):
-    """De onde veio o clique: o site que mandou (Referer), encurtado.
+    """"De onde veio o clique": o dominio que mandou a visita.
 
-    Guardar o dominio que trouxe a visita e o que responde "de onde vem meu
-    trafego" — Instagram, Google, um site parceiro. Nunca o caminho inteiro,
-    que pode carregar dado pessoal na URL.
+    E o que responde "de onde vem meu trafego" — Google, Instagram, um site
+    parceiro. Guardo so o dominio, nunca o caminho da URL, que pode carregar
+    dado pessoal.
     """
     ref = (request.headers.get("Referer") or request.headers.get("referer") or "")
     if not ref:
@@ -146,13 +129,12 @@ def _origem(request):
         return "direto"
     if h.startswith("www."):
         h = h[4:]
-    # busca e redes sociais viram um nome curto, para o relatorio ficar legivel
     for marca, nome in (
         ("google.", "google"), ("bing.", "bing"), ("duckduckgo", "duckduckgo"),
         ("yahoo.", "yahoo"), ("yandex", "yandex"), ("baidu.", "baidu"),
         ("facebook", "facebook"), ("instagram", "instagram"),
         ("linkedin", "linkedin"), ("tiktok", "tiktok"), ("youtube", "youtube"),
-        ("twitter", "x"), ("//x.com", "x"), ("whatsapp", "whatsapp"),
+        ("twitter", "x"), ("x.com", "x"), ("whatsapp", "whatsapp"),
         ("telegram", "telegram"), ("pinterest", "pinterest"),
         ("reddit", "reddit"), ("threads", "threads"),
     ):
@@ -162,9 +144,13 @@ def _origem(request):
 
 
 def _visitante(request, dia):
-    """Hash anonimo do visitante no dia — para nao contar a mesma pessoa duas
-    vezes na mesma visita. O IP nao e gravado: vira hash e e descartado."""
+    """Hash anonimo do visitante no dia.
+
+    Para nao contar a mesma pessoa duas vezes na mesma visita. O IP nao e
+    gravado: entra no hash e e descartado.
+    """
     ip = (request.headers.get("CF-Connecting-IP")
+          or request.headers.get("True-Client-IP")
           or request.headers.get("X-Forwarded-For")
           or (request.client.host if request.client else "")
           or "")
@@ -179,21 +165,13 @@ def montar(request, site="global-numerology", pagina="", fuso_nav=""):
     """Monta a linha da visita a partir do pedido. Nao toca no banco."""
     agora = datetime.utcnow()
     dia = agora.strftime("%Y-%m-%d")
-    bruto = 0
-    try:
-        bruto = int(request.query_params.get("bruto") or 0)
-    except Exception:
-        bruto = 0
     return {
         "quando": agora,
         "dia": dia,
         "site": (site or "global-numerology")[:40],
         "pagina": (pagina or "")[:200],
         "pais": _pais(request, fuso_nav)[:2],
-        "cidade": _cabecalho(request, "CF-IPCity", 80),
-        "regiao": _cabecalho(request, "CF-IPRegion", 80),
-        "fuso": _cabecalho(request, "CF-Timezone", 60) or (fuso_nav or "")[:60],
-        "idioma": _cabecalho(request, "CF-IPLanguage", 12),
+        "fuso": (fuso_nav or "")[:60],
         "origem": _origem(request),
         "dispositivo": _dispositivo(request),
         "visitante": _visitante(request, dia),

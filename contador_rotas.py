@@ -121,10 +121,12 @@ def registrar(app, SessionLocal, Visita):
                 "hoje": q.filter(Visita.dia == hoje).count(),
                 "ultimos7": q.filter(Visita.dia >= v7).count(),
                 "no_periodo": recentes.count(),
+                "agora": (q.filter(Visita.quando >= (datetime.utcnow()
+                          - timedelta(minutes=5)))
+                          .with_entities(Visita.visitante).distinct().count()),
                 "dias": dias,
                 "por_dia": [{"dia": a, "n": b} for a, b in por_dia],
                 "paises": agrupa(Visita.pais),
-                "cidades": agrupa(Visita.cidade, 20),
                 "origens": agrupa(Visita.origem, 15),
                 "paginas": agrupa(Visita.pagina, 15),
                 "sites": agrupa(Visita.site, 10),
@@ -138,9 +140,9 @@ def registrar(app, SessionLocal, Visita):
     def visitas_diag(request: Request, token: str = ""):
         """Mostra o que o Cloudflare/Render entrega neste site.
 
-        Serve para saber se cidade e regiao chegam de verdade: o Cloudflare
-        manda CF-IPCountry sempre, mas cidade depende de o proxy da hospedagem
-        repassar o cabecalho. Medido antes de prometer cidade ao Antonio.
+        Confere que CF-IPCountry continua chegando: e o dado que sustenta o
+        contador de paises. Medido em 10/12: pais chega, cidade nao — por isso
+        o contador e so de pais.
         """
         from fastapi.responses import JSONResponse
         if not _token_ok(token):
@@ -197,26 +199,26 @@ def _barra(n, teto):
 
 
 def _painel(d):
-    """Painel em portugues, legivel no celular, sem nada de ingles."""
+    """Painel em portugues, legivel no celular, sem nada em ingles."""
     import fusos
 
-    def tabela(titulo, itens, rotulo=None, bandeira=False, vazio="ainda nada"):
+    def tabela(titulo, itens, rotulo=None, pais=False, vazio="ainda nada"):
         teto = max([i["n"] for i in itens], default=0)
         linhas = []
         for i in itens:
             chave = i["chave"]
-            if bandeira:
-                # sem emoji de bandeira: no Windows sai "BR" em caixinha. O
-                # nome em portugues ja diz o pais.
-                nome = fusos.PAIS_NOME.get(chave, chave) or chave
-                chave = nome
+            if pais:
+                # nome do pais em portugues; sem emoji de bandeira, que no
+                # Windows sai como "BR" em caixinha
+                chave = (fusos.PAIS_NOME.get(chave, chave) or chave) if chave \
+                    else "n\u00e3o identificado"
             elif rotulo:
                 chave = rotulo(chave)
             linhas.append(
                 '<div style="padding:7px 0;border-bottom:1px solid #EFE7D2">'
                 '<div style="display:flex;justify-content:space-between">'
                 '<span>%s</span><b style="color:#8A6D1F">%d</b></div>%s</div>'
-                % (chave or "(desconhecido)", i["n"], _barra(i["n"], teto)))
+                % (chave or "desconhecido", i["n"], _barra(i["n"], teto)))
         corpo = "".join(linhas) or '<p style="color:#999">%s</p>' % vazio
         return ('<div style="background:#fff;border:1px solid #E8DFC8;'
                 'border-radius:10px;padding:14px;margin:0 0 14px">'
@@ -225,18 +227,16 @@ def _painel(d):
 
     def _pag(p):
         if not p or p in ("/", "/index.html"):
-            return "página inicial"
+            return "p\u00e1gina inicial"
         return p
 
-    total = d.get("total", 0)
     cartoes = []
-    for rot, val in (("hoje", d.get("hoje", 0)),
-                     ("últimos 7 dias", d.get("ultimos7", 0)),
-                     ("últimos %d dias" % d.get("dias", 30),
-                      d.get("no_periodo", 0)),
-                     ("desde o começo", total)):
+    for rot, val in (("agora (5 min)", d.get("agora", 0)),
+                     ("hoje", d.get("hoje", 0)),
+                     ("\u00faltimos 7 dias", d.get("ultimos7", 0)),
+                     ("desde o come\u00e7o", d.get("total", 0))):
         cartoes.append(
-            '<div style="flex:1;min-width:120px;background:#fff;'
+            '<div style="flex:1;min-width:110px;background:#fff;'
             'border:1px solid #E8DFC8;border-radius:10px;padding:12px">'
             '<div style="font-size:.72rem;color:#8A7B4F">%s</div>'
             '<div style="font-size:1.6rem;font-weight:700;color:#4A3F1C">%s</div>'
@@ -244,6 +244,18 @@ def _painel(d):
 
     dias_itens = [{"chave": x["dia"], "n": x["n"]}
                   for x in d.get("por_dia", [])][:14]
+
+    blocos = [
+        tabela("Pa\u00edses (de onde vieram as visitas)", d.get("paises", []),
+               pais=True),
+        tabela("De onde veio o clique", d.get("origens", [])),
+        tabela("Sites", d.get("sites", [])),
+        tabela("P\u00e1ginas mais vistas", d.get("paginas", []), rotulo=_pag),
+        tabela("Dia a dia (\u00faltimos 14)", dias_itens),
+        tabela("Aparelho", d.get("dispositivos", []),
+               rotulo=lambda x: {"movel": "celular",
+                                 "mesa": "computador"}.get(x, x)),
+    ]
 
     html = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -255,19 +267,10 @@ background:#FBF8F0;color:#2E2A1E;margin:0;padding:16px}
 <p style="color:#8A7B4F;font-size:.78rem;margin:0 0 14px">
 Uma visita por pessoa a cada 30 minutos. Robô não conta. O IP do visitante
 não é guardado.</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">%s</div>
-%s%s%s%s%s%s%s%s
-<p style="color:#A79B78;font-size:.7rem;text-align:center;margin:18px 0">
-A1ELOS · contador próprio, sem serviço de terceiro</p></div></body></html>""" % (
-        "".join(cartoes),
-        tabela("Países (de onde vieram)", d.get("paises", []), bandeira=True),
-        tabela("Cidades", d.get("cidades", [])),
-        tabela("De onde veio o clique", d.get("origens", [])),
-        tabela("Sites", d.get("sites", [])),
-        tabela("Páginas mais vistas", d.get("paginas", []), rotulo=_pag),
-        tabela("Dia a dia (últimos 14)", dias_itens),
-        tabela("Aparelho", d.get("dispositivos", []),
-               rotulo=lambda x: {"movel": "celular", "mesa": "computador"}.get(x, x)),
-        "",
-    )
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">"""
+    html += "".join(cartoes) + "</div>"
+    html += "".join(blocos)
+    html += ("""<p style="color:#A79B78;font-size:.7rem;text-align:center;"""
+             """margin:18px 0">A1ELOS · contador próprio, sem serviço de """
+             """terceiro</p></div></body></html>""")
     return html
