@@ -786,7 +786,8 @@ PAG_SUCESSO_TRAD = {
            "escaneie": "أو امسح (أو انقر) لفتح المستند", "baixar2": "⬇️ تحميل PDF"},
 }
 
-def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url_pdf="", codigos_bonus=None):
+def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="",
+                          url_pdf="", codigos_bonus=None, url_codigos=""):
     b64 = ""
     T2 = PAG_SUCESSO_TRAD.get(lang, PAG_SUCESSO_TRAD["pt"])
     if pdf_path and os.path.exists(pdf_path):
@@ -830,7 +831,13 @@ def _pagina_sucesso_local(pdf_path, nome, prod_nome, lang="pt", nome_arq="", url
             f'font-weight:700;margin:0 0 10px">SEUS CÓDIGOS DE BÔNUS</p>'
             f'<ul style="margin:0;padding-left:20px">{_itens_b}</ul>'
             f'<p style="color:#b8b8b8;font-size:.8rem;margin:12px 0 0">'
-            f'Guarde esta página: cada código é de uso único.</p></div>')
+            f'Guarde esta página: cada código é de uso único.</p>'
+            + (f'<p style="margin:14px 0 0"><a href="{url_codigos}?download=1" '
+               f'style="display:inline-block;padding:10px 22px;background:#C9A94E;'
+               f'color:#000;text-decoration:none;border-radius:24px;font-weight:700;'
+               f'font-size:.95rem">Baixar os códigos em PDF para imprimir</a></p>'
+               if url_codigos else '')
+            + '</div>')
     beacon = ""
     if nome_arq:
         beacon = (
@@ -1595,11 +1602,26 @@ def pay_success(request: Request):
         # Como o Render Free bloqueia SMTP, o comprador pagava e nao recebia
         # nada. Aqui eles sao buscados pelo pedido e mostrados na tela.
         _codigos_pagina = []
+        _url_codigos = ""
         if prod == "coletivo":
             try:
-                _codigos_pagina = [c["codigo"] for c in _bonus.listar_por_pedido(sid)]
+                _lista_b = _bonus.listar_por_pedido(sid)
+                _codigos_pagina = [c["codigo"] for c in _lista_b]
+                # PDF PARA IMPRIMIR (Antonio, 10/12). Gerado aqui porque o
+                # webhook pode ter rodado antes deste codigo existir; se ja
+                # houver, reaproveita o mesmo arquivo.
+                if _lista_b:
+                    import glob as _g
+                    _ja = sorted(_g.glob("static/relatorios/bonus_%s*.pdf" % sid[:10]))
+                    if _ja:
+                        _url_codigos = "/" + _ja[-1].replace("\\", "/")
+                    else:
+                        import pdf_bonus as _pb
+                        _pf_b = _pb._code_pdf(_lista_b, pedido=sid,
+                                              empresa=meta.get("empresa") or "")
+                        _url_codigos = "/" + _pf_b.replace("\\", "/")
             except Exception as _e:
-                logger.error("bonus: nao consegui listar codigos para a pagina: %s", _e)
+                logger.error("bonus: nao consegui preparar os codigos para a pagina: %s", _e)
 
         pn = PRODUTOS.get(lang, PRODUTOS["pt"]).get(prod, prod)
         pf = regenerar_pdf_por_meta(meta)
@@ -1625,7 +1647,8 @@ def pay_success(request: Request):
             except Exception as qe:
                 logger.error(f"QRCode: {qe}")
         html = pagina_sucesso(pf, nome_exib, pn, lang, nome_arq=nome_arq,
-                              url_pdf=url_rel, codigos_bonus=_codigos_pagina)
+                              url_pdf=url_rel, codigos_bonus=_codigos_pagina,
+                              url_codigos=_url_codigos)
         
         # Injeta o QRCode junto do botão de download (fallback silencioso)
         if qr_b64:
@@ -2419,6 +2442,15 @@ def _emitir_e_enviar_bonus(session, meta, sid):
     except Exception as e:
         logger.error("bonus: falha ao emitir para %s: %s", sid, e)
         return []
+
+    # PDF COM OS CODIGOS (Antonio, 10/12): o comprador imprime e distribui.
+    # Gerado sempre, mesmo sem e-mail — fica disponivel na pagina de sucesso.
+    try:
+        import pdf_bonus as _pb
+        _pdf_bonus = _pb._code_pdf(codigos, pedido=sid, empresa=empresa)
+        logger.info("bonus: pdf do pedido %s em %s", sid, _pdf_bonus)
+    except Exception as _e:
+        logger.error("bonus: falha ao gerar o PDF do pedido %s: %s", sid, _e)
 
     if codigos and email:
         corpo = _corpo_email_bonus(empresa, codigos, sid)

@@ -91,13 +91,17 @@ function pagarIa(){
    no app.js. O clique nao fazia nada: o cliente pagava R$ 8 e nao saia PDF.
    Medido com grep: onclick=2 em cada, function=0. */
 function pagarNickname(){
-  var e = document.getElementById('nicknameNome');
-  var n = e ? String(e.value || '').trim() : '';
-  if (!n) { alert(t_preencha()); return; }
+  /* NICKNAME COM 3 NOMES (Antonio, 10/12): eram 1, agora sao 3, como os
+     demais produtos de nome. Sem sexo: o produto mede os enderecos, nao a
+     pessoa. */
+  var v = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var n1 = v('nicknameNome'), n2 = v('nicknameNome2'), n3 = v('nicknameNome3');
+  if (!n1 && !n2 && !n3) { alert(t_preencha()); return; }
   location.href = '/criar-checkout?produto=nickname'
-    + '&dado=' + encodeURIComponent(n)
+    + '&dado=' + encodeURIComponent(n1)
+    + '&dado2=' + encodeURIComponent(n2)
+    + '&dado3=' + encodeURIComponent(n3)
     + '&energia=' + encodeURIComponent(_energiaSelecionada('nicknameEnergiaSel', 'nickname'))
-    + '&sexo=' + encodeURIComponent(_sexoDe('nicknameSexo'))
     + '&lang=' + getLang();
 }
 
@@ -959,7 +963,7 @@ document.addEventListener('DOMContentLoaded', function () { _garantirTabelaBC(0)
 if (document.readyState !== 'loading') { _garantirTabelaBC(0); }
 
 function carregarPartials() {
-  fetch('/static/partials/produtos.html?v=c8200219')
+  fetch('/static/partials/produtos.html?v=88d659f2')
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(html){
       var alvo = document.getElementById('areaProdutos');

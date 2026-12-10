@@ -102,7 +102,10 @@
                 <button class="btn btn-full" onclick="toggleForm('form-nickname')" data-i18n="pesquisar_btn">pesquisar</button>
                 <form id="form-nickname" class="hidden" onsubmit="return false">    
                  <label id="nickNomeLabel" data-i18n-form="nickname">Nickname Digital</label>
-                 <input id="nicknameNome" type="text" placeholder="Ex.: A1ELOS ou @a1elos — só o nome, sem link">
+                 <label data-i18n="nick_tres">Informe até 3 nicknames para comparar.</label>
+                 <input id="nicknameNome" type="text" placeholder="Ex.: A1ELOS ou @a1elos">
+                 <input id="nicknameNome2" type="text" placeholder="Nickname 2 (opcional)">
+                 <input id="nicknameNome3" type="text" placeholder="Nickname 3 (opcional)">
                  <p style="color:#888;font-size:.75rem;margin:4px 0 0" data-i18n="ex_nick">Exemplo: A1ELOS. A pesquisa mostra a energia em cada rede: @a1elos, #a1elos, instagram, tiktok, x, twitch, youtube e telegram.</p>
                  <!-- E-mail e Instagram RETIRADOS (Antonio, 09/12): a
                       politica e sigilo total. Nao pedimos e-mail de cliente.
