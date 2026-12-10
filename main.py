@@ -884,25 +884,44 @@ def _enviar_email_simples(destinatario, assunto, corpo):
         msg["To"] = destinatario
         msg["Subject"] = assunto
         msg.attach(MIMEText(corpo, "plain", "utf-8"))
-        # PORTA 465 ou 587 (09/12): o codigo so sabia starttls(), que e a 587.
-        # A Locaweb (hospedagem do a1elos.com.br) usa SSL implicito na 465 em
-        # algumas contas; sem esta distincao o envio falharia com timeout.
-        _porta = int(os.getenv("SMTP_PORT", "587"))
+        # ENVIO Locaweb (09/12): a caixa postal do a1elos.com.br e da Locaweb,
+        # que tem DOIS produtos com servidores diferentes:
+        #   caixa postal (o nosso) -> email-ssl.com.br, porta 465 com SSL
+        #   SMTP Locaweb (site)    -> smtplw.com.br, porta 587
+        # Nao sei daqui qual endpoint responde para esta conta (o sandbox
+        # bloqueia toda porta SMTP), entao tentamos em ordem e ficamos com o
+        # primeiro que autenticar. Assim o envio nao depende de adivinhacao.
         _senha = os.getenv("SMTP_PASS") or os.getenv("SMTP_PASSWORD")
         _usuario = os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME")
-        if _porta == 465:
-            with smtplib.SMTP_SSL(os.getenv("SMTP_HOST"), _porta) as s:
-                s.login(_usuario, _senha)
-                s.send_message(msg)
-        else:
-            with smtplib.SMTP(os.getenv("SMTP_HOST"), _porta) as s:
-                s.starttls()
-                # Aceita os dois nomes: o Render do projeto foi configurado com
-                # SMTP_PASSWORD e o codigo lia so SMTP_PASS, entao o login
-                # falhava em silencio e nenhum e-mail saia.
-                s.login(_usuario, _senha)
-                s.send_message(msg)
-        return True
+        _host = os.getenv("SMTP_HOST") or "email-ssl.com.br"
+        _porta = int(os.getenv("SMTP_PORT") or "465")
+        _cands = [(_host, _porta)]
+        if os.getenv("SMTP_SEM_FALLBACK", "") != "1":
+            for _h, _p in (("email-ssl.com.br", 465),
+                           ("smtp.locaweb.com.br", 587),
+                           ("smtp.locaweb.com.br", 465),
+                           ("smtplw.com.br", 587)):
+                if (_h, _p) not in _cands:
+                    _cands.append((_h, _p))
+        _erro = None
+        for _h, _p in _cands:
+            try:
+                # 465 = SSL implicito; 587/25 = starttls
+                if _p == 465:
+                    with smtplib.SMTP_SSL(_h, _p, timeout=20) as s:
+                        s.login(_usuario, _senha)
+                        s.send_message(msg)
+                else:
+                    with smtplib.SMTP(_h, _p, timeout=20) as s:
+                        s.starttls()
+                        s.login(_usuario, _senha)
+                        s.send_message(msg)
+                logger.info("SMTP: entregue via %s:%s", _h, _p)
+                return True
+            except Exception as _e:
+                _erro = _e
+                logger.warning("SMTP %s:%s falhou: %s", _h, _p, _e)
+        raise _erro if _erro else RuntimeError("SMTP sem configuração")
     except Exception as e:
         logger.error(f"SMTP: {e}")
         return False
