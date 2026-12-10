@@ -175,6 +175,29 @@ def validar_nomes_urna(nomes, cargo_key, lang="pt", genero="masculino", nome_bas
         r["observacao"] = None if (ideal or r["eh_ideal"]) else observacao_autor(lang)
     base = nome_base.strip() or (_extrair_nome_base(results[0]["forma"], cargo_key, lang, genero) if results else "")
     sugs = []
+    # TRES SUGESTOES SEMPRE QUE HOUVER BASE (Antonio, 10/12).
+    # Antes a lista so era montada quando NENHUMA grafia do cliente tinha
+    # energia 8: quem ja chegava com uma grafia 8 recebia a secao vazia, e o
+    # card promete 3 sugestoes. Agora:
+    #   - se nao ha 8, entra em if not ideal and base (abaixo), como antes;
+    #   - se ja ha 8, sugere as alternativas SEM 8 para ele comparar e, se
+    #     todas derem 8 (acontece: a energia do nome fixa isso), entrega as
+    #     proprias grafias 8, marcadas com o selo de ideal.
+    if ideal and base:
+        c, a, at = _formas(cargo_key, lang, genero)
+        cand = [f"{c} {base}", f"{a} {base}", f"{at} {base}", f"{base} - {c}",
+                f"{base} - {a}", f"{base} ({c})"]
+        _cands, _vistos = [], set()
+        for txt in cand:
+            g = _energia_grafia(txt)
+            if g["forma"].lower() in _vistos:
+                continue
+            _vistos.add(g["forma"].lower())
+            _cands.append({"nome": g["forma"], "energia": g["energia"],
+                           "eh_ideal": g["eh_ideal"]})
+        _sem8 = [x for x in _cands if not x["eh_ideal"]]
+        _com8 = [x for x in _cands if x["eh_ideal"]]
+        sugs = (_sem8 + _com8)[:3]
     if not ideal and base:
         c, a, at = _formas(cargo_key, lang, genero)
         cand = [f"{c} {base}", f"{a} {base}", f"{at} {base}", f"{base} - {c}"]

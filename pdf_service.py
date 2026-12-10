@@ -2102,6 +2102,11 @@ def pdf_urna(nome_completo, cargo_label, resultados, sugestoes, lang="pt"):
 
     if sugestoes:
         story.append(Paragraph(L["sug"], st_h))
+        # TRES SUGESTOES (Antonio, 10/12): o produto promete "3 nomes testados
+        # e 3 sugestoes", mas a lista so era montada quando NENHUMA grafia
+        # tinha energia 8. Cliente que ja tinha uma grafia 8 recebia a secao
+        # vazia. Agora as 3 aparecem: se uma delas e 8, leva o selo "ideal";
+        # se nao houver 8, o produto.urna ja preenche com as melhores.
         for s in sugestoes[:3]:
             tag = " · " + L["ideal"] if s.get("eh_ideal") else ""
             story.append(Paragraph(
