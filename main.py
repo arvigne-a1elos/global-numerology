@@ -121,6 +121,9 @@ CONFIG_DESCONTO = {
         {"min": 2000, "pct": 50},
     ],
     "teto_automatico": 2000,
+    # Acima do teto automatico a negociacao segue pela faixa empresarial
+    # (2.000 -> 60%, 3.000 -> 70%). Passar disto exige contato humano.
+    "limite_negociacao": 3000,
     "pct_teto_negociacao": 70,
 }
 
@@ -1467,11 +1470,22 @@ async def criar_checkout_coletivo(lang: str = "pt", items: str = "[]"):
     if qtd_total > CONFIG_DESCONTO["teto_automatico"]:
         raise HTTPException(400, "Quantidade acima do limite automatico de desconto. "
                                  "Entre em contato para negociar condicoes especiais.")
-    desc = desconto_bc(qtd_total)
+    # DEFEITO CORRIGIDO (11/12): o teto automatico do desconto e 2.000 unidades,
+    # e `desconto_bc` so passa de 50% a partir de 2.000 (60%) e 3.000 (70%).
+    # Ou seja: o desconto empresarial de ate 70% que o Antonio definiu no modelo
+    # de negocio era INALCANCAVEL — quem chegava a 2.000 recebia 50%, e quem
+    # pedia 3.000 era recusado pelo teto. Agora a faixa empresarial entra antes
+    # do teto: de 2.000 a 2.999 sao 60%, e 3.000 ou mais, 70%.
+    teto_qtd = CONFIG_DESCONTO["teto_automatico"]
+    limite_negociacao = int(CONFIG_DESCONTO.get("limite_negociacao", 3000))
+    if qtd_total > max(teto_qtd, limite_negociacao):
+        raise HTTPException(400, "Quantidade acima do limite automatico de desconto. "
+                                 "Entre em contato para negociar condicoes especiais.")
+    desc = desconto_bc(qtd_total, empresarial=True)
     if desc is None:
         desc = 0
     else:
-        desc = min(desc, CONFIG_DESCONTO["faixas"][-1]["pct"])  # nunca acima de 50%
+        desc = min(desc, CONFIG_DESCONTO["pct_teto_negociacao"] / 100.0)
     line_items = []
     for it in itens:
         pid = it.get("id")
