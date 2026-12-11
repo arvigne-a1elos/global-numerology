@@ -810,13 +810,13 @@ def _ia_fonte(lang):
         # uma copia antiga do mapa, apontando para as fontes antigas — os
         # produtos de nome em hebraico saiam com caracteres nulos (\x00).
         # Agora delega para fontes.fonte_para, que e a fonte unica.
-        mapa = {
-            "ja": ("HeiseiKakuGo-W5", "HeiseiKakuGo-W5"),
-            "zh": ("STSong-Light", "STSong-Light"),
-        }
-        if lang in mapa:
-            return mapa[lang]
-        return ("DejaVu", "DejaVu-Bold")
+        # DEFEITO (10/12): o mapa local ainda devolvia as fontes CID do
+        # ReportLab para ja/zh (HeiseiKakuGo-W5 e STSong-Light). O Paragraph
+        # NAO consegue usar CID: gera o PDF com ZERO fontes embutidas e o
+        # documento sai em branco — medido em 12 dos 24 produtos, nos dois
+        # idiomas. Quem pagava por nome/IA em japones recebia folha vazia.
+        from fontes import fonte_para as _fp_ia
+        return _fp_ia(lang)
     except Exception:
         return ("Helvetica", "Helvetica-Bold")
 
