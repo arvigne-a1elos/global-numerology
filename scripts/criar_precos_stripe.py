@@ -71,7 +71,7 @@ PRODUTOS_CONHECIDOS = {
 }
 
 # Moedas sem casas decimais no Stripe (unit_amount recebe o valor inteiro)
-ZERO_DECIMAL = {"jpy", "vnd", "idr", "krw", "clp", "isk", "ugx", "bif", "djf",
+ZERO_DECIMAL = {"jpy", "vnd", "krw", "clp", "isk", "ugx", "bif", "djf",
                 "gnf", "kmf", "mga", "pyg", "rwf", "vuv", "xaf", "xof", "xpf"}
 
 # Correções de código de moeda da planilha -> código Stripe

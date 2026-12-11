@@ -39,7 +39,10 @@ VALORES = {
     "ja": [1376, 2924, 4472, 6020, 7568, 16856],        # JPY 0 casas
     "zh": [5300, 11600, 17000, 23300, 29600, 64700],
     "ru": [44000, 93500, 143000, 192500, 242000, 539000],
-    "id": [10952, 23273, 35594, 47915, 60236, 134162],   # IDR 0 casas
+    # IDR: o Stripe trata a rupia como moeda de 2 CASAS (ao contrário do JPY/VND).
+    # Medido 10/12/2026: mandar 10952 gera "must convert to at least 50 centavo"
+    # (Rp 109,52); o valor certo em unidades menores é 1.095.200 (Rp 10.952).
+    "id": [1095200, 2327300, 3559400, 4791500, 6023600, 13416200],
     "tr": [6200, 13400, 20600, 26900, 34100, 76400],
     "vi": [24992, 53108, 81224, 109340, 137456, 306152],  # VND 0 casas
     "he": [5300, 11600, 17000, 23300, 29600, 64700],
@@ -72,13 +75,21 @@ PRODUTO_FAIXA = {
     "urna": 2, "eleitoral": 2, "imovel": 2, "nome_ong": 3,
     "artistico": 3, "bebe": 3, "assinatura": 3, "negocio": 4,
     "casal": 4, "familia": 5, "compatibilidade_equipes": 5, "coletivo": 5, 
+    # Diagnóstico Coletivo: cobrado na faixa 5 em todas as 14 moedas
+    # (conferido preço a preço no Stripe em 10/12/2026). Faltava aqui e
+    # derrubava o checkout do item "diagnostico" da Negociação Coletiva
+    # com KeyError -> 500 em TODOS os idiomas.
+    "diagnostico": 5,
 }
 
 # Casas decimais da moeda — o Stripe cobra em unidades menores.
 # 2 casas: o valor da tabela é o inteiro multiplicado por 100.
-# 0 casas: o valor da tabela JÁ É o inteiro (JPY, IDR, VND).
+# 0 casas: o valor da tabela JÁ É o inteiro (JPY, VND).
+# ATENÇÃO (medido 10/12/2026): o IDR tem 2 casas no Stripe, embora numeração
+# indonésia não use centavos. Ficou FORA desta lista; se voltar para aqui,
+# o checkout indonésio quebra com "must convert to at least 50 centavo".
 CASAS = {lang: 2 for lang in IDIOMAS}
-CASAS.update({"ja": 0, "id": 0, "vi": 0})
+CASAS.update({"ja": 0, "vi": 0})
 
 def preco_local(produto, lang):
     """Retorna o valor em unidades menores (o que o Stripe cobra)."""
