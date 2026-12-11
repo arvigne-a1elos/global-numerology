@@ -21,6 +21,32 @@ _ROBO = ("bot", "spider", "crawl", "slurp", "preview", "monitor",
 _JANELA_MIN = 30      # minutos: mesma pessoa = mesma visita
 _TETO_DIA = 40        # visitas por pessoa/dia
 
+# OS SEIS SITES REAIS (11/12/2026). Antes, `site` era texto livre: um POST com
+# site="QUALQUER-UM" gravava a linha e aparecia no painel como se fosse um site
+# da casa. A lista fecha isso — nome fora dela cai em "global-numerology",
+# nunca inventa um site novo. Se um dia entrar um setimo site, ele entra AQUI
+# e no `data-site` do HTML dele; as duas coisas juntas.
+SITES = ("global-numerology", "VIS", "PDI", "BlockBuster", "Ex-Libris-Est",
+         "Arbitra-IA")
+
+# Cache em nivel de modulo (e nao dentro de `registrar`) para o teste poder
+# limpar: sem isso, um teste que cruza o piso le a resposta velha por 5 min.
+_CACHE_PUBLICO = {"quando": None, "dados": None}
+_SITE_PADRAO = "global-numerology"
+
+
+def _site_valido(nome):
+    """Devolve o nome do site se for um dos seis; senao, o padrao.
+
+    Comparacao sem diferenciar maiuscula: o `data-site` e escrito a mao em
+    cada repositorio, e "blockbuster" nao pode virar um site fantasma.
+    """
+    pedido = (nome or "").strip()[:40]
+    for s in SITES:
+        if s.lower() == pedido.lower():
+            return s
+    return _SITE_PADRAO
+
 
 def _eh_robo(request):
     ua = (request.headers.get("User-Agent") or "").lower()
@@ -49,8 +75,7 @@ def registrar(app, SessionLocal, Visita):
         except Exception:
             corpo = {}
 
-        site = (corpo.get("site") or request.query_params.get("site")
-                or "global-numerology")
+        site = _site_valido(corpo.get("site") or request.query_params.get("site"))
         pagina = (corpo.get("pagina") or request.query_params.get("pagina") or "")
         fuso_nav = (corpo.get("fuso") or request.query_params.get("fuso") or "")
 
@@ -89,55 +114,159 @@ def registrar(app, SessionLocal, Visita):
         esperado = os.getenv("ADMIN_TOKEN") or ""
         return bool(esperado) and token == esperado
 
+    def _calcula(db, dias=30, site=""):
+        """Os numeros do painel, sem HTML e sem token.
+
+        Separado da rota para o resumo em JSON, o painel e (em parte) o
+        bloco publico falarem a mesma lingua — tres copias da mesma conta
+        divergem no primeiro dia em que uma delas muda.
+        """
+        dias = max(1, min(365, dias))
+        corte = (datetime.utcnow() - timedelta(days=dias)).strftime("%Y-%m-%d")
+        q = db.query(Visita)
+        # FILTRO POR SITE (10/12): Antonio quer ver cada site separado.
+        # Sem o parametro, o painel mostra os 6 juntos.
+        if site:
+            q = q.filter(Visita.site == site)
+        total = q.count()
+        recentes = q.filter(Visita.dia >= corte)
+        hoje = datetime.utcnow().strftime("%Y-%m-%d")
+        v7 = (datetime.utcnow() - timedelta(days=7)).strftime("%Y-%m-%d")
+
+        def agrupa(coluna, limite=20):
+            linhas = (recentes.with_entities(coluna, func.count(Visita.id))
+                      .group_by(coluna)
+                      .order_by(func.count(Visita.id).desc())
+                      .limit(limite).all())
+            return [{"chave": (a or "(desconhecido)"), "n": b}
+                    for a, b in linhas]
+
+        por_dia = (recentes.with_entities(Visita.dia, func.count(Visita.id))
+                   .group_by(Visita.dia).order_by(Visita.dia.desc()).all())
+        return {
+            "ok": True,
+            "total": total,
+            "hoje": q.filter(Visita.dia == hoje).count(),
+            "ultimos7": q.filter(Visita.dia >= v7).count(),
+            "no_periodo": recentes.count(),
+            "agora": (q.filter(Visita.quando >= (datetime.utcnow()
+                      - timedelta(minutes=5)))
+                      .with_entities(Visita.visitante).distinct().count()),
+            "dias": dias,
+            "por_dia": [{"dia": a, "n": b} for a, b in por_dia],
+            "paises": agrupa(Visita.pais),
+            "origens": agrupa(Visita.origem, 15),
+            "paginas": agrupa(Visita.pagina, 15),
+            "sites": agrupa(Visita.site, 10),
+            "dispositivos": agrupa(Visita.dispositivo, 5),
+        }
+
     @app.get("/api/visitas/resumo")
     def visitas_resumo(token: str = "", dias: int = 30, site: str = ""):
         from fastapi.responses import JSONResponse
         if not _token_ok(token):
             return JSONResponse({"ok": False, "erro": "token invalido"},
                                 status_code=403)
-        dias = max(1, min(365, dias))
-        corte = (datetime.utcnow() - timedelta(days=dias)).strftime("%Y-%m-%d")
         db = SessionLocal()
         try:
-            q = db.query(Visita)
-            # FILTRO POR SITE (10/12): Antonio quer ver cada site separado.
-            # Sem o parametro, o painel mostra os 6 juntos.
-            if site:
-                q = q.filter(Visita.site == site)
-            total = q.count()
-            recentes = q.filter(Visita.dia >= corte)
-            hoje = datetime.utcnow().strftime("%Y-%m-%d")
-            v7 = (datetime.utcnow() - timedelta(days=7)).strftime("%Y-%m-%d")
-
-            def agrupa(coluna, limite=20):
-                linhas = (recentes.with_entities(coluna, func.count(Visita.id))
-                          .group_by(coluna)
-                          .order_by(func.count(Visita.id).desc())
-                          .limit(limite).all())
-                return [{"chave": (a or "(desconhecido)"), "n": b}
-                        for a, b in linhas]
-
-            por_dia = (recentes.with_entities(Visita.dia, func.count(Visita.id))
-                       .group_by(Visita.dia).order_by(Visita.dia.desc()).all())
-            return JSONResponse({
-                "ok": True,
-                "total": total,
-                "hoje": q.filter(Visita.dia == hoje).count(),
-                "ultimos7": q.filter(Visita.dia >= v7).count(),
-                "no_periodo": recentes.count(),
-                "agora": (q.filter(Visita.quando >= (datetime.utcnow()
-                          - timedelta(minutes=5)))
-                          .with_entities(Visita.visitante).distinct().count()),
-                "dias": dias,
-                "por_dia": [{"dia": a, "n": b} for a, b in por_dia],
-                "paises": agrupa(Visita.pais),
-                "origens": agrupa(Visita.origem, 15),
-                "paginas": agrupa(Visita.pagina, 15),
-                "sites": agrupa(Visita.site, 10),
-                "dispositivos": agrupa(Visita.dispositivo, 5),
-            })
+            return JSONResponse(_calcula(db, dias=dias, site=site))
         finally:
             db.close()
+
+    # ------------------------------------------------- bloco publico (11/12)
+    # PEDIDO DO ANTONIO (11/12): "um contador no fim da pagina, com um globo
+    # terrestre, mostrando de onde recebemos visitas... de diversos lugares do
+    # mundo podem me dizer em quais paises devo pensar em investir".
+    #
+    # E o UNICO dado publico do contador, e ele e agregado por contrato:
+    # pais (ISO2) + quantas visitas nos ultimos 30 dias. Nunca IP, nunca
+    # pagina, nunca fuso, nunca identificador de visitante, nunca hora
+    # individual — a rota nao tem de onde tirar nada disso.
+    #
+    # PISO (para o numero nao causar a impressao OPOSTA):
+    #   * pais so aparece com 3 visitas ou mais;
+    #   * o bloco so aparece com 5 paises ou 20 visitas no total;
+    #   * abaixo disso devolve mostrar=false e o rodape fica como estava,
+    #     em vez de um mapa vazio com "visitado de 1 pais".
+    _PISO_PAIS = 3
+    _PISO_PAISES = 5
+    _PISO_VISITAS = 20
+
+    @app.get("/api/visitas/publico")
+    def visitas_publico():
+        from fastapi.responses import JSONResponse
+        from datetime import timedelta as _td
+        agora = datetime.utcnow()
+        # Cache curto: o rodape carrega em toda pagina, e a conta e a mesma
+        # para todo mundo. Sem isso, cada visita vira uma consulta ao banco.
+        # Quando o bloco esta ESCONDIDO o cache e de 1 minuto, nao de 5: o
+        # piso pode ser cruzado a qualquer momento, e o bloco nao pode
+        # demorar a aparecer depois de o site ja ter tamanho para mostra-lo.
+        ttl = 5 if (_CACHE_PUBLICO.get("dados") or {}).get("mostrar") else 1
+        if (_CACHE_PUBLICO["dados"] is not None and _CACHE_PUBLICO["quando"]
+                and agora - _CACHE_PUBLICO["quando"] < _td(minutes=ttl)):
+            return JSONResponse(_CACHE_PUBLICO["dados"])
+
+        corte = (agora - timedelta(days=30)).strftime("%Y-%m-%d")
+        db = SessionLocal()
+        try:
+            linhas = (db.query(Visita.pais, func.count(Visita.id))
+                      .filter(Visita.dia >= corte)
+                      .group_by(Visita.pais)
+                      .order_by(func.count(Visita.id).desc()).all())
+        except Exception:
+            return JSONResponse({"ok": False, "mostrar": False, "paises": []})
+        finally:
+            db.close()
+
+        try:
+            from centros_pais import PAIS_CENTRO
+        except Exception:
+            PAIS_CENTRO = {}
+
+        total = sum(n for _, n in linhas)
+        # UF, VU e afins nao sao pais: o contador ja grava "" nesses casos,
+        # e o que sobra com 2 letras minusculas vem de fallback de fuso.
+        paises = []
+        for iso2, n in linhas:
+            iso2 = (iso2 or "").upper()
+            if len(iso2) != 2 or not iso2.isalpha():
+                continue
+            if n < _PISO_PAIS:
+                continue
+            centro = PAIS_CENTRO.get(iso2)
+            if not centro:
+                continue        # sem coordenada nao ha ponto no mapa
+            paises.append({"iso2": iso2, "n": int(n),
+                           "lat": centro[0], "lon": centro[1]})
+        if len(paises) > 24:
+            paises = paises[:24]
+
+        mostrar = (len(paises) >= _PISO_PAISES or total >= _PISO_VISITAS)
+        dados = {"ok": True, "mostrar": bool(mostrar and paises),
+                 "dias": 30, "total": int(total),
+                 "paises": paises if mostrar else []}
+        _CACHE_PUBLICO["quando"] = agora
+        _CACHE_PUBLICO["dados"] = dados
+        return JSONResponse(dados, headers={"Cache-Control":
+                                            "public, max-age=300"})
+
+    @app.get("/api/visitas/mapa.svg")
+    def visitas_mapa_svg():
+        """Silhueta dos continentes, para o mapa do rodape.
+
+        SVG fixo (nada de dado de visita dentro): o arquivo pode ser cacheado
+        pelo navegador e servido igual para todo mundo. Os pontos dos paises
+        sao desenhados por cima, no navegador, pelo visitas-rodape.js.
+        """
+        from fastapi.responses import FileResponse
+        import os
+        _aqui = os.path.dirname(os.path.abspath(__file__))
+        return FileResponse(os.path.join(_aqui, "static", "mundo.svg"),
+                            media_type="image/svg+xml",
+                            headers={"Cache-Control":
+                                     "public, max-age=604800"})
+
 
     # -------------------------------------------------------- diagnostico
     @app.get("/api/visitas/diagnostico")
@@ -170,15 +299,83 @@ def registrar(app, SessionLocal, Visita):
                              "outros_cf": extra})
 
     # ------------------------------------------------------------- painel
+    # O TOKEN NAO APARECE MAIS NO HTML (11/12). Antes ele ia no href de cada
+    # botao de filtro (`?token=...`, linha 281) — quem recebia o print do
+    # painel, ou olhava o codigo da pagina, levava a chave do painel junto.
+    # Agora: uma tela pede o token uma vez, ele vira cookie de sessao
+    # (HttpOnly, SameSite=Strict) e o HTML nao carrega a chave em lugar
+    # nenhum. `?token=` continua aceito para nao quebrar o painel salvo nos
+    # favoritos, mas ele e TROCADO pelo cookie no primeiro clique e sai da
+    # barra de enderecos.
+    _COOKIE = "a1elos_painel"
+
+    def _marca(token):
+        import hashlib
+        return hashlib.sha256(("painel|" + (token or "")).encode()).hexdigest()[:32]
+
+    def _sessao_ok(request):
+        import hmac, os
+        esperado = os.getenv("ADMIN_TOKEN") or ""
+        if not esperado:
+            return False
+        recebido = (request.cookies.get(_COOKIE) or "").strip()
+        if not recebido:
+            return False
+        return hmac.compare_digest(recebido, _marca(esperado))
+
+    @app.post("/api/visitas/entrar")
+    async def visitas_entrar(request: Request):
+        """Troca o token pelo cookie de sessao (formulario da tela de entrada)."""
+        from fastapi.responses import HTMLResponse, RedirectResponse
+        import os
+        esperado = os.getenv("ADMIN_TOKEN") or ""
+        try:
+            form = await request.form()
+            token = (form.get("token") or "").strip()
+        except Exception:
+            token = (request.query_params.get("token") or "").strip()
+        if not esperado:
+            return HTMLResponse(_entrada_painel("O painel nao esta liberado: "
+                                                "falta ADMIN_TOKEN no "
+                                                "servidor."))
+        if not token or token != esperado:
+            return HTMLResponse(_entrada_painel("Token incorreto. Confira e "
+                                                "tente de novo."))
+        r = RedirectResponse(url="/api/visitas/painel", status_code=303)
+        r.set_cookie(_COOKIE, _marca(esperado), httponly=True, samesite="strict",
+                     secure=True, max_age=60 * 60 * 12, path="/api/visitas")
+        return r
+
+    @app.get("/api/visitas/sair")
+    def visitas_sair():
+        from fastapi.responses import RedirectResponse
+        r = RedirectResponse(url="/api/visitas/painel", status_code=303)
+        r.delete_cookie(_COOKIE, path="/api/visitas")
+        return r
+
     @app.get("/api/visitas/painel")
-    def visitas_painel(token: str = "", dias: int = 30, site: str = ""):
-        from fastapi.responses import HTMLResponse, JSONResponse
-        if not _token_ok(token):
-            return JSONResponse({"ok": False, "erro": "token invalido"},
-                                status_code=403)
-        import json
-        dados = json.loads(visitas_resumo(token=token, dias=dias,
-                                          site=site).body.decode("utf-8"))
+    def visitas_painel(request: Request, token: str = "", dias: int = 30,
+                       site: str = ""):
+        from fastapi.responses import HTMLResponse, RedirectResponse
+        import os
+        esperado = os.getenv("ADMIN_TOKEN") or ""
+
+        # link antigo com ?token= : valida, guarda no cookie e tira da URL
+        if token and esperado and token == esperado:
+            r = RedirectResponse(
+                url="/api/visitas/painel?dias=%d%s" % (
+                    dias, ("&site=" + site) if site else ""), status_code=303)
+            r.set_cookie(_COOKIE, _marca(esperado), httponly=True,
+                         samesite="strict", secure=True,
+                         max_age=60 * 60 * 12, path="/api/visitas")
+            return r
+        if not _sessao_ok(request):
+            return HTMLResponse(_entrada_painel(), status_code=401)
+        db = SessionLocal()
+        try:
+            dados = _calcula(db, dias=dias, site=site)
+        finally:
+            db.close()
         dados["filtro_site"] = site
         return HTMLResponse(_painel(dados))
 
@@ -277,22 +474,61 @@ não é guardado.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">"""
     html += "".join(cartoes) + "</div>"
     # atalhos: um botao por site, o mesmo painel filtrado
-    import os as _os
-    _tk = _os.getenv("ADMIN_TOKEN") or ""
+    # (o token saiu daqui — ele vem do cookie de sessao, nunca do HTML)
     _atual = d.get("filtro_site") or ""
     _nomes = [("", "Todos os sites")] + [(x["chave"], x["chave"])
                                         for x in d.get("sites", []) if x["chave"]]
     _botoes = "".join(
-        '<a href="/api/visitas/painel?token=%s&site=%s" style="display:inline-block;'
+        '<a href="/api/visitas/painel?site=%s" style="display:inline-block;'
         'margin:0 6px 6px 0;padding:7px 12px;border-radius:20px;text-decoration:none;'
         'font-size:.78rem;border:1px solid %s;color:%s;background:%s">%s</a>'
-        % (_tk, _s, "#C9A227" if _s == _atual else "#E8DFC8", "#4A3F1C",
+        % (_s, "#C9A227" if _s == _atual else "#E8DFC8", "#4A3F1C",
            "#F5EBCB" if _s == _atual else "#fff", _n)
         for _s, _n in _nomes)
     html += '<div style="margin-bottom:14px">%s</div>' % _botoes
     html += "".join(blocos)
     html += ("""<p style="color:#A79B78;font-size:.7rem;text-align:center;"""
              """margin:18px 0">A1ELOS · contador próprio, sem serviço de """
-             """terceiro</p></div></body></html>""")
+             """terceiro · <a href="/api/visitas/sair" """
+             """style="color:#A79B78">sair do painel</a></p>"""
+             """</div></body></html>""")
     html = html.replace("__TITULO__", _titulo)
     return html
+
+
+def _entrada_painel(msg=""):
+    """Tela que pede o token UMA vez.
+
+    Existe porque o token estava indo no HTML do painel, dentro dos links dos
+    botoes de filtro. Aqui ele e digitado, vira cookie HttpOnly e some da tela.
+    """
+    erro = ('<p style="background:#FBEDED;border:1px solid #E8C4C4;'
+            'color:#8B2B2B;border-radius:8px;padding:9px 12px;font-size:.82rem;'
+            'margin:0 0 12px">%s</p>' % msg) if msg else ""
+    return """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Visitas — A1ELOS</title>
+<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;
+background:#FBF8F0;color:#2E2A1E;margin:0;padding:16px;display:flex;
+min-height:100vh;align-items:center;justify-content:center}
+.caixa{background:#fff;border:1px solid #E8DFC8;border-radius:12px;
+padding:22px;max-width:360px;width:100%%}
+h1{font-size:1.05rem;margin:0 0 6px;color:#4A3F1C}
+p.sub{color:#8A7B4F;font-size:.8rem;margin:0 0 16px}
+label{font-size:.78rem;color:#6B5F3C;display:block;margin:0 0 5px}
+input{width:100%%;padding:11px 12px;border:1px solid #E8DFC8;border-radius:8px;
+font-size:.95rem;margin:0 0 14px;box-sizing:border-box}
+button{width:100%%;padding:12px;border:0;border-radius:8px;background:#C9A227;
+color:#231E0C;font-weight:700;font-size:.92rem;cursor:pointer}
+</style></head><body><div class="caixa">
+<h1>Painel de visitas</h1>
+<p class="sub">Área reservada. Informe o token do painel.</p>
+%s
+<form method="post" action="/api/visitas/entrar">
+<label for="token">Token</label>
+<input id="token" name="token" type="password" autocomplete="current-password"
+ autofocus required>
+<button type="submit">Entrar</button>
+</form></div></body></html>""" % erro
+

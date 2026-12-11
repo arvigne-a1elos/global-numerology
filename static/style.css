@@ -643,3 +643,14 @@ form button[type="submit"]:hover,
   border-color: #C9A94E !important;
   font-weight: 700;
 }
+/* ===== RODAPÉ: DE ONDE RECEBEMOS VISITAS (11/12) =====
+   Bloco público e agregado: um ponto por país, últimos 30 dias.
+   Some sozinho quando não há piso suficiente (o JS esconde a caixa). */
+#visitasRodape { opacity: .9; }
+#visitasRodape svg { overflow: visible; }
+#visitasRodape .visitas-rodape-txt {
+  margin: 10px 0 0; font-size: .78rem; color: #8a8272;
+  letter-spacing: .01em; line-height: 1.5;
+}
+#visitasRodape circle { transition: r .3s ease; }
+@media (max-width: 560px) { #visitasRodape .visitas-rodape-txt { font-size: .72rem; } }

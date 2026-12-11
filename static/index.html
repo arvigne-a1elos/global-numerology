@@ -362,8 +362,13 @@
 </div>
     
   <footer>
+    <!-- De onde recebemos visitas (11/12): agregado por país, últimos 30
+         dias, só aparece com 5+ países ou 20+ visitas. O bloco nasce oculto:
+         quem preenche é static/visitas-rodape.js, depois do /api/visitas/publico. -->
+    <div id="visitasRodape" style="display:none;margin:0 auto 26px;max-width:660px"></div>
     <p data-i18n="footer_text">© 2026 A1ELOS Assessoria e Consultoria. Todos os direitos reservados.</p>
   </footer>
 <script src="/api/visitas.js" data-site="global-numerology" defer></script>
+<script src="/static/visitas-rodape.js?v=1a842930" defer></script>
 </body>
 </html>    
