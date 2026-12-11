@@ -19,7 +19,7 @@ SAIDA
   price_ids_live.json / price_ids_teste.json  (backup)
   bloco PRICE_IDS pronto para colar no main.py (impresso na tela e gravado)
 """
-import argparse, json, os, re, sys, unicodedata
+import argparse, json, os, re, sys, unicodedata, urllib.parse
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -100,6 +100,11 @@ NOME_IDIOMA = {"pt": "Português", "en": "Inglês", "es": "Espanhol", "it": "Ita
                "tr": "Turco", "vi": "Vietnamita"}
 
 
+def url_capa(arquivo):
+    """URL publica da capa, com o nome percent-encoded (o '¥' do japones)."""
+    return "%s/%s" % (REPO_CAPAS, urllib.parse.quote(arquivo))
+
+
 def sem_acento(t):
     return "".join(c for c in unicodedata.normalize("NFD", str(t))
                    if unicodedata.category(c) != "Mn")
@@ -178,7 +183,13 @@ def main():
     print("ACAO:", "CRIAR" if args.executar else "SIMULACAO (nada sera criado)")
     print("=" * 74)
 
-    conectar(modo)
+    # A simulacao NAO exige chave: assim o catalogo pode ser conferido inteiro
+    # antes de existir credencial de producao.
+    if args.executar:
+        conectar(modo)
+    else:
+        os.environ.setdefault("STRIPE_SECRET_KEY",
+                              os.environ.get("STRIPE_SECRET_KEY_TEST", "sk_test_simulacao"))
 
     itens, fora = ler_capas(args.capas)
     print("\ncapas lidas: %d | ignoradas: %d" % (len(itens), len(fora)))
@@ -219,7 +230,10 @@ def main():
         try:
             prod = stripe.Product.create(
                 name=c["nome"],
-                images=["%s/%s" % (REPO_CAPAS, c["arquivo"])],
+                # O nome da capa japonesa tem "¥" (japones_-_00-jp¥_-_...).
+                # Sem quote() o Stripe recusa a imagem e o produto nasce SEM
+                # capa: aconteceu com os 24 do japones na primeira rodada.
+                images=[url_capa(c["arquivo"])],
                 metadata={"lang": c["lang"], "produto": c["produto"],
                           "faixa": str(c["faixa"]), "moeda": c["moeda"]},
             )
