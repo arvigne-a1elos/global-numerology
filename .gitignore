@@ -3,6 +3,8 @@ auditoria.py
 check_*.py
 diagnostico_*.py
 teste_*.py
+# excecao: a suite versionada em testes/ nao e diagnostico local
+!testes/teste_*.py
 notepad testar_checkout.py
 
 # Python
