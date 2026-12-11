@@ -68,6 +68,7 @@ PRODUTOS_CONHECIDOS = {
     "artistico", "bebe", "assinatura", "negocio", "casal", "familia", "coletivo",
     "compatibilidade_equipes", "nome_pet", "nickname", "nome_dominio", "nome_canal",
     "nome_equipe", "nome_ong", "nome_projeto", "nome_evento",
+    "diagnostico",
 }
 
 # Moedas sem casas decimais no Stripe (unit_amount recebe o valor inteiro)
@@ -92,11 +93,47 @@ def norm_idioma(v):
     return NOMES_IDIOMA.get(s)
 
 
+# A PLANILHA USA OS NOMES DE VITRINE; O main.py USA AS CHAVES DO PRODUTO.
+# DEFEITO (10/12): sem este mapa, o script lia "mapa_express", "qual_vidaano",
+# "pesquisa_ia_de_nomes"... e gravava o price_ids com esses nomes. Colado no
+# main.py, PRICE_IDS[lang].get("express") devolvia "" e o checkout do produto
+# caia no price_data improvisado. Era o que impedia "montar o catalogo de
+# producao" a partir da planilha: os 336 IDs saiam com a chave errada.
+SLUG_PLANILHA = {
+    "mapa_express": "express",
+    "qual_vidaano": "vida",
+    "qual_vida_ano": "vida",
+    "pesquisa_ia_de_nomes": "ia",
+    "nome_do_pet": "nome_pet",
+    "nickname_digital": "nickname",
+    "nome_do_dominio": "nome_dominio",
+    "nome_do_canal": "nome_canal",
+    "nome_da_equipe": "nome_equipe",
+    "nome_do_projeto": "nome_projeto",
+    "nome_do_evento": "nome_evento",
+    "mapa_completo": "completo",
+    "calendario_mensal_energetico": "calendario",
+    "validacao_nome_de_urna": "urna",
+    "numero_eleitoral": "eleitoral",
+    "numero_do_imovel": "imovel",
+    "nome_de_ong": "nome_ong",
+    "validacao_nome_artistico": "artistico",
+    "planejamento_nome_de_bebe": "bebe",
+    "validacao_de_assinaturas": "assinatura",
+    "nome_para_negocioproduto": "negocio",
+    "nome_para_negocio_produto": "negocio",
+    "mapa_do_casal": "casal",
+    "mapa_familia_premium": "familia",
+    "compatibilidade_de_equipes": "compatibilidade_equipes",
+    "diagnostico_coletivo": "diagnostico",
+}
+
+
 def norm_produto(v):
     s = _sem_acento(str(v or "").strip().lower())
     s = re.sub(r"[\s\-]+", "_", s)
     s = re.sub(r"[^a-z0-9_]", "", s)
-    return s
+    return SLUG_PLANILHA.get(s, s)
 
 
 def norm_moeda(v):
