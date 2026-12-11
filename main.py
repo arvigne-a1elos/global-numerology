@@ -2385,8 +2385,11 @@ def health_api():
     return {
         "status": "ok",
         "stripe": bool(STRIPE_KEY),
-        "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith("sk_test")
-                        else "producao" if (STRIPE_KEY or "").startswith("sk_live")
+        # Chave restrita (rk_) e valida e e a que usamos: o diagnostico so
+        # olhava sk_test/sk_live, entao com rk_live ele dizia
+        # "nao_configurado" — com o site vendendo normalmente.
+        "stripe_modo": ("teste" if (STRIPE_KEY or "").startswith(("sk_test", "rk_test"))
+                        else "producao" if (STRIPE_KEY or "").startswith(("sk_live", "rk_live"))
                         else "nao_configurado"),
         "webhook_assinatura": bool(os.getenv("STRIPE_WEBHOOK_SECRET")),
         "banco": banco,
