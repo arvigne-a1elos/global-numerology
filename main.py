@@ -1467,9 +1467,9 @@ async def criar_checkout_coletivo(lang: str = "pt", items: str = "[]"):
     if not itens:
         raise HTTPException(400, "Nenhum item")
     qtd_total = sum(int(it.get("qtd", 0)) for it in itens if it.get("qtd"))
-    if qtd_total > CONFIG_DESCONTO["teto_automatico"]:
-        raise HTTPException(400, "Quantidade acima do limite automatico de desconto. "
-                                 "Entre em contato para negociar condicoes especiais.")
+    # A trava antiga (teto_automatico = 2.000) ficava AQUI e recusava 3.000
+    # antes de chegar na faixa empresarial. Removida: o limite agora e
+    # decidido uma vez so, logo abaixo.
     # DEFEITO CORRIGIDO (11/12): o teto automatico do desconto e 2.000 unidades,
     # e `desconto_bc` so passa de 50% a partir de 2.000 (60%) e 3.000 (70%).
     # Ou seja: o desconto empresarial de ate 70% que o Antonio definiu no modelo
