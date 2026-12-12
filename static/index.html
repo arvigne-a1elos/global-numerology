@@ -281,6 +281,16 @@
 </script>
 <div id="vis" style="max-width:960px;margin:0 auto;padding:8px 16px 0"><h2 style="text-align:center;color:#C9A94E;font-size:1.4rem;margin:24px 0 6px">Divulgue com o VIS</h2><p style="text-align:center;color:#cfcfcf;font-size:.92rem;max-width:680px;margin:0 auto 4px">Escolha o produto, gere o criativo e o texto de cada canal — de graça, em 14 idiomas.</p></div>
 <script src="/api/vis/painel.js" defer></script>
+<script>
+/* O painel do VIS e montado no fim do <body>; mover para dentro do
+   bloco #vis para que o link do menu leve ao titulo junto. */
+(function(){var tent=0;function mover(){var alvo=document.getElementById("vis");
+var p=document.querySelector(".vl-painel");
+if(alvo&&p&&p.parentNode!==alvo){alvo.appendChild(p);return;}
+if(tent++<60)setTimeout(mover,200);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(mover,400)});
+else setTimeout(mover,400);})();
+</script>
 
       <!-- ===== MODAL DE COLETA (formulários de pesquisa — 8 produtos) ===== -->
 <div id="modalColeta" class="modal-overlay" style="display:none">
