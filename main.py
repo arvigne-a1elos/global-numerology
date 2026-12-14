@@ -224,12 +224,6 @@ try:
 except Exception as e:
     logger.warning("Falha ao registrar fontes: %s", e)
 
-
-def _fonte_do_idioma(lang):
-    """Devolve (regular, bold) para o idioma, sempre registrado."""
-    return fonte_para(lang)
-
-
 # FONTE_POR_IDIOMA delega para fontes.fonte_para (fonte ÚNICA desde 08/12).
 # Antes havia TRES mapas de fonte no projeto: fontes.py, pdf_service._ia_fonte
 # e este — e eles divergiram. O de hebraico mandava para "NotoSansHebrew-Bold",
@@ -2609,23 +2603,15 @@ def _gerar_codigos_para_itens(itens):
 
 @app.post("/ativar-bonus")
 async def ativar_bonus(req: AtivarBonusReq):
-    """Resgata o codigo. Agora le do BANCO (bonus_codes), nao do JSON.
-
-    Devolve o produto liberado para que a tela possa abrir a coleta e gerar
-    o relatorio sem cobrar. Era aqui que o ciclo morria: a versao antiga
-    respondia "ativado" e nao devolvia produto nenhum.
-    """
-    try:
-        r = _bonus.resgatar(req.codigo)
-    except Exception as e:
-        logger.error("ativar-bonus: %s", e)
-        return {"ok": False, "msg": "Erro ao validar o codigo", "motivo": "erro"}
-    if not r.get("ok"):
-        msg = {"formato": "Codigo invalido",
-               "nao_encontrado": "Codigo nao encontrado",
-               "ja_usado": "Codigo ja utilizado"}.get(r.get("motivo"), "Codigo invalido")
-        return {"ok": False, "msg": msg, "motivo": r.get("motivo")}
-    prod = r.get("produto") or ""
+    cod = _bonus.normalizar(req.codigo)
+    if not _bonus.codigo_valido(cod):
+        return {"ok": False, "msg": "Codigo invalido", "motivo": "formato"}
+    info = _bonus.consultar(cod)
+    if not info:
+        return {"ok": False, "msg": "Codigo nao encontrado", "motivo": "nao_encontrado"}
+    if info.get("usado"):
+        return {"ok": False, "msg": "Codigo ja utilizado", "motivo": "ja_usado"}
+    prod = info.get("produto") or ""
     return {"ok": True, "produto": prod, "liberacao": "gerar",
             "target": PRODUTO_TARGET.get(prod, "inicio"),
             "nome_produto": PRODUTO_NOME_BONUS.get(prod, prod),
@@ -2860,7 +2846,6 @@ def _entregar_pdf_bonus(pf, nome_exib, produto, lang):
     return pagina_sucesso(None, nome_exib, pn, lang, nome_arq=nome_arq,
                           url_pdf=f"/static/relatorios/{nome_arq}")
 
-
 @app.get("/bonus/gerar")
 async def bonus_gerar(lang: str = "pt", produto: str = "", bonus: str = "",
                       dado: str = "", dado2: str = "", dado3: str = "",
@@ -2868,21 +2853,29 @@ async def bonus_gerar(lang: str = "pt", produto: str = "", bonus: str = "",
                       tipo: str = "", sexo: str = ""):
     """Gera o produto liberado por um código de bônus, sem cobrar.
 
-    A tela chama esta rota DEPOIS que /ativar-bonus já marcou o código como
-    usado e devolveu o produto. Aqui só conferimos que o código é válido e
-    que corresponde ao produto pedido — a marcação de uso já aconteceu, e
-    repetir o resgate é recusado (senão um código viraria infinitos PDFs).
+    O consumo acontece AQUI, não em /ativar-bonus. A ativação apenas confere
+    e anuncia o produto; o código só é gasto quando o PDF é realmente pedido,
+    senão quem fecha a aba antes de gerar perde o bônus.
     """
-    # DEFEITO CORRIGIDO (08/12): .upper() destruia o codigo, que diferencia
-    # maiuscula de minuscula. Toda entrega por bonus caia em "nao encontrado".
     cod = _bonus.normalizar(bonus or "")
     if not _bonus.codigo_valido(cod):
         raise HTTPException(400, "Codigo invalido")
+
     info = _bonus.consultar(cod)
     if not info:
         raise HTTPException(404, "Codigo nao encontrado")
     if info.get("produto") != produto:
         raise HTTPException(400, "Este codigo libera outro produto")
+    if info.get("usado"):
+        raise HTTPException(400, "Este codigo ja foi utilizado")
+
+    # Consumo atômico: se dois cliques chegarem juntos, só um passa daqui.
+    r = _bonus.resgatar(cod)
+    if not r.get("ok"):
+        motivo = r.get("motivo")
+        if motivo == "ja_usado":
+            raise HTTPException(400, "Este codigo ja foi utilizado")
+        raise HTTPException(400, "Codigo invalido")
 
     # monta os dados como o fluxo pago faz
     nome_exib = nome or dado or "Cliente"
