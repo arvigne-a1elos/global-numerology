@@ -196,3 +196,30 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+def etapa_sintaxe_js(raiz):
+    """Etapa 1-b: valida todo .js fora de _historico com node --check."""
+    import shutil, subprocess, os
+    if not shutil.which("node"):
+        print("[AVISO] node ausente: sintaxe JS NAO verificada")
+        return True
+    ignorar = {"_historico", "_ESQUELETO", "node_modules", "__pycache__", ".git"}
+    falhas = 0
+    for pasta, dirs, nomes in os.walk(raiz):
+        dirs[:] = [d for d in dirs if d not in ignorar]
+        for n in nomes:
+            if not n.lower().endswith(".js"):
+                continue
+            caminho = os.path.join(pasta, n)
+            r = subprocess.run(["node", "--check", caminho],
+                               capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
+            if r.returncode != 0:
+                falhas += 1
+                print("[FALHA JS] %s" % os.path.relpath(caminho, raiz))
+                print((r.stderr or r.stdout).strip())
+    if falhas:
+        print("Etapa JS: %d arquivo(s) com erro" % falhas)
+        return False
+    print("Etapa JS: OK")
+    return True
