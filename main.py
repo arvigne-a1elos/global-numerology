@@ -2949,7 +2949,7 @@ async def reenviar_bonus(req: ReenviarBonusReq):
 async def painel_bonus(token: str = ""):
     """Numeros do sistema de bonus. Protegido por um token simples."""
     esperado = os.getenv("BONUS_PAINEL_TOKEN", "")
-    if esperado and token != esperado:
+    if not esperado or token != esperado:
         raise HTTPException(403, "Token invalido")
     try:
         return {"ok": True, "numeros": _bonus.contar()}
