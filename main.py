@@ -2484,15 +2484,15 @@ async def stripe_webhook(req: Request):
 
             if prod == "coletivo":
                 _emitir_e_enviar_bonus(session, meta, sid)
+                _marcar_entregue(sid, _email_da_sessao(session, meta), prod or "coletivo",
+                                 float(getattr(session, "amount_total", 0) or 0) / 100)
             else:
-                _entregar_por_email(session, meta, sid)
-
-            _marcar_entregue(
-                sid,
-                meta.get("email") or getattr(session, "customer_email", "") or "",
-                prod or "express",
-                float(getattr(session, "amount_total", 0) or 0) / 100,
-            )
+                _ok_envio = _entregar_por_email(session, meta, sid)
+                if _ok_envio:
+                    _marcar_entregue(sid, _email_da_sessao(session, meta), prod or "express",
+                                     float(getattr(session, "amount_total", 0) or 0) / 100)
+                else:
+                    logger.error(f"Entrega {sid}: NAO entregue. Nao marcado como entregue.")
         except Exception as e:
             logger.exception(f"Webhook entrega: {e}")
 
@@ -2563,13 +2563,34 @@ def _marcar_entregue(sid: str, email: str, produto: str, valor: float) -> None:
         logger.error(f"_marcar_entregue({sid}): {e}")
 
 
+def _email_da_sessao(session, meta) -> str:
+    """O e-mail do comprador pode estar em tres lugares. Verificado em 21/12
+    no evento real: metadata.email vem vazio, customer_email vem null,
+    e o e-mail de verdade fica em customer_details.email."""
+    cand = (meta.get("email") or "").strip()
+    if cand:
+        return cand
+    ce = getattr(session, "customer_email", None) or ""
+    if str(ce).strip():
+        return str(ce).strip()
+    cd = getattr(session, "customer_details", None)
+    if cd is not None:
+        try:
+            v = cd.get("email") if hasattr(cd, "get") else getattr(cd, "email", None)
+        except Exception:
+            v = getattr(cd, "email", None)
+        if v and str(v).strip():
+            return str(v).strip()
+    return ""
+
+
 def _entregar_por_email(session, meta, sid: str) -> None:
     """Envia o produto por e-mail com link permanente.
     O link /r/{sid} regenera o PDF sob demanda e ja valida payment_status == paid."""
-    email = (meta.get("email") or getattr(session, "customer_email", "") or "").strip()
+    email = _email_da_sessao(session, meta)
     if not email:
-        logger.error(f"Entrega {sid}: sem e-mail no metadata nem no customer_email")
-        return
+        logger.error(f"Entrega {sid}: sem e-mail em metadata, customer_email nem customer_details")
+        return False
 
     prod = (meta.get("tipo") or "express").strip().lower()
     lang = (meta.get("lang") or "pt").strip().lower()
@@ -2591,6 +2612,7 @@ def _entregar_por_email(session, meta, sid: str) -> None:
     ])
     ok = _enviar_email_simples(email, T["assunto"].format(produto=nome_prod), corpo)
     logger.info(f"Entrega {sid}: e-mail={'ok' if ok else 'FALHOU'} para {email}")
+        return bool(ok)
 
 
 # ===== BONUS: emissao e entrega no pagamento confirmado =====
