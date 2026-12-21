@@ -2612,7 +2612,7 @@ def _entregar_por_email(session, meta, sid: str) -> None:
     ])
     ok = _enviar_email_simples(email, T["assunto"].format(produto=nome_prod), corpo)
     logger.info(f"Entrega {sid}: e-mail={'ok' if ok else 'FALHOU'} para {email}")
-        return bool(ok)
+    return bool(ok)
 
 
 # ===== BONUS: emissao e entrega no pagamento confirmado =====
