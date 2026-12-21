@@ -127,6 +127,38 @@ CONFIG_DESCONTO = {
     "pct_teto_negociacao": 70,
 }
 
+# ===== STRIPE INLINE (16/12) =====
+# Preco vai no proprio checkout, sem Price ID. Fonte unica: referencia/precos.py
+ISO_MOEDA = {
+    "pt": "brl", "en": "usd", "es": "eur", "it": "eur", "fr": "eur",
+    "de": "eur", "ja": "jpy", "zh": "cny", "ru": "rub", "id": "idr",
+    "tr": "try", "vi": "vnd", "he": "ils", "ar": "aed",
+}
+
+LOCALE_STRIPE = {
+    "pt": "pt-BR", "en": "en", "es": "es", "it": "it", "fr": "fr",
+    "de": "de", "ja": "ja", "zh": "zh", "ru": "ru", "id": "id",
+    "tr": "tr", "vi": "vi", "he": "he", "ar": "ar",
+}
+
+
+def _item_checkout(lang, produto):
+    """Item de checkout com preco inline, direto de referencia/precos.py."""
+    faixa = PRODUTO_FAIXA.get(produto, 0)
+    valores = VALORES.get(lang) or VALORES["pt"]
+    return {
+        "quantity": 1,
+        "price_data": {
+            "currency": ISO_MOEDA.get(lang, "brl"),
+            "unit_amount": int(valores[faixa]),
+            "product_data": {
+                "name": PRODUTOS.get(lang, PRODUTOS["pt"]).get(produto, produto),
+            },
+        },
+    }
+
+
+
 # ===== BANCO DE DADOS =====
 # ATENCAO: o site NAO pode morrer por causa do banco. Antes desta protecao,
 # um DATABASE_URL de Postgres sem o driver psycopg derrubava o app no import:
@@ -2423,24 +2455,143 @@ async def stripe_webhook(req: Request):
         data = json.loads(payload)
         event = {"type": data.get("type", ""), "data": data.get("data", {})}
 
-    if event["type"] == "checkout.session.completed":
+    tipo = event.get("type") or ""
+
+    # PIX (21/12): pagamento com confirmacao tardia chega como
+    # checkout.session.completed com payment_status=unpaid. A confirmacao
+    # real vem depois em checkout.session.async_payment_succeeded.
+    # Antes deste ajuste o Pix nunca entrava no if e nada era entregue.
+    if tipo in ("checkout.session.completed",
+                "checkout.session.async_payment_succeeded"):
         try:
             session = event["data"]["object"]
             meta = getattr(session, "metadata", None) or {}
             if hasattr(meta, "to_dict"):
                 meta = meta.to_dict()
             sid = getattr(session, "id", "") or ""
-            logger.info(f"Pagamento confirmado: {sid} tipo={meta.get('tipo', '?')}")
+            pstatus = getattr(session, "payment_status", "") or ""
+            prod = (meta.get("tipo") or "").strip().lower()
+            logger.info(f"Webhook {tipo}: {sid} tipo={prod or '?'} status={pstatus}")
 
-            # ---- BONUS COLETIVO: emite os codigos e entrega por e-mail ----
-            # Antes disto o webhook so escrevia no log: quem comprava bonus
-            # nao recebia nada e o mecanismo de publicidade em rede nao fechava.
-            if (meta.get("tipo") or "").lower() == "coletivo":
+            if pstatus == "unpaid":
+                logger.info(f"Webhook {sid}: ainda nao pago (Pix/boleto). "
+                            f"Aguardando async_payment_succeeded.")
+                return {"status": "pending"}
+
+            if _ja_entregue(sid):
+                logger.info(f"Webhook {sid}: ja entregue. Duplicata ignorada.")
+                return {"status": "duplicate"}
+
+            if prod == "coletivo":
                 _emitir_e_enviar_bonus(session, meta, sid)
+            else:
+                _entregar_por_email(session, meta, sid)
+
+            _marcar_entregue(
+                sid,
+                meta.get("email") or getattr(session, "customer_email", "") or "",
+                prod or "express",
+                float(getattr(session, "amount_total", 0) or 0) / 100,
+            )
         except Exception as e:
-            logger.error(f"Webhook leitura: {e}")
+            logger.exception(f"Webhook entrega: {e}")
 
     return {"status": "success"}
+
+# ===== ENTREGA: controle de duplicidade e envio por e-mail =====
+
+EMAIL_ENTREGA = {
+    "pt": {
+        "assunto": "Seu {produto} - A1ELOS",
+        "ola": "Ola, {nome}!",
+        "ok": "Pagamento confirmado. Seu {produto} esta pronto.",
+        "link": "Baixe aqui (link permanente): {link}",
+        "guarde": "Guarde este e-mail. O link continua valido e pode ser usado sempre que precisar do documento.",
+    },
+    "en": {
+        "assunto": "Your {produto} - A1ELOS",
+        "ola": "Hello, {nome}!",
+        "ok": "Payment confirmed. Your {produto} is ready.",
+        "link": "Download here (permanent link): {link}",
+        "guarde": "Keep this e-mail. The link stays valid and can be used whenever you need the document again.",
+    },
+    "es": {
+        "assunto": "Su {produto} - A1ELOS",
+        "ola": "Hola, {nome}!",
+        "ok": "Pago confirmado. Su {produto} esta listo.",
+        "link": "Descargue aqui (enlace permanente): {link}",
+        "guarde": "Guarde este correo. El enlace sigue valido y puede usarlo siempre que necesite el documento.",
+    },
+}
+
+
+def _ja_entregue(sid: str) -> bool:
+    """True se este checkout ja foi entregue. Evita e-mail duplicado
+    quando o Stripe reenvia o mesmo evento."""
+    try:
+        db = SessionLocal()
+        try:
+            return db.query(Order).filter(
+                Order.payment_id == sid,
+                Order.status == "delivered",
+            ).first() is not None
+        finally:
+            db.close()
+    except Exception as e:
+        logger.error(f"_ja_entregue({sid}): {e}")
+        return False
+
+
+def _marcar_entregue(sid: str, email: str, produto: str, valor: float) -> None:
+    try:
+        db = SessionLocal()
+        try:
+            row = db.query(Order).filter(Order.payment_id == sid).first()
+            if row:
+                row.status = "delivered"
+            else:
+                db.add(Order(id=uuid.uuid4().hex[:12],
+                             email=email or "sem-email",
+                             product=produto,
+                             price=valor,
+                             status="delivered",
+                             payment_id=sid))
+            db.commit()
+        finally:
+            db.close()
+    except Exception as e:
+        logger.error(f"_marcar_entregue({sid}): {e}")
+
+
+def _entregar_por_email(session, meta, sid: str) -> None:
+    """Envia o produto por e-mail com link permanente.
+    O link /r/{sid} regenera o PDF sob demanda e ja valida payment_status == paid."""
+    email = (meta.get("email") or getattr(session, "customer_email", "") or "").strip()
+    if not email:
+        logger.error(f"Entrega {sid}: sem e-mail no metadata nem no customer_email")
+        return
+
+    prod = (meta.get("tipo") or "express").strip().lower()
+    lang = (meta.get("lang") or "pt").strip().lower()
+    nome = (meta.get("nome") or "Cliente").strip()
+    nome_prod = PRODUTO_NOME_BONUS.get(prod, prod)
+    link = f"{BASE_URL}/r/{sid}"
+
+    T = EMAIL_ENTREGA.get(lang) or EMAIL_ENTREGA["en"]
+    corpo = "\n".join([
+        T["ola"].format(nome=nome),
+        "",
+        T["ok"].format(produto=nome_prod),
+        "",
+        T["link"].format(link=link),
+        "",
+        T["guarde"],
+        "",
+        "A1ELOS Assessoria e Consultoria",
+    ])
+    ok = _enviar_email_simples(email, T["assunto"].format(produto=nome_prod), corpo)
+    logger.info(f"Entrega {sid}: e-mail={'ok' if ok else 'FALHOU'} para {email}")
+
 
 # ===== BONUS: emissao e entrega no pagamento confirmado =====
 
