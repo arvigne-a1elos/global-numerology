@@ -2455,7 +2455,7 @@ async def stripe_webhook(req: Request):
         data = json.loads(payload)
         event = {"type": data.get("type", ""), "data": data.get("data", {})}
 
-    tipo = event.get("type") or ""
+    tipo = getattr(event, "type", None) or (event.get("type") if isinstance(event, dict) else "") or ""
 
     # PIX (21/12): pagamento com confirmacao tardia chega como
     # checkout.session.completed com payment_status=unpaid. A confirmacao
