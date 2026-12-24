@@ -2493,10 +2493,14 @@ async def stripe_webhook(req: Request):
                 if _ok_envio:
                     _marcar_entregue(sid, _email_da_sessao(session, meta), prod or "express",
                                      float(getattr(session, "amount_total", 0) or 0) / 100)
-                else:
-                    logger.error(f"Entrega {sid}: NAO entregue. Nao marcado como entregue.")
-        except Exception as e:
-            logger.exception(f"Webhook entrega: {e}")
+        else:
+            logger.error(f"Entrega {sid}: NAO entregue. Nao marcado como entregue.")
+            return JSONResponse(status_code=500,
+                                content={"status": "error", "motivo": "entrega_falhou"})
+    except Exception as e:
+        logger.exception(f"Webhook entrega: {e}")
+        return JSONResponse(status_code=500,
+                            content={"status": "error", "motivo": str(e)[:200]})
 
     return {"status": "success"}
 
