@@ -1837,6 +1837,11 @@ def regenerar_pdf_por_meta(meta):
     prod = meta.get("tipo", "express")
     lang = meta.get("lang", "pt")
     dado = meta.get("dado", "")
+    # VIDA/ANO: o ano pesquisado pode chegar so em ano_ref (quando o
+    # formulario manda o campo separado). Sem isso o PDF do vida recebia
+    # dado vazio e imprimia o ano do relogio do servidor (2026).
+    if prod == "vida" and not str(dado or "").strip():
+        dado = meta.get("ano_ref", "") or ""
     dado2 = meta.get("dado2", "")
     dado3 = meta.get("dado3", "")
     energia = meta.get("energia", "")
