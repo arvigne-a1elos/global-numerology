@@ -166,9 +166,11 @@ def _item_checkout(lang, produto):
 # o app sobe mesmo assim em SQLite e registra o motivo no log e em /api/health.
 _DB_ATIVO = DB_URL
 _DB_AVISO = ""
-engine_kwargs = {}
+# Neon hiberna: a conexao cai depois de um tempo. pool_pre_ping testa antes de
+# usar (se caiu, reabre) e pool_recycle recicla a conexao a cada 300 s.
+engine_kwargs = {"pool_pre_ping": True, "pool_recycle": 300}
 if _DB_ATIVO.startswith("sqlite"):
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    engine_kwargs = {"connect_args": {"check_same_thread": False}}
 try:
     engine = create_engine(_DB_ATIVO, **engine_kwargs)
 except Exception as _e_db:
